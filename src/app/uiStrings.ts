@@ -59,6 +59,7 @@ export function uiStrings({ locale, t }: Pick<ReturnType<typeof useI18n>, "local
     pages: {
       label: t("core.ui.grid.label"),
       instructions: t("core.ui.grid.instructions"),
+      selectInstructions: t("core.ui.grid.select-instructions"),
       page: (position, count, original) =>
         original === undefined
           ? t("core.ui.grid.page", { position, count })

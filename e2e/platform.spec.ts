@@ -3,7 +3,7 @@ import type { Page } from "@playwright/test";
 import { makeCjkPdf, makeJpxPdf } from "../src/test/pdfFixtures";
 import { makePdf } from "./fixtures";
 import { MOUNTS } from "./support/mounts";
-import { expectPdfDownload, openTool, pdfFile, upload } from "./support/app";
+import { expectPdfDownload, expectZipDownload, openTool, pdfFile, upload } from "./support/app";
 import { load, routes, run } from "./support/states";
 import { expect, test } from "./support/test";
 import { touchDrag } from "./support/touch";
@@ -77,7 +77,7 @@ for (const route of routes.filter(({ loaded }) => loaded)) {
     await context.setOffline(true);
     await load(page, route);
     await run(page, route);
-    await expectPdfDownload(page);
+    await (route.loaded!.hasSeveralResults ? expectZipDownload(page) : expectPdfDownload(page));
   });
 }
 

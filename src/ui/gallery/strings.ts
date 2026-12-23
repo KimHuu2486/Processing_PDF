@@ -56,6 +56,7 @@ export const vi: UiStrings = {
   },
   pages: {
     label: "Các trang",
+    selectInstructions: "Phím mũi tên để đi giữa các trang, phím cách để chọn.",
     instructions:
       "Phím mũi tên để đi giữa các trang, phím cách để chọn, Shift và mũi tên để chọn nhiều trang, Alt và mũi tên để di chuyển trang.",
     page: (position, count, original) =>
@@ -149,6 +150,7 @@ export const en: UiStrings = {
   },
   pages: {
     label: "Pages",
+    selectInstructions: "Use the arrow keys to move between pages and Space to select.",
     instructions:
       "Use the arrow keys to move between pages, Space to select, Shift and an arrow to select several, Alt and an arrow to move pages.",
     page: (position, count, original) =>

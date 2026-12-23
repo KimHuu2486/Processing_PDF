@@ -32,7 +32,7 @@ export function Checkbox({ label, help, ...props }: ToggleProps) {
         >
           <Check aria-hidden size={16} strokeWidth={2.5} />
         </span>
-        <span className="min-w-0">{label}</span>
+        <span className="min-w-0 wrap-anywhere">{label}</span>
       </AriaCheckbox>
       {help && (
         <p id={helpId} className={cn(helpStyles, "-mt-1 pl-8")}>

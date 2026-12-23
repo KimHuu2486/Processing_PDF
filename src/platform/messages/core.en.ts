@@ -68,6 +68,8 @@ const messages = {
 
 
   "core.preview.page": "Preview of page {page}",
+  "core.preview.choose-page": "Preview page",
+  "core.preview.unchanged": "This page does not change.",
   "core.preview.page-failed": "This page could not be shown",
 
   "core.images.retake": "Retake",
@@ -75,6 +77,13 @@ const messages = {
   "core.images.summary": "{count, plural, one {# image} other {# images}}, {size}",
 
   "core.tool.output-name": "File name",
+  "core.tool.pages": "Pages to change",
+  "core.tool.all-pages": "Leave empty for all pages.",
+  "core.tool.check-fields": "Check the marked fields.",
+  "core.paper.label": "Paper size",
+  "core.paper.custom": "Other size",
+  "core.paper.width": "Width (mm)",
+  "core.paper.height": "Height (mm)",
   "core.tool.pages-and-size": "{count, plural, one {# page} other {# pages}}, {size}",
 
 
@@ -149,6 +158,7 @@ const messages = {
   "core.ui.files.drag-cancelled": "Cancelled. {name} is back in its place.",
   "core.ui.grid.label": "Pages",
   "core.ui.grid.instructions": "Use the arrow keys to move between pages, Space to select, Shift and an arrow to select several, Alt and an arrow to move pages.",
+  "core.ui.grid.select-instructions": "Use the arrow keys to move between pages, Space to select, Shift and an arrow to select several.",
   "core.ui.grid.page": "Page {position} of {count}",
   "core.ui.grid.page-moved": "Page {position} of {count}, originally page {original}",
   "core.ui.grid.original": "was {page}",

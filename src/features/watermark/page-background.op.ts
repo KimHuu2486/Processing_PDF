@@ -13,6 +13,7 @@ import { combineMatrices } from "../../pdf/pageFrame";
 import { embedStampImage } from "../../pdf/stampImage";
 import { validatePageIndices } from "../../pdf/validation";
 import { defineOperation } from "../../platform/operation";
+import { fitImage } from "./markLayout";
 import { message, pageBackgroundOperation } from "./operation";
 
 export default defineOperation(pageBackgroundOperation, async (input, context) => {
@@ -30,15 +31,8 @@ export default defineOperation(pageBackgroundOperation, async (input, context) =
         return;
       }
       if (!stamp) return;
-      let { width, height } = frame;
-      if (background.fit !== "stretch") {
-        const ratios = [frame.width / stamp.width, frame.height / stamp.height];
-        const ratio = background.fit === "cover" ? Math.max(...ratios) : Math.min(...ratios);
-        [width, height] = [stamp.width * ratio, stamp.height * ratio];
-      }
-      const matrix = combineMatrices(stamp.placement(width, height), [
-        1, 0, 0, 1, (frame.width - width) / 2, (frame.height - height) / 2,
-      ]);
+      const { width, height, x, y } = fitImage(frame, stamp, background.fit);
+      const matrix = combineMatrices(stamp.placement(width, height), [1, 0, 0, 1, x, y]);
       canvas.pushOperators(
         pushGraphicsState(),
         setGraphicsState(addOpacity(canvas, opacity)),

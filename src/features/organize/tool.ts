@@ -10,12 +10,12 @@ const tool: ToolManifest = {
   title: { vi: "Sắp xếp trang", en: "Organize pages" },
   shortTitle: { vi: "Sắp xếp", en: "Organize" },
   description: {
-    vi: "Đổi thứ tự, xoay hoặc xóa các trang trong tài liệu",
-    en: "Reorder, rotate or delete the pages of a document",
+    vi: "Đổi thứ tự, xoay, xóa hoặc chèn trang",
+    en: "Reorder, rotate, delete or insert pages",
   },
   aliases: {
-    vi: ["đổi thứ tự trang", "xoay trang", "xóa trang"],
-    en: ["reorder", "rearrange", "rotate", "delete pages"],
+    vi: ["đổi thứ tự trang", "chèn trang trắng", "đảo ngược trang"],
+    en: ["reorder", "rearrange", "insert blank", "reverse"],
   },
   icon: Files,
   accept: ["application/pdf", ".pdf"],
