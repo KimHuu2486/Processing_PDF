@@ -68,7 +68,9 @@ _FORMULA = re.compile(
     re.IGNORECASE,
 )
 # Anything else is taken apart and written again as UTF-8.
-_PLAIN_XML = re.compile(rb"(\xef\xbb\xbf)?\s*<(?!\?xml[^>]*encoding=(?!.(utf-8|us-ascii)))", re.I)
+_PLAIN_XML = re.compile(
+    rb"(\xef\xbb\xbf)?\s*<(?!\?xml[^>]*encoding(?!\s*=\s*[\"'](utf-8|us-ascii)[\"']))", re.I
+)
 _XML_START = re.compile(rb"(\xef\xbb\xbf)?\s*<|\xff\xfe|\xfe\xff|<\0|\0<|\x4c\x6f\xa7\x94")
 _MAIN_ROOT = re.compile(rb"<([\w.-]+:)?(document|workbook|presentation)\b")
 _FOREIGN_URL = re.compile(r"url\(\s*['\"]?(?!#|data:image/)|@import", re.IGNORECASE)

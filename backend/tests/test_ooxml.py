@@ -456,3 +456,23 @@ def test_smart_art_without_its_drawing_is_counted(tmp_path: Path, kind: str, dra
     )
     expected = {} if drawing else {"smartArt": 1}
     assert clean(tmp_path, data, KINDS[kind])[0].removed == expected
+
+
+@pytest.mark.parametrize(
+    "declared",
+    [
+        'encoding="UTF-7"',
+        'encoding = "UTF-7"',
+        "encoding\n=\t'utf-7'",
+        'encoding ="utf-8-other"',
+    ],
+)
+def test_a_part_in_another_encoding_is_never_copied_unread(tmp_path: Path, declared: str) -> None:
+    # +AE8- is the letter O in UTF-7, so a search for the name finds nothing.
+    body = f'<?xml version="1.0" {declared}?><document><+AE8-LEObject Type="Embed"/></document>'
+
+    def replace(parts: dict[str, bytes]) -> None:
+        parts["word/document.xml"] = body.encode("ascii")
+
+    code, _ = refused(tmp_path, edit(samples.word(), replace))
+    assert code in {"active-content-blocked", "corrupt-file"}
