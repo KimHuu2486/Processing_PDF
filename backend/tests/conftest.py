@@ -167,7 +167,7 @@ def start_server(tmp_path: Path) -> Iterator[StartServer]:
 
 def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
     """Engines exist only in the image. There, a missing one must fail the tests."""
-    if os.environ.get("PDF_TOOLS_IN_IMAGE"):
+    if os.environ.get("TESTS_IN_IMAGE"):
         return
     engines = {
         "needs_libreoffice": Path("/usr/bin/soffice"),

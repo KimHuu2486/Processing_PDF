@@ -54,7 +54,7 @@ RUN python -m venv --system-site-packages /opt/test \
  && /opt/test/bin/pip install --no-cache-dir --disable-pip-version-check \
       --require-hashes --only-binary :all: -r requirements-dev.txt
 COPY tests ./tests
-ENV PDF_TOOLS_IN_IMAGE=1
+ENV TESTS_IN_IMAGE=1
 USER 10001
 CMD ["/opt/test/bin/python", "-m", "pytest", "-p", "no:cacheprovider"]
 
