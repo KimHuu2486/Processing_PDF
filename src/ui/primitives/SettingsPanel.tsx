@@ -20,24 +20,35 @@ export function SettingsForm({ children, more }: SettingsFormProps) {
   return (
     <div className="grid gap-4">
       {children}
-      {more && (
-        <Disclosure className="group">
-          <Heading level={3} className="m-0">
-            <AriaButton
-              slot="trigger"
-              className="-mx-2 flex min-h-11 cursor-pointer items-center gap-1 rounded-md px-2 text-base font-semibold hover:bg-text/8"
-            >
-              <Icon
-                icon={ChevronDown}
-                className="transition-transform duration-120 ease-ui group-data-expanded:rotate-180"
-              />
-              {strings.moreOptions}
-            </AriaButton>
-          </Heading>
-          <DisclosurePanel className="grid gap-4 data-[expanded]:pt-2">{more}</DisclosurePanel>
-        </Disclosure>
-      )}
+      {more && <MoreSettings title={strings.moreOptions}>{more}</MoreSettings>}
     </div>
+  );
+}
+
+export interface MoreSettingsProps {
+  title: string;
+  isInitiallyOpen?: boolean;
+  children: ReactNode;
+}
+
+/** Settings that stay closed until they are asked for. */
+export function MoreSettings({ title, isInitiallyOpen = false, children }: MoreSettingsProps) {
+  return (
+    <Disclosure className="group" defaultExpanded={isInitiallyOpen}>
+      <Heading level={3} className="m-0">
+        <AriaButton
+          slot="trigger"
+          className="-mx-2 flex min-h-11 cursor-pointer items-center gap-1 rounded-md px-2 text-base font-semibold hover:bg-text/8"
+        >
+          <Icon
+            icon={ChevronDown}
+            className="transition-transform duration-120 ease-ui group-data-expanded:rotate-180"
+          />
+          {title}
+        </AriaButton>
+      </Heading>
+      <DisclosurePanel className="grid gap-4 data-[expanded]:pt-2">{children}</DisclosurePanel>
+    </Disclosure>
   );
 }
 

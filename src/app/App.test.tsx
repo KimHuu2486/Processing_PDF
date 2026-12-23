@@ -48,7 +48,8 @@ describe("App", () => {
     expect(names("Chuyển sang PDF")).toContain("#/images-to-pdf");
     expect(names("Chỉnh sửa")).toEqual(inCategory("edit"));
     expect(names("Chỉnh sửa")).toContain("#/crop");
-    expect(screen.queryByText("Bảo mật")).not.toBeInTheDocument();
+    expect(names("Bảo mật")).toEqual(inCategory("security"));
+    expect(names("Ký và biểu mẫu")).toEqual(inCategory("forms"));
     expect(screen.getByText("By KimHuu")).toBeInTheDocument();
   });
 
