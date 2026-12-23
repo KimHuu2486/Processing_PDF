@@ -30,7 +30,7 @@ used by Render and GitHub Pages. A server already on the port is an error unless
 with the memory of the free plan. The first image build downloads LibreOffice and Java.
 
 ```
-browser ─ app :4189        browser ─ proxy :4190 ─ backend container :18330
+browser ─ app :4189        browser ─ proxy :18330 ─ backend container :4190
 ```
 
 The proxy gives each test another client address, so the real limits apply per test. With
@@ -45,6 +45,7 @@ The proxy gives each test another client address, so the real limits apply per t
 - One worker, because the backend runs one job at a time and some tests fill its queue.
 - `E2E_BACKEND_IMAGE=<image>` uses an existing image. `E2E_SKIP_BUILD=1` reuses the last app build.
 - `E2E_PORT`, `E2E_API_PORT` and `E2E_BACKEND_PORT` change the ports. A changed `E2E_API_PORT` needs a new app build.
+  Browsers refuse some ports, such as 4190, so do not use those for `E2E_API_PORT`.
 - If a run is killed, stop the container with `docker stop pdf-tools-e2e`.
 - Import `test` from `e2e/server/support`. It fails a test that contacts anything except the app and
   its server, or that puts a job token into an address.

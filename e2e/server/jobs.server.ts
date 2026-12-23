@@ -10,13 +10,16 @@ const small = async () => pdfFile("a.pdf", await makePdf(1));
 const word = () => ({ name: "a.docx", mimeType: "", buffer: docx(["Xin chào"]) });
 const failed = (page: import("@playwright/test").Page) => page.getByRole("alert");
 
+/** Takes the server much longer than a page needs to get in line. */
+const LONG = docx(Array<string>(30_000).fill("Bận"));
+
 /** Jobs of somebody else, which keep the server busy. */
 async function occupy(request: APIRequestContext, count: number) {
   const jobs: { path: string; headers: Record<string, string> }[] = [];
   for (let index = 0; index < count; index += 1) {
     const response = await request.post(`${BACKEND}/v1/jobs/word-to-pdf`, {
       headers: { "X-Forwarded-For": `172.16.0.${Math.floor(Math.random() * 250) + 1}` },
-      multipart: { file: { name: "a.docx", mimeType: "application/octet-stream", buffer: docx(Array<string>(400).fill("Bận")) } },
+      multipart: { file: { name: "a.docx", mimeType: "application/octet-stream", buffer: LONG } },
     });
     expect(response.status()).toBe(202);
     const { jobId, token } = (await response.json()) as { jobId: string; token: string };
