@@ -62,7 +62,8 @@ async function typeSignature(page: Page) {
 /** Draws a box in the middle of the page on screen, in shares of its size. */
 export async function drawOnPage(page: Page, [left, top, right, bottom] = [0.2, 0.05, 0.7, 0.15]) {
   const layer = page.locator("[data-page-objects]");
-  await layer.scrollIntoViewIfNeeded();
+  // A page can be taller than its canvas. Firefox would centre it, with its top out of sight.
+  await layer.evaluate((element) => element.scrollIntoView({ block: "start" }));
   const box = (await layer.boundingBox())!;
   await page.mouse.move(box.x + box.width * left, box.y + box.height * top);
   await page.mouse.down();
