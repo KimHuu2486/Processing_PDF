@@ -15,10 +15,12 @@ export interface EditorStageProps {
   view: EditorView;
   /** Lies on top of the page and shares its proportions. */
   children: ReactNode;
+  /** Passed on to the picture of the page. */
+  hiddenAnnotations?: string;
 }
 
 /** The page in the middle of an editor screen. */
-export function EditorStage({ view: { page, size, preview, layout }, children }: EditorStageProps) {
+export function EditorStage({ view: { page, size, preview, layout }, children, hiddenAnnotations }: EditorStageProps) {
   const { text } = useI18n();
   const [measure, space] = useElementSize();
   const width = Math.floor((Math.min(space.width - 2 * PADDING, PAGE_WIDTH) * layout.zoom.percent) / 100);
@@ -35,7 +37,7 @@ export function EditorStage({ view: { page, size, preview, layout }, children }:
             style={{ width, aspectRatio: size.width / size.height }}
           >
             {preview.document && (
-              <PdfPageCanvas document={preview.document} pageNumber={page} maxWidth={width} className="size-full! shadow-none" />
+              <PdfPageCanvas document={preview.document} pageNumber={page} maxWidth={width} className="size-full! shadow-none" hiddenAnnotations={hiddenAnnotations} />
             )}
             {children}
           </div>

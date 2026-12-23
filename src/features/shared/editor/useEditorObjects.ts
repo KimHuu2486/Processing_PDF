@@ -68,8 +68,9 @@ export function useEditorObjects<T extends EditorObject>() {
     /** Both return the index of the page that changed, which the screen should show. */
     undo: () => go(history.undo, history.previous),
     redo: () => go(history.redo, history.next),
-    reset() {
-      history.reset(NONE);
+    /** Starts anew, with what the document has already. That cannot be undone. */
+    reset(existing: readonly T[] = NONE) {
+      history.reset(existing);
       setSelectedId(null);
     },
   };

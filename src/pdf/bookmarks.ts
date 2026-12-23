@@ -170,7 +170,7 @@ export function writeBookmarks(document: PDFDocument, bookmarks: readonly Bookma
 }
 
 /** URI actions hold ASCII; brackets and backslashes would end the string early. */
-function encodeUri(uri: string): string {
+export function encodeUri(uri: string): string {
   return uri.replace(/[^\x21-\x7e]+/g, encodeURIComponent).replace(/[()\\]/g, (character) =>
     `%${character.charCodeAt(0).toString(16).toUpperCase()}`);
 }

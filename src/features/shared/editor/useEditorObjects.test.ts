@@ -60,4 +60,14 @@ describe("useEditorObjects", () => {
     act(() => { editor.current.undo(); });
     expect(editor.current.objects[0].note).toBe("");
   });
+
+  it("starts with what the document has already", () => {
+    const editor = setup();
+    act(() => editor.current.reset([object("a")]));
+    expect(editor.current.canUndo).toBe(false);
+    act(() => editor.current.remove("a"));
+    act(() => { editor.current.undo(); });
+    expect(editor.current.objects.map(({ id }) => id)).toEqual(["a"]);
+    expect(editor.current.canUndo).toBe(false);
+  });
 });
