@@ -20,6 +20,8 @@ export interface Route {
     files: number;
     /** Other files than PDF or images. */
     file?: () => UploadFile | Promise<UploadFile>;
+    /** Steps before the tool takes a file. */
+    before?: (page: Page) => Promise<void>;
     /** Steps between opening the file and the main action. */
     prepare?: (page: Page) => Promise<void>;
     /** What the result offers; a PDF to download unless given. */
@@ -42,36 +44,58 @@ const rotateAll = (page: Page) => page.getByRole("button", { name: /^(Xoay phả
 export const routes: Route[] = [
   { route: "", title: "Công cụ PDF", titleEn: "PDF tools", picker: "Mở tệp" },
   { route: "merge", title: "Gộp PDF", titleEn: "Merge PDF", picker: "Chọn các tệp", loaded: { action: "Gộp PDF", actionEn: "Merge PDF", kind: "pdf", files: 2 } },
-  { route: "split", title: "Tách PDF", titleEn: "Split PDF", picker: "Chọn tệp", loaded: { action: "Tách PDF", actionEn: "Split PDF", kind: "pdf", files: 1, result: "zip" } },
+  { route: "split", title: "Tách PDF", titleEn: "Split PDF", picker: "Chọn các tệp", loaded: { action: "Tách PDF", actionEn: "Split PDF", kind: "pdf", files: 1, result: "zip" } },
   { route: "extract-pages", title: "Trích trang", titleEn: "Extract pages", picker: "Chọn tệp", loaded: { action: "Lưu (\\d+ )?trang", actionEn: "Save (\\d+ )?pages?", kind: "pdf", files: 1, prepare: selectFirstPage } },
   { route: "remove-pages", title: "Xóa trang", titleEn: "Remove pages", picker: "Chọn tệp", loaded: { action: "Xóa (\\d+ )?trang", actionEn: "Delete (\\d+ )?pages?", kind: "pdf", files: 1, prepare: selectFirstPage } },
   { route: "rotate", title: "Xoay trang", titleEn: "Rotate pages", picker: "Chọn tệp", loaded: { action: "Lưu PDF", actionEn: "Save PDF", kind: "pdf", files: 1, prepare: rotateAll } },
   { route: "organize", title: "Sắp xếp trang", titleEn: "Organize pages", picker: "Chọn tệp", loaded: { action: "Lưu PDF", actionEn: "Save PDF", kind: "pdf", files: 1 } },
-  { route: "page-numbers", title: "Số trang và đầu, chân trang", titleEn: "Page numbers, header and footer", picker: "Chọn tệp", loaded: { action: "Thêm số trang", actionEn: "Add page numbers", kind: "pdf", files: 1 } },
-  { route: "page-numbers?mode=header-footer", title: "Số trang và đầu, chân trang", titleEn: "Page numbers, header and footer", picker: "Chọn tệp", loaded: { action: "Thêm đầu và chân trang", actionEn: "Add header and footer", kind: "pdf", files: 1 } },
-  { route: "watermark", title: "Hình mờ và nền", titleEn: "Watermark and background", picker: "Chọn tệp", loaded: { action: "Thêm hình mờ", actionEn: "Add watermark", kind: "pdf", files: 1 } },
-  { route: "watermark?mode=background", title: "Hình mờ và nền", titleEn: "Watermark and background", picker: "Chọn tệp", loaded: { action: "Thêm nền", actionEn: "Add background", kind: "pdf", files: 1 } },
-  { route: "page-size", title: "Khổ giấy và lề", titleEn: "Page size and margins", picker: "Chọn tệp", loaded: { action: "Đổi khổ giấy", actionEn: "Change paper size", kind: "pdf", files: 1 } },
-  { route: "page-size?mode=margins", title: "Khổ giấy và lề", titleEn: "Page size and margins", picker: "Chọn tệp", loaded: { action: "Thêm lề", actionEn: "Add margins", kind: "pdf", files: 1 } },
-  { route: "page-layout", title: "Bố cục in", titleEn: "Print layout", picker: "Chọn tệp", loaded: { action: "Xếp trang", actionEn: "Arrange pages", kind: "pdf", files: 1 } },
-  { route: "page-layout?mode=booklet", title: "Bố cục in", titleEn: "Print layout", picker: "Chọn tệp", loaded: { action: "Tạo sổ gấp", actionEn: "Create booklet", kind: "pdf", files: 1 } },
-  { route: "page-layout?mode=halves", title: "Bố cục in", titleEn: "Print layout", picker: "Chọn tệp", loaded: { action: "Cắt đôi trang", actionEn: "Split pages", kind: "pdf", files: 1 } },
+  { route: "page-numbers", title: "Số trang và đầu, chân trang", titleEn: "Page numbers, header and footer", picker: "Chọn các tệp", loaded: { action: "Thêm số trang", actionEn: "Add page numbers", kind: "pdf", files: 1 } },
+  { route: "page-numbers?mode=header-footer", title: "Số trang và đầu, chân trang", titleEn: "Page numbers, header and footer", picker: "Chọn các tệp", loaded: { action: "Thêm đầu và chân trang", actionEn: "Add header and footer", kind: "pdf", files: 1 } },
+  { route: "watermark", title: "Hình mờ và nền", titleEn: "Watermark and background", picker: "Chọn các tệp", loaded: { action: "Thêm hình mờ", actionEn: "Add watermark", kind: "pdf", files: 1 } },
+  { route: "watermark?mode=background", title: "Hình mờ và nền", titleEn: "Watermark and background", picker: "Chọn các tệp", loaded: { action: "Thêm nền", actionEn: "Add background", kind: "pdf", files: 1 } },
+  { route: "page-size", title: "Khổ giấy và lề", titleEn: "Page size and margins", picker: "Chọn các tệp", loaded: { action: "Đổi khổ giấy", actionEn: "Change paper size", kind: "pdf", files: 1 } },
+  { route: "page-size?mode=margins", title: "Khổ giấy và lề", titleEn: "Page size and margins", picker: "Chọn các tệp", loaded: { action: "Thêm lề", actionEn: "Add margins", kind: "pdf", files: 1 } },
+  { route: "page-layout", title: "Bố cục in", titleEn: "Print layout", picker: "Chọn các tệp", loaded: { action: "Xếp trang", actionEn: "Arrange pages", kind: "pdf", files: 1 } },
+  { route: "page-layout?mode=booklet", title: "Bố cục in", titleEn: "Print layout", picker: "Chọn các tệp", loaded: { action: "Tạo sổ gấp", actionEn: "Create booklet", kind: "pdf", files: 1 } },
+  { route: "page-layout?mode=halves", title: "Bố cục in", titleEn: "Print layout", picker: "Chọn các tệp", loaded: { action: "Cắt đôi trang", actionEn: "Split pages", kind: "pdf", files: 1 } },
   { route: "viewer", title: "Xem PDF", titleEn: "View PDF", picker: "Chọn tệp", loaded: { action: "In", actionEn: "Print", kind: "pdf", files: 1, hasNoResult: true } },
   { route: "images-to-pdf", title: "Ảnh sang PDF", titleEn: "Images to PDF", picker: "Chọn ảnh", loaded: { action: "Tạo PDF", actionEn: "Create PDF", kind: "image", files: 1 } },
   { route: "scan-to-pdf", title: "Quét sang PDF", titleEn: "Scan to PDF", picker: "Chọn ảnh", loaded: { action: "Tạo PDF", actionEn: "Create PDF", kind: "image", files: 1 } },
   { route: "crop", title: "Cắt lề PDF", titleEn: "Crop PDF", picker: "Chọn tệp", loaded: { action: "Cắt lề", actionEn: "Crop", kind: "pdf", files: 1, prepare: moveCropCorner } },
-  { route: "compress", title: "Giảm dung lượng", titleEn: "Compress PDF", picker: "Chọn tệp", loaded: { action: "Giảm dung lượng", actionEn: "Compress PDF", kind: "pdf", files: 1 } },
-  { route: "page-colors", title: "Đổi màu trang", titleEn: "Page colors", picker: "Chọn tệp", loaded: { action: "Đổi màu trang", actionEn: "Change page colors", kind: "pdf", files: 1 } },
-  { route: "pdf-to-images", title: "PDF sang ảnh", titleEn: "PDF to images", picker: "Chọn tệp", loaded: { action: "Lưu thành ảnh", actionEn: "Save as images", kind: "pdf", files: 1, result: "zip" } },
-  { route: "pdf-to-powerpoint", title: "PDF sang PowerPoint", titleEn: "PDF to PowerPoint", picker: "Chọn tệp", loaded: { action: "Chuyển sang PowerPoint", actionEn: "Convert to PowerPoint", kind: "pdf", files: 1, result: "file" } },
-  { route: "pdf-to-text", title: "PDF sang văn bản", titleEn: "PDF to text", picker: "Chọn tệp", loaded: { action: "Lấy chữ", actionEn: "Get text", kind: "pdf", files: 1, result: "file" } },
-  { route: "text-to-pdf", title: "Văn bản sang PDF", titleEn: "Text to PDF", picker: "Chọn tệp", loaded: { action: "Tạo PDF", actionEn: "Create PDF", kind: "pdf", files: 1, file: () => ({ name: "a.md", mimeType: "text/markdown", buffer: textInputs().markdown }) } },
+  { route: "compress", title: "Giảm dung lượng", titleEn: "Compress PDF", picker: "Chọn các tệp", loaded: { action: "Giảm dung lượng", actionEn: "Compress PDF", kind: "pdf", files: 1 } },
+  { route: "page-colors", title: "Đổi màu trang", titleEn: "Page colors", picker: "Chọn các tệp", loaded: { action: "Đổi màu trang", actionEn: "Change page colors", kind: "pdf", files: 1 } },
+  { route: "pdf-to-images", title: "PDF sang ảnh", titleEn: "PDF to images", picker: "Chọn các tệp", loaded: { action: "Lưu thành ảnh", actionEn: "Save as images", kind: "pdf", files: 1, result: "zip" } },
+  { route: "pdf-to-powerpoint", title: "PDF sang PowerPoint", titleEn: "PDF to PowerPoint", picker: "Chọn các tệp", loaded: { action: "Chuyển sang PowerPoint", actionEn: "Convert to PowerPoint", kind: "pdf", files: 1, result: "file" } },
+  { route: "pdf-to-text", title: "PDF sang văn bản", titleEn: "PDF to text", picker: "Chọn các tệp", loaded: { action: "Lấy chữ", actionEn: "Get text", kind: "pdf", files: 1, result: "file" } },
+  { route: "text-to-pdf", title: "Văn bản sang PDF", titleEn: "Text to PDF", picker: "Chọn các tệp", loaded: { action: "Tạo PDF", actionEn: "Create PDF", kind: "pdf", files: 1, file: () => ({ name: "a.md", mimeType: "text/markdown", buffer: textInputs().markdown }) } },
   { route: "html-to-pdf", title: "HTML sang PDF", titleEn: "HTML to PDF", picker: "Chọn tệp", loaded: { action: "Mở hộp thoại in", actionEn: "Open the print dialog", kind: "pdf", files: 1, file: () => ({ name: "a.html", mimeType: "text/html", buffer: textInputs().html }), prepare: holdPrinting, result: "none", done: /^(Đã mở hộp thoại in|The print dialog was opened)$/ } },
-  { route: "metadata", title: "Thông tin tài liệu", titleEn: "Document details", picker: "Chọn tệp", loaded: { action: "Lưu thông tin", actionEn: "Save details", kind: "pdf", files: 1, file: async () => pdfFile("a.pdf", (await metadataPdf()).bytes), prepare: (page) => page.getByRole("textbox", { name: /^(Chủ đề|Subject)$/ }).fill("Quý 4") } },
+  { route: "metadata", title: "Thông tin tài liệu", titleEn: "Document details", picker: "Chọn các tệp", loaded: { action: "Lưu thông tin", actionEn: "Save details", kind: "pdf", files: 1, file: async () => pdfFile("a.pdf", (await metadataPdf()).bytes), prepare: (page) => page.getByRole("textbox", { name: /^(Chủ đề|Subject)$/ }).fill("Quý 4") } },
   { route: "attachments", title: "Tệp đính kèm", titleEn: "Attachments", picker: "Chọn tệp", loaded: { action: "Đính kèm vào PDF", actionEn: "Attach to the PDF", kind: "pdf", files: 1, file: async () => pdfFile("a.pdf", (await attachmentPdf()).bytes), prepare: addAttachment } },
   { route: "bookmarks", title: "Mục lục PDF", titleEn: "Bookmarks", picker: "Chọn tệp", loaded: { action: "Lưu mục lục", actionEn: "Save bookmarks", kind: "pdf", files: 1, file: async () => pdfFile("a.pdf", (await navigationPdf()).bytes), prepare: renameBookmark } },
   { route: "compare", title: "So sánh PDF", titleEn: "Compare PDFs", picker: "Chọn các tệp", loaded: { action: "So sánh", actionEn: "Compare", kind: "pdf", files: 2, file: async () => pdfFile("a.pdf", (await textPdf({ seed: 1 })).bytes), prepare: addSecondVersion, result: "zip" } },
+  { route: "page-numbers?several", title: "Số trang và đầu, chân trang", titleEn: "Page numbers, header and footer", picker: "Chọn các tệp", loaded: { action: "Thêm số trang", actionEn: "Add page numbers", kind: "pdf", files: 3, result: "zip" } },
+  { route: "workflows", title: "Quy trình", titleEn: "Workflows", picker: "Thêm bước", loaded: { action: "Chạy quy trình", actionEn: "Run workflow", kind: "pdf", files: 2, before: addSteps, result: "zip" } },
 ];
+
+async function addSteps(page: Page) {
+  for (const name of [/^(Số trang và đầu, chân trang|Page numbers, header and footer)$/, /^(Giảm dung lượng|Compress PDF)$/]) {
+    await addStep(page, name);
+  }
+}
+
+/** Adds a step to the open workflow and closes the sheet with its options on narrow screens. */
+export async function addStep(page: Page, name: string | RegExp) {
+  await page.getByRole("button", { name: /^(Thêm bước|Add step)$/ }).click();
+  const list = page.getByRole("dialog", { name: /^(Chọn bước tiếp theo|Choose the next step)$/ });
+  await list.getByRole("button", { name, exact: true }).click();
+  await expect(list).toBeHidden();
+  const sheet = page.getByRole("dialog");
+  if (page.viewportSize()!.width < 1024) {
+    await expect(sheet).toBeVisible();
+    await page.keyboard.press("Escape");
+  }
+  await expect(sheet).toBeHidden();
+}
 
 async function addAttachment(page: Page) {
   await expect(page.getByRole("link", { name: /ghi-chu\.txt/ })).toBeVisible();
@@ -91,7 +115,8 @@ async function addSecondVersion(page: Page) {
 
 /** Uploads `files` files of `pages` pages whose names start with `stem`, and waits for the preview. */
 export async function load(page: Page, route: Route, { stem = "tai-lieu", files = route.loaded!.files, pages = 2 } = {}) {
-  const { file, prepare } = route.loaded!;
+  const { file, before, prepare } = route.loaded!;
+  await before?.(page);
   if (file) {
     const { name, ...content } = await file();
     await upload(page, { ...content, name: `${stem}${name.slice(name.lastIndexOf("."))}` });
