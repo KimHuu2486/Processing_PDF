@@ -1,5 +1,5 @@
 import { messagesOf } from "../../platform/messages";
-import { count, part, present, serverToolOperation, type Report } from "../shared/serverTool";
+import { count, officeWarnings, part, present, serverToolOperation, type Report } from "../shared/serverTool";
 import type vi from "./messages.vi";
 import tool from "./tool";
 
@@ -9,11 +9,14 @@ const message = messagesOf<ExcelToPdfMessages>();
 function describe(report: Report) {
   const removed = part(report, "removed");
   return {
-    warnings: present([
-      count(removed, "externalReferences") > 0 &&
-        message("excel-to-pdf.external", { count: count(removed, "externalReferences") }),
-      count(removed, "formulas") > 0 && message("excel-to-pdf.formulas", { count: count(removed, "formulas") }),
-    ]),
+    warnings: [
+      ...present([
+        count(removed, "externalReferences") > 0 &&
+          message("excel-to-pdf.external", { count: count(removed, "externalReferences") }),
+        count(removed, "formulas") > 0 && message("excel-to-pdf.formulas", { count: count(removed, "formulas") }),
+      ]),
+      ...officeWarnings(report),
+    ],
   };
 }
 

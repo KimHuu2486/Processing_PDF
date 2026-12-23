@@ -1,5 +1,5 @@
 import { messagesOf } from "../../platform/messages";
-import { count, part, present, serverToolOperation, type Report } from "../shared/serverTool";
+import { count, officeWarnings, part, present, serverToolOperation, type Report } from "../shared/serverTool";
 import type vi from "./messages.vi";
 import tool from "./tool";
 
@@ -9,10 +9,13 @@ const message = messagesOf<PowerpointToPdfMessages>();
 function describe(report: Report) {
   const removed = part(report, "removed");
   return {
-    warnings: present([
-      count(removed, "externalReferences") > 0 &&
-        message("powerpoint-to-pdf.external", { count: count(removed, "externalReferences") }),
-    ]),
+    warnings: [
+      ...present([
+        count(removed, "externalReferences") > 0 &&
+          message("powerpoint-to-pdf.external", { count: count(removed, "externalReferences") }),
+      ]),
+      ...officeWarnings(report),
+    ],
   };
 }
 

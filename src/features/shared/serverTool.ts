@@ -49,6 +49,16 @@ export const commonWarnings = (report: Report) =>
     flag(report, "signaturesInvalidated") && coreMessage("core.server.signatures-invalidated"),
   ]);
 
+/** Parts of an Office file that the converter does not draw. */
+export function officeWarnings(report: Report) {
+  const missing = part(report, "removed");
+  return present([
+    count(missing, "equations") > 0 && coreMessage("core.server.no-equations", { count: count(missing, "equations") }),
+    count(missing, "charts") > 0 && coreMessage("core.server.no-charts", { count: count(missing, "charts") }),
+    count(missing, "smartArt") > 0 && coreMessage("core.server.no-smart-art", { count: count(missing, "smartArt") }),
+  ]);
+}
+
 export interface ServerToolOptions {
   readonly tool: string;
   readonly title: Localized;
