@@ -193,6 +193,7 @@ const LEAKS: Record<string, (f: Fixture) => void> = {
   "resources": (f) => {
     const form = f.stream("q Q", { Type: "XObject", Subtype: "Form", BBox: RECT, LastPage: f.refs[2] });
     f.set(1, "Resources", { XObject: { X1: form } });
+    f.set(1, "Contents", f.stream(`/X1 Do % ${token(1)}`));
   },
   "actions that name annotations": (f) => {
     const field = f.add({ Subtype: "Widget", Rect: RECT, FT: "Tx", T: PDFString.of("x"), V: PDFString.of(token(3)), P: f.refs[2] });
@@ -336,7 +337,10 @@ describe("copySelectedPages: kept content", () => {
   it("shares fonts, images and content between copies and pages", async () => {
     const f = await makeFixture();
     const image = f.stream("IMAGE-DATA", { Type: "XObject", Subtype: "Image", Width: 1, Height: 1 });
-    [1, 2, 3].forEach((page) => f.set(page, "Resources", f.add({ XObject: { Im: image } })));
+    [1, 2, 3].forEach((page) => {
+      f.set(page, "Resources", f.add({ XObject: { Im: image } }));
+      f.set(page, "Contents", f.stream(`/Im Do % ${token(page)}`));
+    });
     const { text } = await copy(f, [1, 1, 2, 3]);
     expect(text.split("IMAGE-DATA")).toHaveLength(2);
     expect(text.split(token(1))).toHaveLength(2);
