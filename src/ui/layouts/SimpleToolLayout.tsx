@@ -33,7 +33,7 @@ export function SimpleToolLayout({
       <ToolHeader {...header} look={isEmpty ? "hero" : "page"} />
       <p className="mt-1 text-text-2">{isEmpty ? description : summary}</p>
       <div className="mt-4 grid min-w-0 gap-6 pb-6">{children}</div>
-      {action && <BottomBar className="-mx-4 px-4 md:mx-0 md:bg-bg md:px-0">{action}</BottomBar>}
+      {action && <BottomBar className="-mx-4 mt-auto px-4 md:mx-0 md:mt-0 md:bg-bg md:px-0">{action}</BottomBar>}
     </main>
   );
 }

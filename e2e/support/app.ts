@@ -35,7 +35,7 @@ export async function upload(page: Page, files: UploadFile | UploadFile[]) {
 
 /** Downloads the result and runs it through validatePdf before returning its bytes. */
 export async function expectPdfDownload(page: Page): Promise<{ download: Download; bytes: Buffer }> {
-  const link = page.getByRole("link", { name: "Tải PDF xuống" });
+  const link = page.getByRole("link", { name: /^Tải (PDF )?xuống$/ });
   await expect(link).toBeVisible({ timeout: 20_000 });
   const downloadPromise = page.waitForEvent("download");
   await link.click();
@@ -47,4 +47,12 @@ export async function expectPdfDownload(page: Page): Promise<{ download: Downloa
   expect(bytes.subarray(0, 4).toString("ascii")).toBe("%PDF");
   await validatePdf(bytes);
   return { download, bytes };
+}
+
+/** Narrow screens keep the remove action in the menu of the row. */
+export async function removeFile(page: Page, name: string) {
+  const direct = page.getByRole("button", { name: `Bỏ ${name}`, exact: true });
+  if (await direct.isVisible()) return direct.click();
+  await page.getByRole("button", { name: `Thao tác khác với ${name}` }).click();
+  await page.getByRole("menuitem", { name: "Bỏ tệp" }).click();
 }

@@ -15,6 +15,8 @@ export interface FilePickerProps extends FileRules {
   describeRejection: (rejection: FileRejection) => string;
   /** After the first file: only an "Add files" button. The window still takes drops. */
   isCollapsed?: boolean;
+  /** Replaces the text of the buttons, for example "Choose images". */
+  labels?: { choose: string; add: string };
   isDisabled?: boolean;
 }
 
@@ -23,6 +25,7 @@ export function FilePicker({
   onFiles,
   describeRejection,
   isCollapsed,
+  labels,
   isDisabled,
   ...rules
 }: FilePickerProps) {
@@ -52,7 +55,7 @@ export function FilePicker({
     <div className="grid min-w-0 gap-2">
       {isCollapsed ? (
         <FileButton {...button} icon={Plus} className="w-full md:w-auto md:justify-self-start">
-          {strings.addFiles}
+          {labels?.add ?? strings.addFiles}
         </FileButton>
       ) : (
         <div className="flex min-h-56 flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-control bg-surface p-6 text-center">
@@ -62,7 +65,7 @@ export function FilePicker({
             aria-describedby={limits ? limitsId : undefined}
             className="min-h-12 px-8"
           >
-            {rules.multiple ? strings.chooseFiles : strings.chooseFile}
+            {labels?.choose ?? (rules.multiple ? strings.chooseFiles : strings.chooseFile)}
           </FileButton>
           <p className="text-text-2">{strings.orPaste}</p>
           {limits && (

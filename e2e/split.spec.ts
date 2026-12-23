@@ -29,7 +29,7 @@ test("từ chối PDF hỏng và giữ người dùng tại công cụ", async (
     pdfFile("hong.pdf", Buffer.from("%PDF-1.7\nnot-a-valid-document")),
   );
   await expect(page.getByRole("alert")).toContainText(
-    "PDF bị hỏng hoặc có cấu trúc không hợp lệ",
+    "Tệp PDF bị hỏng nên không mở được",
   );
   await expect(
     page.getByRole("heading", { level: 1, name: "Tách PDF" }),

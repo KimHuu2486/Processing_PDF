@@ -27,8 +27,8 @@ for (const route of routes) {
     if (route.route === "merge") await load(page, route, { files: 12 });
     else if (route.route === "organize") await load(page, route, { pages: 24 });
     else await load(page, route);
-    if (route.route === "merge" || route.route === "organize") {
-      await expect(page.getByText(/Đang chờ xem trước|Xem trước sẽ tải/).last()).toBeAttached();
+    if (route.route === "organize") {
+      await expect(page.getByText(/Đang chờ xem trước/).last()).toBeAttached();
     }
     expect(await violations(page)).toEqual([]);
   });

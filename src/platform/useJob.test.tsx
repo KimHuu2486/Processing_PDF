@@ -68,8 +68,8 @@ describe("useJob", () => {
     await act(async () => started.job.resolve(output));
     expect(result.current.status).toBe("done");
     expect(result.current.files).toEqual([
-      { name: "a.pdf", mimeType: "application/pdf", size: 2, url: "blob:1" },
-      { name: "b.pdf", mimeType: "application/pdf", size: 1, url: "blob:2" },
+      { name: "a.pdf", mimeType: "application/pdf", size: 2, url: "blob:1", blob: output.files[0].blob },
+      { name: "b.pdf", mimeType: "application/pdf", size: 1, url: "blob:2", blob: output.files[1].blob },
     ]);
     expect(result.current.warnings).toEqual([{ key: "demo.warning" }]);
   });

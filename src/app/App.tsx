@@ -20,9 +20,13 @@ function Arrival() {
   return null;
 }
 
+/** Tools that bring their own page frame. The list goes away with the last old screen. */
+const MIGRATED = ["merge"];
+
 function ToolRoute({ tool }: { tool: RegisteredTool }) {
   const { id } = tool;
   useEffect(() => recordRecent(id), [id]);
+  if (MIGRATED.includes(id)) return <tool.Component />;
   return (
     <AppPage>
       <main id="main" tabIndex={-1} className="flex-1 outline-none">

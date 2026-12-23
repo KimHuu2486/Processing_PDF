@@ -20,7 +20,7 @@ export interface Route {
 
 export const routes: Route[] = [
   { route: "", title: "Công cụ PDF", picker: "Mở tệp" },
-  { route: "merge", title: "Gộp PDF", picker: "Chọn tệp", loaded: { action: "Gộp PDF", kind: "pdf", files: 2 } },
+  { route: "merge", title: "Gộp PDF", picker: "Chọn các tệp", loaded: { action: "Gộp PDF", kind: "pdf", files: 2 } },
   { route: "split", title: "Tách PDF", picker: "Chọn tệp", loaded: { action: "Tách khoảng trang", kind: "pdf", files: 1 } },
   { route: "organize", title: "Sắp xếp PDF", picker: "Chọn tệp", loaded: { action: "Tạo PDF đã sắp xếp", kind: "pdf", files: 1 } },
   { route: "page-numbers", title: "Đánh số trang", picker: "Chọn tệp", loaded: { action: "Thêm số trang", kind: "pdf", files: 1 } },

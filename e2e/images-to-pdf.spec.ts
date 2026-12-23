@@ -12,7 +12,7 @@ test("kiểm tra ảnh khi thêm và nhận diện PNG mang tên JPG", async ({ 
     pngFile("truncated.png", makePng().subarray(0, 24)),
     jpegFile("renamed.jpg", makePng()),
   ]);
-  await expect(page.getByText(/2 ảnh ·/)).toBeVisible();
+  await expect(page.getByText(/2 ảnh, /)).toBeVisible();
   await expect(page.getByRole("alert")).toContainText("empty.png");
   await expect(page.getByRole("alert")).toContainText("truncated.png");
   await expect.poll(() => page.locator("img").evaluateAll((images) =>
@@ -33,7 +33,7 @@ test("chuyển JPG và PNG alpha thành PDF", async ({ page }) => {
     jpegFile("anh-chup.jpg", browserJpeg),
   ]);
   await expect(page.getByText(/2 ảnh/)).toBeVisible();
-  await page.getByRole("button", { name: "Xoay doc.png sang phải" }).click();
+  await page.getByRole("button", { name: "Xoay phải" }).first().click();
   await page.getByRole("button", { name: "Tạo PDF từ ảnh" }).click();
   const { bytes } = await expectPdfDownload(page);
   const output = await PDFDocument.load(bytes);

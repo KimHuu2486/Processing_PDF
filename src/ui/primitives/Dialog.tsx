@@ -16,6 +16,8 @@ export interface DialogProps {
   footer?: ReactNode;
   /** `sheet` keeps the sheet up to 1024, for settings that become a side panel there. */
   kind?: "dialog" | "sheet";
+  /** `alertdialog` for a question that must be answered before going on. */
+  role?: "dialog" | "alertdialog";
 }
 
 /** A centred dialog that becomes a bottom sheet below 768. */
@@ -26,6 +28,7 @@ export function Dialog({
   children,
   footer,
   kind = "dialog",
+  role,
 }: DialogProps) {
   const strings = useStrings();
   return (
@@ -42,7 +45,7 @@ export function Dialog({
           kind === "dialog" ? "md:max-w-120 md:rounded-lg" : "md:max-w-160",
         )}
       >
-        <AriaDialog className="flex min-h-0 flex-col">
+        <AriaDialog role={role} className="flex min-h-0 flex-col">
           <header className="flex items-start gap-2 pt-2 pr-2 pl-4 md:pl-6">
             <Heading slot="title" className="min-w-0 flex-1 py-2.5 text-lg font-semibold text-balance">
               {title}

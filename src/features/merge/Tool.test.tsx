@@ -1,10 +1,12 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { sendFilesTo } from "../../app/openFiles";
 import { LARGE_FILE_BYTES } from "../../pdf/validation";
 import { JobError } from "../../platform/errors";
 import { idleJob } from "../../test/job";
+import { renderUi } from "../../test/renderUi";
 import MergeTool from "./Tool";
 
 const job = idleJob();
@@ -16,11 +18,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("../../platform/useJob", () => ({ useJob: () => job }));
 vi.mock("../shared/pdfInput", () => ({ selectPdf: mocks.selectPdf }));
 
-vi.mock("../shared/PdfFileThumbnail", () => ({
-  PdfFileThumbnail: ({ label }: { label: string }) => (
-    <div aria-label={label}>thumbnail</div>
-  ),
-}));
+vi.mock("../shared/PdfRowThumbnail", () => ({ PdfRowThumbnail: () => null }));
 
 describe("MergeTool", () => {
   beforeEach(() => {
@@ -33,7 +31,7 @@ describe("MergeTool", () => {
 
   it("asks before parsing cumulative input over 50 MiB", async () => {
     const user = userEvent.setup();
-    const { container } = render(<MergeTool />);
+    const { container } = renderUi(<MergeTool />);
     const file = new File(["pdf"], "rat-lon.pdf", {
       type: "application/pdf",
     });
@@ -71,7 +69,7 @@ describe("MergeTool", () => {
       active -= 1;
       return { file, pageCount: 1 };
     });
-    const { container } = render(<MergeTool />);
+    const { container } = renderUi(<MergeTool />);
     const files = [
       new File(["a"], "a.pdf", { type: "application/pdf" }),
       new File(["b"], "b.pdf", { type: "application/pdf" }),
@@ -82,7 +80,7 @@ describe("MergeTool", () => {
       files,
     );
 
-    await screen.findByText(/2 file · 2 trang/);
+    await screen.findByText(/^2 tệp, 2 trang/);
     expect(peak).toBe(1);
   });
 
@@ -92,13 +90,13 @@ describe("MergeTool", () => {
       return { file, pageCount: 1 };
     });
     const user = userEvent.setup();
-    const { container } = render(<MergeTool />);
+    const { container } = renderUi(<MergeTool />);
     await user.upload(container.querySelector('input[type="file"]') as HTMLInputElement, [
       new File(["a"], "a.pdf", { type: "application/pdf" }),
       new File(["bad"], "broken.pdf", { type: "application/pdf" }),
       new File(["b"], "b.pdf", { type: "application/pdf" }),
     ]);
-    expect(await screen.findByText(/2 file · 2 trang/)).toBeInTheDocument();
+    expect(await screen.findByText(/^2 tệp, 2 trang/)).toBeInTheDocument();
     expect(screen.getByRole("alert")).toHaveTextContent("broken.pdf");
     await user.click(screen.getByRole("button", { name: "Gộp PDF" }));
     expect(job.run).toHaveBeenCalledWith({
@@ -106,7 +104,36 @@ describe("MergeTool", () => {
         expect.objectContaining({ name: "a.pdf", blob: expect.any(File) }),
         expect.objectContaining({ name: "b.pdf" }),
       ],
-      outputName: "merged.pdf",
+      outputName: "a_merged.pdf",
+    });
+  });
+
+  it("asks for a second file instead of disabling the button", async () => {
+    const user = userEvent.setup();
+    const { container } = renderUi(<MergeTool />);
+    await user.upload(
+      container.querySelector('input[type="file"]') as HTMLInputElement,
+      new File(["a"], "a.pdf", { type: "application/pdf" }),
+    );
+    await user.click(await screen.findByRole("button", { name: "Gộp PDF" }));
+    expect(screen.getByRole("alert")).toHaveTextContent("Thêm ít nhất một tệp nữa để gộp.");
+    expect(job.run).not.toHaveBeenCalled();
+  });
+
+  it("opens the files another screen sent, in the order the user gives them", async () => {
+    const user = userEvent.setup();
+    act(() =>
+      sendFilesTo("merge", [
+        new File(["a"], "a.pdf", { type: "application/pdf" }),
+        new File(["b"], "b.pdf", { type: "application/pdf" }),
+      ]),
+    );
+    renderUi(<MergeTool />);
+    await user.click(await screen.findByRole("button", { name: "Đưa b.pdf lên" }));
+    await user.click(screen.getByRole("button", { name: "Gộp PDF" }));
+    expect(job.run.mock.calls[0][0]).toMatchObject({
+      files: [{ name: "b.pdf" }, { name: "a.pdf" }],
+      outputName: "b_merged.pdf",
     });
   });
 });

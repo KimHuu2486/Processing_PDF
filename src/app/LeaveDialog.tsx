@@ -13,6 +13,7 @@ export function LeaveDialog({ isOpen, onAnswer }: LeaveDialogProps) {
   const { t } = useI18n();
   return (
     <Dialog
+      role="alertdialog"
       title={t("core.leave.title")}
       isOpen={isOpen}
       onOpenChange={() => onAnswer(false)}

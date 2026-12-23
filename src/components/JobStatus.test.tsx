@@ -7,7 +7,7 @@ import { JobErrorNotice, JobStatus } from "./JobStatus";
 
 afterEach(() => act(() => setLocale("vi")));
 
-const pdf = (name: string) => ({ name, mimeType: "application/pdf", size: 2048, url: `blob:${name}` });
+const pdf = (name: string) => ({ name, mimeType: "application/pdf", size: 2048, url: `blob:${name}`, blob: new Blob() });
 
 describe("JobStatus", () => {
   it("shows the message and percentage of a running job", () => {
@@ -20,13 +20,13 @@ describe("JobStatus", () => {
         onReset={() => {}}
       />,
     );
-    expect(screen.getByText("Đang thêm ảnh 1/2")).toBeInTheDocument();
+    expect(screen.getByText("Đang thêm ảnh 1 / 2")).toBeInTheDocument();
     expect(screen.getByText("45%")).toBeInTheDocument();
   });
 
   it("starts with the preparing message at 0%", () => {
     render(<JobStatus job={idleJob({ status: "processing" })} onReset={() => {}} />);
-    expect(screen.getByText("Đang chuẩn bị tài liệu…")).toBeInTheDocument();
+    expect(screen.getByText("Đang mở tài liệu")).toBeInTheDocument();
     expect(screen.getByText("0%")).toBeInTheDocument();
   });
 
@@ -45,7 +45,7 @@ describe("JobStatus", () => {
     );
     expect(screen.getByRole("link", { name: "Tải a.pdf xuống" })).toHaveAttribute("href", "blob:a.pdf");
     expect(screen.getByRole("link", { name: "Tải b.pdf xuống" })).toBeInTheDocument();
-    expect(screen.getByText("Đang chờ tác vụ khác hoàn tất")).toBeInTheDocument();
+    expect(screen.getByText("Đang chờ đến lượt")).toBeInTheDocument();
   });
 });
 
@@ -59,8 +59,8 @@ describe("JobErrorNotice", () => {
         })}
       />,
     );
-    expect(screen.getByRole("alert")).toHaveTextContent("“a.pdf”: Không thể đọc file PDF.");
+    expect(screen.getByRole("alert")).toHaveTextContent("a.pdf: Không thể đọc tệp PDF");
     act(() => setLocale("en"));
-    expect(screen.getByRole("alert")).toHaveTextContent("“a.pdf”: The PDF could not be read.");
+    expect(screen.getByRole("alert")).toHaveTextContent("a.pdf: This PDF could not be read.");
   });
 });

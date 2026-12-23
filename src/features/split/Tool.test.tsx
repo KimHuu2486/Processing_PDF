@@ -29,7 +29,7 @@ describe("SplitTool", () => {
     const input = container.querySelector('input[type="file"]');
 
     await user.upload(input as HTMLInputElement, file);
-    await screen.findByText("5 trang · 3 B");
+    await screen.findByText("5 trang, 3 B");
 
     const start = screen.getByRole("spinbutton", { name: "Trang bắt đầu" });
     const end = screen.getByRole("spinbutton", { name: "Trang kết thúc" });
@@ -38,7 +38,7 @@ describe("SplitTool", () => {
     await user.clear(end);
     await user.type(end, "4");
     expect(
-      screen.getByRole("textbox", { name: "Tên file kết quả" }),
+      screen.getByRole("textbox", { name: "Tên tệp" }),
     ).toHaveValue("bao-cao_pages_2-4.pdf");
     await user.click(
       screen.getByRole("button", { name: "Tách khoảng trang" }),
@@ -59,7 +59,7 @@ describe("SplitTool", () => {
       input as HTMLInputElement,
       new File(["pdf"], "bao-cao.pdf", { type: "application/pdf" }),
     );
-    await screen.findByText("5 trang · 3 B");
+    await screen.findByText("5 trang, 3 B");
 
     const start = screen.getByRole("spinbutton", { name: "Trang bắt đầu" });
     const end = screen.getByRole("spinbutton", { name: "Trang kết thúc" });
@@ -72,7 +72,7 @@ describe("SplitTool", () => {
     );
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Khoảng trang phải nằm trong 1–5",
+      "Nhập trang từ 1 đến 5",
     );
     expect(start).toHaveValue(5);
     expect(end).toHaveValue(2);

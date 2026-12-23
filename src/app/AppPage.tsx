@@ -3,10 +3,9 @@ import type { ReactNode } from "react";
 import { useI18n } from "../platform/i18n";
 import { AppHeader } from "../ui/shell/AppHeader";
 import { Footer } from "../ui/shell/Footer";
+import { SOURCE_URL } from "./links";
 import { useAppMenu } from "./useAppMenu";
 import { useToolItems } from "./useToolItems";
-
-const SOURCE_URL = "https://github.com/KimHuu2486/Processing_PDF";
 
 export interface AppPageProps {
   /** Contains the page's `<main id="main">`. */
