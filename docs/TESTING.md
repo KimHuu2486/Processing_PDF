@@ -23,6 +23,16 @@ PDF tools, tests that validate output are skipped locally and fail in CI (`CI` s
 used by Render and GitHub Pages. A server already on the port is an error unless
 `E2E_REUSE_SERVER` is set, so another worktree's build is never tested by accident.
 
+## Operations in real browsers
+
+`npx playwright test -c e2e/operations --project=chromium` runs operations without a tool
+screen, through the real runner and worker, on port 4186. Canvas, image codecs and module
+loading differ between browsers, and unit tests use a stand-in for all three. CI does not run
+this suite yet.
+
+- Specs are `e2e/operations/*.ops.ts`. Refer to added files as `{ $file: name }`.
+- `E2E_SKIP_BUILD=1` reuses the last build of the test page.
+
 ## Writing a spec
 
 - One `e2e/<tool>.spec.ts` per tool; shell behaviour goes in `shell.spec.ts`.
