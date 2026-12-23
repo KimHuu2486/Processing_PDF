@@ -54,8 +54,8 @@ The proxy gives each test another client address, so the real limits apply per t
 
 `npx playwright test -c e2e/operations --project=chromium` runs operations without a tool
 screen, through the real runner and worker, on port 4186. Canvas, image codecs and module
-loading differ between browsers, and unit tests use a stand-in for all three. CI does not run
-this suite yet.
+loading differ between browsers, and unit tests use a stand-in for all three. CI runs
+it in all three browsers.
 
 - Specs are `e2e/operations/*.ops.ts`. Refer to added files as `{ $file: name }`.
 - `E2E_SKIP_BUILD=1` reuses the last build of the test page.
@@ -106,4 +106,4 @@ The container runs as root, so the copy ends up with root-owned files; add
 
 `ci.yml` runs `static` (typecheck, lint, unit), `build`, `e2e` (four projects, two shards
 each, in the Playwright container, against the uploaded `dist`), `e2e-server` (the server tools against
-the backend container) and `e2e-report` (one merged HTML report). `pages.yml` calls it and deploys that same `dist`.
+the backend container), `e2e-operations`, `backend` (format, lint, types and `container-tests.sh`) and `e2e-report` (one merged HTML report). `pages.yml` calls it and deploys that same `dist`.
