@@ -49,6 +49,7 @@ Orca Run `run_88250ce04100`. Each worker has its own worktree and branch `KimHuu
 |---|---|---|---|
 | Screens: 02, 04-10, 39, 40, 42-45, 65-67 | Opus 5.6 | `v2-screens-pages` | Those tool folders, small additions to `src/features/shared` |
 | Job API client, consent, screens: 12, 15, 19-21, 30, 31, 34, 36, 54; `render.yaml`, `DEPLOYMENT.md` | Opus 5.6 | `v2-server-connect` | `src/platform`, those tool folders |
+| Screens: 49-53, 55-61, shared editor layer | Opus 5.6 | `v2-screens-secure` | Those tool folders, `src/features/shared/editor` |
 | Screens: 11, 14, 17, 18, 22-25, 27-29, 32, 33, 35, 47, 48, 63, 64, 68-70 | Opus 5.6 | `v2-screens-convert` | Those tool folders, small additions to `src/features/shared` |
 
 ## Releases
@@ -67,7 +68,7 @@ Orca Run `run_88250ce04100`. Each worker has its own worktree and branch `KimHuu
 
 ## Next steps
 
-1. Build screens for the security and form operations, then for 37, 38, 46, 55 and 62, which have no operations yet.
+1. Build 37, 38, 46 and 62, which have no operations yet, on the shared editor layer.
 2. Rewrite `src/platform/server.ts` for the job API (it still assumes one request per job) and add the upload consent dialog.
 3. Add Office, compression and conversion tools to the backend as separate modules. First decide how to accept Office files with embedded workbooks, which the nested-archive check refuses, and keep a tool from reading the files of other jobs, since tools share the service's user.
 4. Build screens for the Phase 3 operations on the new layouts.
