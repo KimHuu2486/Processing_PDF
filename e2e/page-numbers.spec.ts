@@ -11,9 +11,8 @@ test("đánh số trang với phạm vi và vị trí tùy chọn", async ({ pag
   await page.getByRole("spinbutton", { name: "Từ trang" }).fill("2");
   await page.getByRole("spinbutton", { name: "Đến trang" }).fill("3");
   await page.getByRole("spinbutton", { name: "Số bắt đầu" }).fill("7");
-  await page
-    .getByRole("combobox", { name: "Vị trí" })
-    .selectOption("top-right");
+  await page.getByRole("button", { name: /Vị trí/ }).click();
+  await page.getByRole("option", { name: "Trên phải" }).click();
   await page.getByRole("button", { name: "Thêm số trang" }).click();
   const { bytes } = await expectPdfDownload(page);
   expect((await PDFDocument.load(bytes)).getPageCount()).toBe(3);

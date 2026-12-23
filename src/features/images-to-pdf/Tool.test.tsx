@@ -1,10 +1,11 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { imageFile, stubImageDecoder } from "../../test/images";
 
 import { idleJob } from "../../test/job";
+import { renderUi } from "../../test/renderUi";
 import ImagesToPdfTool from "./Tool";
 
 const job = idleJob();
@@ -23,7 +24,7 @@ describe("ImagesToPdfTool large-input admission", () => {
   afterEach(() => vi.unstubAllGlobals());
   it("warns at 201 image pages and lets the user cancel or continue", async () => {
     const user = userEvent.setup();
-    const { container } = render(<ImagesToPdfTool />);
+    const { container } = renderUi(<ImagesToPdfTool />);
     const input = container.querySelector('input[type="file"]');
 
     await user.upload(input as HTMLInputElement, tinyImages(201));
@@ -40,5 +41,27 @@ describe("ImagesToPdfTool large-input admission", () => {
       await screen.findByRole("button", { name: "Vẫn tiếp tục" }),
     );
     expect(await screen.findByText(/201 ảnh/)).toBeInTheDocument();
+  });
+
+  it("sends the images in the order and rotation on screen, and frees removed previews", async () => {
+    const revoke = vi.spyOn(URL, "revokeObjectURL");
+    const user = userEvent.setup();
+    const { container, unmount } = renderUi(<ImagesToPdfTool />);
+    await user.upload(
+      container.querySelector('input[type="file"]') as HTMLInputElement,
+      tinyImages(3),
+    );
+    await user.click(await screen.findByRole("button", { name: "Đưa image-2.png lên" }));
+    await user.click(screen.getByRole("button", { name: "Xoay phải: image-2.png" }));
+    revoke.mockClear();
+    await user.click(screen.getByRole("button", { name: /^(Xóa|Bỏ).*image-3\.png/ }));
+    expect(revoke).toHaveBeenCalledOnce();
+    await user.click(screen.getByRole("button", { name: "Tạo PDF" }));
+    expect(job.run).toHaveBeenCalledWith({
+      images: [expect.objectContaining({ rotation: 90 }), expect.objectContaining({ rotation: 0 })],
+      outputName: "image-2_images.pdf",
+    });
+    unmount();
+    expect(revoke).toHaveBeenCalledTimes(3);
   });
 });

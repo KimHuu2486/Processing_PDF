@@ -2,10 +2,12 @@ import { parseApiOrigin } from "./csp";
 import { createPrivacyPolicy, enforceLocalOnlyCsp } from "./policy";
 import { createJobRunner } from "./runner";
 import { createServerTransport } from "./server";
+import { createUploadConsent } from "./uploadConsent";
+
+export const uploadConsent = createUploadConsent();
 
 export const privacyPolicy = createPrivacyPolicy({
-  // No tool uses a server yet. Until there is a consent dialog, the answer is no.
-  confirmUpload: async () => false,
+  confirmUpload: uploadConsent.ask,
   enforce: enforceLocalOnlyCsp,
 });
 

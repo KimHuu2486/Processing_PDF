@@ -20,31 +20,17 @@ function apiOriginCsp(): Plugin {
   };
 }
 
-const PDFJS_ROOT = "node_modules/pdfjs-dist";
-const PDFJS_ASSET_TYPES: Record<string, string> = {
-  ".js": "text/javascript",
+const CONTENT_TYPES: Record<string, string> = {
+  ".js": "text/javascript; charset=utf-8",
+  ".txt": "text/plain; charset=utf-8",
   ".wasm": "application/wasm",
 };
 
-/**
- * Ships the decoders, CMaps, fonts and colour profile that PDF.js fetches on
- * demand under pdfjs/<version>/. QuickJS is left out: it runs scripts found in
- * PDFs, which this app never does.
- */
-function pdfJsAssets(): Plugin {
-  const { version } = JSON.parse(readFileSync(join(PDFJS_ROOT, "package.json"), "utf8")) as {
-    version: string;
-  };
-  const files = new Map<string, string>(
-    ["cmaps", "iccs", "standard_fonts", "wasm"].flatMap((folder) =>
-      readdirSync(join(PDFJS_ROOT, folder))
-        .filter((name) => !name.startsWith("quickjs"))
-        .map((name) => [`pdfjs/${version}/${folder}/${name}`, join(PDFJS_ROOT, folder, name)] as const),
-    ),
-  );
+/** Ships files unchanged under a fixed name, in the build and on the dev server. */
+function copiedFiles(files: ReadonlyMap<string, string>): Plugin {
   let base = "/";
   return {
-    name: "pdfjs-assets",
+    name: "copied-files",
     configResolved(config) {
       base = config.base;
     },
@@ -53,10 +39,7 @@ function pdfJsAssets(): Plugin {
         const path = (request.url ?? "").split("?")[0];
         const file = files.get(path.startsWith(base) ? path.slice(base.length) : path.slice(1));
         if (!file) return next();
-        response.setHeader(
-          "Content-Type",
-          PDFJS_ASSET_TYPES[extname(file)] ?? "application/octet-stream",
-        );
+        response.setHeader("Content-Type", CONTENT_TYPES[extname(file)] ?? "application/octet-stream");
         response.end(readFileSync(file));
       });
     },
@@ -68,10 +51,39 @@ function pdfJsAssets(): Plugin {
   };
 }
 
+const PDFJS_ROOT = "node_modules/pdfjs-dist";
+
+/**
+ * The decoders, CMaps, fonts and colour profile that PDF.js fetches on demand
+ * under pdfjs/<version>/. QuickJS is left out: it runs scripts found in PDFs,
+ * which this app never does.
+ */
+function pdfJsAssets(): [string, string][] {
+  const { version } = JSON.parse(readFileSync(join(PDFJS_ROOT, "package.json"), "utf8")) as {
+    version: string;
+  };
+  return ["cmaps", "iccs", "standard_fonts", "wasm"].flatMap((folder) =>
+    readdirSync(join(PDFJS_ROOT, folder))
+      .filter((name) => !name.startsWith("quickjs"))
+      .map((name): [string, string] => [
+        `pdfjs/${version}/${folder}/${name}`,
+        join(PDFJS_ROOT, folder, name),
+      ]),
+  );
+}
+
+const appFiles = new Map([
+  ...pdfJsAssets(),
+  // A classic script, so the theme is set before the first paint. The page policy forbids inline ones.
+  ["theme-bootstrap.js", "src/ui/theme/theme-bootstrap.js"],
+  ["licenses/IBM-Plex-Sans-OFL.txt", "src/ui/fonts/IBM-Plex-Sans-OFL.txt"],
+  ["licenses/Be-Vietnam-Pro-OFL.txt", "src/pdf/fonts/OFL.txt"],
+]);
+
 export default defineConfig({
   // Relative URLs plus hash routes: one artifact works at "/" and under a repository path.
   base: "./",
-  plugins: [react(), tailwindcss(), apiOriginCsp(), pdfJsAssets()],
+  plugins: [react(), tailwindcss(), apiOriginCsp(), copiedFiles(appFiles)],
   build: {
     target: "es2022",
     sourcemap: true,

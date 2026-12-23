@@ -1,14 +1,13 @@
-import type { LucideIcon } from "lucide-react";
 import type { ReactNode, Ref } from "react";
 import { Button as AriaButton, Link } from "react-aria-components";
 
 import { cn } from "../../lib/cn";
 import { buttonStyles, type ButtonLook } from "./buttonStyles";
-import { Icon } from "./Icon";
+import { Icon, type IconComponent } from "./Icon";
 
 export interface ButtonProps extends ButtonLook {
   children: ReactNode;
-  icon?: LucideIcon;
+  icon?: IconComponent;
   onPress?: () => void;
   /** Renders a link, for downloads and navigation. */
   href?: string;

@@ -35,7 +35,7 @@ export async function upload(page: Page, files: UploadFile | UploadFile[]) {
 
 /** Downloads the result and runs it through validatePdf before returning its bytes. */
 export async function expectPdfDownload(page: Page): Promise<{ download: Download; bytes: Buffer }> {
-  const link = page.getByRole("link", { name: "Tải PDF xuống" });
+  const link = page.getByRole("link", { name: "Tải xuống", exact: true });
   await expect(link).toBeVisible({ timeout: 20_000 });
   const downloadPromise = page.waitForEvent("download");
   await link.click();
@@ -47,4 +47,38 @@ export async function expectPdfDownload(page: Page): Promise<{ download: Downloa
   expect(bytes.subarray(0, 4).toString("ascii")).toBe("%PDF");
   await validatePdf(bytes);
   return { download, bytes };
+}
+
+/** Runs an action of a file row, which narrow screens keep in the menu of the row. */
+export async function rowAction(page: Page, name: string, action: string) {
+  const direct = page.getByRole("button", { name: `${action}: ${name}`, exact: true });
+  if (await direct.isVisible()) return direct.click();
+  await page.getByRole("button", { name: `Thao tác khác với ${name}` }).click();
+  await page.getByRole("menuitem", { name: action }).click();
+}
+
+/** Selects or deselects a page of a page grid by its position. */
+export async function togglePage(page: Page, position: number) {
+  await page.getByRole("option", { name: new RegExp(`^Trang ${position} trên`) }).click();
+}
+
+/** Opens the settings where narrow screens keep them in a sheet. Returns a function that closes it. */
+export async function openSettings(page: Page) {
+  const button = page.getByRole("button", { name: "Tùy chọn", exact: true });
+  if (!(await button.isVisible())) return async () => {};
+  await button.click();
+  const sheet = page.getByRole("dialog", { name: "Tùy chọn" });
+  await expect(sheet).toBeVisible();
+  return async () => {
+    await page.keyboard.press("Escape");
+    await expect(sheet).toBeHidden();
+  };
+}
+
+/** Narrow screens keep the remove action in the menu of the row. */
+export async function removeFile(page: Page, name: string) {
+  const direct = page.getByRole("button", { name: `Bỏ ${name}`, exact: true });
+  if (await direct.isVisible()) return direct.click();
+  await page.getByRole("button", { name: `Thao tác khác với ${name}` }).click();
+  await page.getByRole("menuitem", { name: "Bỏ tệp" }).click();
 }

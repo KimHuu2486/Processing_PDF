@@ -8,25 +8,27 @@ import { expect } from "./test";
 export interface Route {
   route: string;
   title: string;
-  /** Primary button of the empty state (null: the home page has none). */
-  picker: string | null;
+  titleEn: string;
+  /** Primary button of the empty state. */
+  picker: string;
   /** Present for tools: what a loaded state consists of. */
   loaded?: {
     action: string;
+    actionEn: string;
     kind: "pdf" | "image";
     files: number;
   };
 }
 
 export const routes: Route[] = [
-  { route: "", title: "Mọi công cụ PDF bạn cần, chạy ngay trên thiết bị", picker: null },
-  { route: "merge", title: "Gộp PDF", picker: "Chọn tệp", loaded: { action: "Gộp PDF", kind: "pdf", files: 2 } },
-  { route: "split", title: "Tách PDF", picker: "Chọn tệp", loaded: { action: "Tách khoảng trang", kind: "pdf", files: 1 } },
-  { route: "organize", title: "Sắp xếp PDF", picker: "Chọn tệp", loaded: { action: "Tạo PDF đã sắp xếp", kind: "pdf", files: 1 } },
-  { route: "page-numbers", title: "Đánh số trang", picker: "Chọn tệp", loaded: { action: "Thêm số trang", kind: "pdf", files: 1 } },
-  { route: "images-to-pdf", title: "Ảnh sang PDF", picker: "Chọn ảnh", loaded: { action: "Tạo PDF từ ảnh", kind: "image", files: 1 } },
-  { route: "scan-to-pdf", title: "Quét ảnh thành PDF", picker: "Chọn ảnh", loaded: { action: "Tạo PDF bản quét", kind: "image", files: 1 } },
-  { route: "crop", title: "Cắt lề PDF", picker: "Chọn tệp", loaded: { action: "Áp dụng CropBox", kind: "pdf", files: 1 } },
+  { route: "", title: "Công cụ PDF", titleEn: "PDF tools", picker: "Mở tệp" },
+  { route: "merge", title: "Gộp PDF", titleEn: "Merge PDF", picker: "Chọn các tệp", loaded: { action: "Gộp PDF", actionEn: "Merge PDF", kind: "pdf", files: 2 } },
+  { route: "split", title: "Tách PDF", titleEn: "Split PDF", picker: "Chọn tệp", loaded: { action: "Tách PDF", actionEn: "Split PDF", kind: "pdf", files: 1 } },
+  { route: "organize", title: "Sắp xếp trang", titleEn: "Organize pages", picker: "Chọn tệp", loaded: { action: "Lưu PDF", actionEn: "Save PDF", kind: "pdf", files: 1 } },
+  { route: "page-numbers", title: "Đánh số trang", titleEn: "Page numbers", picker: "Chọn tệp", loaded: { action: "Thêm số trang", actionEn: "Add page numbers", kind: "pdf", files: 1 } },
+  { route: "images-to-pdf", title: "Ảnh sang PDF", titleEn: "Images to PDF", picker: "Chọn ảnh", loaded: { action: "Tạo PDF", actionEn: "Create PDF", kind: "image", files: 1 } },
+  { route: "scan-to-pdf", title: "Quét sang PDF", titleEn: "Scan to PDF", picker: "Chọn ảnh", loaded: { action: "Tạo PDF", actionEn: "Create PDF", kind: "image", files: 1 } },
+  { route: "crop", title: "Cắt lề PDF", titleEn: "Crop PDF", picker: "Chọn tệp", loaded: { action: "Cắt lề", actionEn: "Crop", kind: "pdf", files: 1 } },
 ];
 
 /** Uploads `files` files of `pages` pages whose names start with `stem`, and waits for the preview. */
@@ -39,5 +41,36 @@ export async function load(page: Page, route: Route, { stem = "tai-lieu", files 
     await upload(page, Array.from({ length: files }, (_, index) => pdfFile(`${stem}${index}.pdf`, buffer)));
     await expect(page.locator("canvas").first()).toBeVisible({ timeout: 20_000 });
   }
-  await expect(page.getByRole("button", { name: route.loaded!.action, exact: true })).toBeEnabled();
+  await expect(actionButton(page, route)).toBeEnabled();
 }
+
+/** The main action of a loaded tool, in either language. */
+export function actionButton(page: Page, { loaded }: Route) {
+  const { action, actionEn } = loaded!;
+  return page.getByRole("button", { name: new RegExp(`^(${action}|${actionEn})$`) });
+}
+
+/** Runs the loaded tool and waits for its result. */
+export async function run(page: Page, route: Route) {
+  if (route.route === "crop") {
+    await page.getByRole("button", { name: /^(Góc trên bên trái|Top left corner)$/ }).focus();
+    await page.keyboard.press("Shift+ArrowDown");
+  }
+  await actionButton(page, route).click();
+  await expect(page.getByRole("link", { name: /^(Tải xuống|Download)$/ })).toBeVisible({ timeout: 20_000 });
+}
+
+export interface Look {
+  theme: "light" | "dark";
+  locale: "vi" | "en";
+}
+
+/** Opens the page in a theme and a language. Call before the first navigation. */
+export async function setLook(page: Page, look: Look) {
+  await page.addInitScript(({ theme, locale }) => {
+    localStorage.setItem("pdf-tools.theme", theme);
+    localStorage.setItem("pdf-tools.locale", locale);
+  }, look);
+}
+
+export const titleIn = (route: Route, { locale }: Look) => (locale === "vi" ? route.title : route.titleEn);

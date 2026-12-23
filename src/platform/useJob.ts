@@ -10,6 +10,7 @@ export interface ResultFile {
   readonly name: string;
   readonly mimeType: string;
   readonly size: number;
+  readonly blob: Blob;
   /** Object URL owned by the job; revoked on rerun, reset and unmount. */
   readonly url: string;
 }
@@ -66,6 +67,7 @@ export function useJob<I>(execution: Execution<I>) {
             name,
             mimeType,
             size: blob.size,
+            blob,
             url: URL.createObjectURL(blob),
           }));
           urls.current = files.map((file) => file.url);

@@ -3,8 +3,10 @@ import type { Page } from "@playwright/test";
 import { makeCjkPdf, makeJpxPdf } from "../src/test/pdfFixtures";
 import { makePdf } from "./fixtures";
 import { MOUNTS } from "./support/mounts";
-import { openTool, pdfFile, upload } from "./support/app";
+import { expectPdfDownload, openTool, pdfFile, upload } from "./support/app";
+import { load, routes, run } from "./support/states";
 import { expect, test } from "./support/test";
+import { touchDrag } from "./support/touch";
 
 /** RGB of the pixel in the middle of the first page preview. */
 function centerPixel(page: Page) {
@@ -44,29 +46,66 @@ test("text in a CJK font that is not embedded shows in previews", async ({ page 
 
 test("the language switch translates the open tool and is remembered", async ({ page }) => {
   await openTool(page, "merge", "Gộp PDF");
-  await page.getByRole("button", { name: "EN – Switch to English" }).click();
+  await page.getByRole("button", { name: "Menu" }).click();
+  await page.getByRole("menuitemradio", { name: "English" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Merge PDF" })).toBeVisible();
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
   await page.reload();
   await expect(page.getByRole("heading", { level: 1, name: "Merge PDF" })).toBeVisible();
 });
 
-test("a swipe over the crop preview scrolls the page", async ({ page, isMobile, browserName }) => {
+test("a swipe over the crop frame scrolls the page behind it", async ({ page, isMobile, browserName }) => {
   test.skip(!isMobile || browserName !== "chromium", "needs touch gestures from Chromium");
   await openTool(page, "crop", "Cắt lề PDF");
   await upload(page, pdfFile("crop.pdf", await makePdf(1)));
-  const frame = page.getByRole("group", { name: /Khung vùng PDF/ });
-  await frame.scrollIntoViewIfNeeded();
-  const box = (await frame.boundingBox())!;
-  const scrollY = () => page.evaluate(() => window.scrollY);
-  const before = await scrollY();
-  const x = Math.round(box.x + box.width / 2);
-  const startY = 300;
-  const session = await page.context().newCDPSession(page);
-  await session.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y: startY }] });
-  for (let moved = 20; moved <= 200; moved += 20) {
-    await session.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x, y: startY - moved }] });
-  }
-  await session.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-  await expect.poll(scrollY).toBeGreaterThan(before + 100);
+  // Short enough that the page is taller than its area.
+  await page.setViewportSize({ width: 412, height: 560 });
+  const canvasArea = page.getByRole("region", { name: "Trang 1 trên 1" });
+  const frame = page.getByRole("group", { name: /^Khung giữ lại/ });
+  await expect(frame).toBeVisible();
+  const box = (await canvasArea.boundingBox())!;
+  const middle = { x: Math.round(box.x + box.width / 2), y: Math.round(box.y + box.height - 20) };
+  await touchDrag(page, middle, { x: middle.x, y: middle.y - 200 });
+  await expect.poll(() => canvasArea.evaluate((element) => element.scrollTop)).toBeGreaterThan(100);
+});
+
+for (const route of routes.filter(({ loaded }) => loaded)) {
+  test(`${route.route} works offline once it is open`, async ({ page, context, browserName }) => {
+    test.skip(browserName !== "chromium", "Chromium is enough to show that nothing is fetched later");
+    await openTool(page, route.route, route.title);
+    await page.waitForLoadState("networkidle");
+    await context.setOffline(true);
+    await load(page, route);
+    await run(page, route);
+    await expectPdfDownload(page);
+  });
+}
+
+test("the language switch keeps the open file and its edits on full-screen tools", async ({ page }) => {
+  await openTool(page, "organize", "Sắp xếp trang");
+  await upload(page, pdfFile("trang.pdf", await makePdf(3)));
+  await page.getByRole("option").first().click();
+  await page.getByRole("button", { name: "Xoay", exact: true }).click();
+  await page.getByRole("button", { name: "Thao tác khác" }).click();
+  await page.getByRole("menuitemradio", { name: "English" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Organize pages" })).toBeVisible();
+  await expect(page.getByRole("option", { selected: true })).toHaveCount(1);
+  await expect(page.getByRole("option")).toHaveCount(3);
+  await expect(page.getByRole("button", { name: "Undo" })).toBeEnabled();
+});
+
+test("local-only mode is enforced by the browser and survives a reload", async ({ page }) => {
+  await openTool(page, "privacy", "Quyền riêng tư");
+  await page.locator("label").filter({ hasText: "Chỉ xử lý trên máy này" }).click();
+  const isOn = page.getByRole("switch", { name: /Chỉ xử lý trên máy này/ });
+  const policy = page.locator('meta[http-equiv="Content-Security-Policy"][content="connect-src \'self\'"]');
+  await expect(isOn).toBeChecked();
+  await expect(policy).toHaveCount(1);
+  await page.reload();
+  await expect(isOn).toBeChecked();
+  await expect(policy).toHaveCount(1);
+  await page.locator("label").filter({ hasText: "Chỉ xử lý trên máy này" }).click();
+  await page.getByRole("button", { name: "Tải lại" }).click();
+  await expect(isOn).not.toBeChecked();
+  await expect(policy).toHaveCount(0);
 });

@@ -1,0 +1,38 @@
+import { LayoutGrid, ShieldCheck } from "lucide-react";
+
+import { setLocale, useI18n } from "../platform/i18n";
+import { LOCALES, type Locale } from "../platform/messages";
+import type { MenuSectionData } from "../ui/primitives/Menu";
+import type { ThemeChoice } from "../ui/theme/theme";
+import { useTheme } from "../ui/theme/useTheme";
+
+/** Each language is named in itself. */
+const LANGUAGE_NAMES: Record<Locale, string> = { vi: "Tiếng Việt", en: "English" };
+const THEMES = ["system", "light", "dark"] as const satisfies readonly ThemeChoice[];
+
+/** Entries of the header menu. Screens without a header add them to their own menu. */
+export function useAppMenu(): MenuSectionData[] {
+  const { t, locale } = useI18n();
+  const [theme, setTheme] = useTheme();
+  return [
+    {
+      id: "app",
+      items: [
+        { id: "tools", label: t("core.menu.tools"), icon: LayoutGrid, href: "#/" },
+        { id: "privacy", label: t("core.menu.privacy"), icon: ShieldCheck, href: "#/privacy" },
+      ],
+    },
+    {
+      id: "theme",
+      title: t("core.menu.theme"),
+      selection: { value: theme, onChange: (id) => setTheme(id as ThemeChoice) },
+      items: THEMES.map((id) => ({ id, label: t(`core.menu.theme.${id}`) })),
+    },
+    {
+      id: "language",
+      title: t("core.menu.language"),
+      selection: { value: locale, onChange: (id) => setLocale(id as Locale) },
+      items: LOCALES.map((id) => ({ id, label: LANGUAGE_NAMES[id] })),
+    },
+  ];
+}

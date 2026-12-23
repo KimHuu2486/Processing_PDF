@@ -1,59 +1,68 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
 
-import { makePdf } from "./fixtures";
-import { openTool, pdfFile, upload } from "./support/app";
-import { load, routes } from "./support/states";
+import { openTool } from "./support/app";
+import { load, routes, run, setLook, titleIn, type Look } from "./support/states";
 import { expect, test } from "./support/test";
 
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
 const violations = async (page: Page) => (await new AxeBuilder({ page }).withTags(TAGS).analyze()).violations;
 
-for (const route of routes) {
-  const name = route.route || "home";
+const LOOKS: Look[] = [
+  { theme: "light", locale: "vi" },
+  { theme: "dark", locale: "en" },
+  { theme: "dark", locale: "vi" },
+  { theme: "light", locale: "en" },
+];
 
-  test(`${name} has no axe violations when empty`, async ({ page }) => {
-    await openTool(page, route.route, route.title);
-    expect(await violations(page)).toEqual([]);
-  });
+for (const look of LOOKS) {
+  const suffix = `${look.theme}, ${look.locale}`;
+  // Two looks cover both themes and both languages; Chromium checks the other combinations.
+  const isExtra = LOOKS.indexOf(look) > 1;
 
-  if (!route.loaded) continue;
+  for (const route of routes) {
+    const name = route.route || "home";
 
-  test(`${name} has no axe violations with files loaded`, async ({ page }) => {
-    await openTool(page, route.route, route.title);
-    // Many files or pages keep some lazy previews pending at every viewport,
-    // so the placeholder text is always part of what axe sees.
-    if (route.route === "merge") await load(page, route, { files: 12 });
-    else if (route.route === "organize") await load(page, route, { pages: 24 });
-    else await load(page, route);
-    if (route.route === "merge" || route.route === "organize") {
-      await expect(page.getByText(/Đang chờ xem trước|Xem trước sẽ tải/).last()).toBeAttached();
-    }
+    test(`${name} has no axe violations when empty (${suffix})`, async ({ page, browserName }) => {
+      test.skip(isExtra && browserName !== "chromium", "covered by Chromium");
+      await setLook(page, look);
+      await openTool(page, route.route, titleIn(route, look));
+      expect(await violations(page)).toEqual([]);
+    });
+
+    if (!route.loaded) continue;
+
+    test(`${name} has no axe violations with files and a result (${suffix})`, async ({ page, browserName }) => {
+      test.skip(isExtra && browserName !== "chromium", "covered by Chromium");
+      await setLook(page, look);
+      await openTool(page, route.route, titleIn(route, look));
+      if (route.route === "merge") await load(page, route, { files: 12 });
+      else if (route.route === "organize") await load(page, route, { pages: 24 });
+      else await load(page, route);
+      expect(await violations(page)).toEqual([]);
+      await run(page, route);
+      // The page scrolls to the result. Without room for everything, a row half under the sticky
+      // header would count as a small target.
+      const { width } = page.viewportSize()!;
+      await page.setViewportSize({ width, height: 2400 });
+      expect(await violations(page)).toEqual([]);
+    });
+  }
+
+  test(`the privacy page has no axe violations (${suffix})`, async ({ page, browserName }) => {
+    test.skip(isExtra && browserName !== "chromium", "covered by Chromium");
+    await setLook(page, look);
+    await openTool(page, "privacy", look.locale === "vi" ? "Quyền riêng tư" : "Privacy");
     expect(await violations(page)).toEqual([]);
   });
 }
 
-test("organize pages can be reordered by keyboard drag", async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 }); // several columns, so ArrowRight has a target
-  await openTool(page, "organize", "Sắp xếp PDF");
-  await upload(page, pdfFile("keo.pdf", await makePdf(3)));
-  const list = page.getByRole("list", { name: "Các trang PDF có thể sắp xếp" });
-  const handles = list.getByRole("button", { name: /^Kéo để sắp xếp/ });
-  await expect(handles).toHaveCount(3);
-  const order = () => handles.evaluateAll((buttons) => buttons.map((button) => button.getAttribute("aria-label")));
-  const [first, second, third] = await order();
-  const announcement = page.locator('[id^="DndLiveRegion"]');
-
-  await handles.first().focus();
-  await page.keyboard.press("Space");
-  await expect(announcement).toContainText(first!.replace("Kéo để sắp xếp ", ""));
-  // dnd-kit ignores arrows until it has measured the targets, so resend while the item has not moved.
-  const target = second!.replace("Kéo để sắp xếp ", "");
-  await expect(async () => {
-    if (!(await announcement.textContent())?.includes(target)) await page.keyboard.press("ArrowRight");
-    await expect(announcement).toContainText(target, { timeout: 500 });
-  }).toPass({ timeout: 3_000 });
-  await page.keyboard.press("Space");
-  await expect.poll(order, { timeout: 3_000 }).toEqual([second, first, third]);
+test("the selection of a page grid has no axe violations", async ({ page }) => {
+  const route = routes.find(({ route }) => route === "organize")!;
+  await openTool(page, route.route, route.title);
+  await load(page, route, { pages: 6 });
+  await page.getByRole("option").nth(1).click();
+  await page.getByRole("option").nth(2).click();
+  expect(await violations(page)).toEqual([]);
 });

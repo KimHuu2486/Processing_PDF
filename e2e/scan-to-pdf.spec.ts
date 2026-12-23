@@ -4,10 +4,10 @@ import { expectPdfDownload, openTool, pngFile, upload } from "./support/app";
 import { expect, test } from "./support/test";
 
 test("scan dùng ảnh fallback và tạo PDF không OCR", async ({ page }) => {
-  await openTool(page, "scan-to-pdf", "Quét ảnh thành PDF");
+  await openTool(page, "scan-to-pdf", "Quét sang PDF");
   await upload(page, pngFile("scan.png"));
   await expect(page.getByText(/1 ảnh/)).toBeVisible();
-  await page.getByRole("button", { name: "Tạo PDF bản quét" }).click();
+  await page.getByRole("button", { name: "Tạo PDF" }).click();
   const { bytes } = await expectPdfDownload(page);
   expect((await PDFDocument.load(bytes)).getPageCount()).toBe(1);
 });
@@ -24,7 +24,7 @@ test("scan báo lỗi quyền camera nhưng vẫn giữ lựa chọn ảnh fallb
       },
     });
   });
-  await openTool(page, "scan-to-pdf", "Quét ảnh thành PDF");
+  await openTool(page, "scan-to-pdf", "Quét sang PDF");
   await page.getByRole("button", { name: "Mở camera" }).click();
   await expect(
     page.getByText(
@@ -96,7 +96,7 @@ test("scan gắn camera mock, chụp ảnh và dừng track khi rời route", as
     } as typeof HTMLCanvasElement.prototype.getContext;
   });
 
-  await openTool(page, "scan-to-pdf", "Quét ảnh thành PDF");
+  await openTool(page, "scan-to-pdf", "Quét sang PDF");
   await page.getByRole("button", { name: "Mở camera" }).click();
   await expect(
     page.getByLabel("Hình ảnh trực tiếp từ camera"),
@@ -104,11 +104,14 @@ test("scan gắn camera mock, chụp ảnh và dừng track khi rời route", as
   await page.getByRole("button", { name: "Chụp trang" }).click();
   await expect(page.getByText(/1 ảnh/)).toBeVisible();
   const originalPreview = await page.locator("img").getAttribute("src");
-  await page.getByRole("button", { name: "Chụp lại", exact: true }).click();
+  await page.getByRole("button", { name: /^Thao tác khác với scan-/ }).click();
+  await page.getByRole("menuitem", { name: "Chụp lại" }).click();
   await page.getByRole("button", { name: "Chụp ảnh thay thế" }).click();
   await expect(page.getByText(/1 ảnh/)).toBeVisible();
   await expect(page.locator("img")).not.toHaveAttribute("src", originalPreview!);
   await page.goto("./#/");
+  // The photos exist only here, so leaving asks first.
+  await page.getByRole("alertdialog").getByRole("button", { name: "Rời đi" }).click();
   await expect
     .poll(() => page.evaluate(() => Boolean(window.__cameraStopped)))
     .toBe(true);

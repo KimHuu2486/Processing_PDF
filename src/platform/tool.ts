@@ -35,5 +35,7 @@ export interface ToolManifest {
   readonly icon: ComponentType<{ className?: string }>;
   /** MIME types and extensions for the file picker. */
   readonly accept: readonly string[];
+  /** Takes several files at once. */
+  readonly multiple?: boolean;
   load(): Promise<{ default: ComponentType }>;
 }

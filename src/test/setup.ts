@@ -50,3 +50,25 @@ if (!URL.revokeObjectURL) {
     value: () => undefined,
   });
 }
+
+// jsdom lays nothing out: no media query matches and nothing scrolls.
+if (typeof window !== "undefined" && !window.matchMedia) {
+  Object.defineProperty(window, "matchMedia", {
+    configurable: true,
+    writable: true,
+    value: (media: string) => ({
+      media,
+      matches: false,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }),
+  });
+}
+
+if (typeof Element !== "undefined" && !Element.prototype.scrollTo) {
+  Object.defineProperty(Element.prototype, "scrollTo", {
+    configurable: true,
+    writable: true,
+    value: () => undefined,
+  });
+}

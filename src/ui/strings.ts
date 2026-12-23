@@ -91,6 +91,8 @@ export interface UiStrings {
     pages: string;
     properties: string;
     pageOf(page: number, count: number): string;
+    previousPage: string;
+    nextPage: string;
     zoom: string;
     zoomIn: string;
     zoomOut: string;

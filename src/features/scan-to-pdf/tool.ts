@@ -19,6 +19,7 @@ const tool: ToolManifest = {
   },
   icon: Camera,
   accept: ["image/jpeg", "image/png", ".jpg", ".jpeg", ".png"],
+  multiple: true,
   load: () => import("./Tool"),
 };
 

@@ -1,60 +1,90 @@
-import { Suspense, useEffect, useRef } from "react";
+import { Suspense, useEffect, useState, type ReactNode } from "react";
 
-import { ErrorBoundary } from "../components";
 import { useI18n } from "../platform/i18n";
-import { tools } from "../platform/registry";
-import { AppShell } from "./AppShell";
+import { tools, type RegisteredTool } from "../platform/registry";
+import { AppPage } from "./AppPage";
+import { AppUi } from "./AppUi";
+import { ErrorBoundary } from "./ErrorBoundary";
+import { HiddenToolPage } from "./HiddenToolPage";
 import { HomePage } from "./HomePage";
+import { LeaveDialog } from "./LeaveDialog";
+import { useAvailableTools } from "./localOnly";
 import { NotFoundPage } from "./NotFoundPage";
-import { useHashRoute } from "./useHashRoute";
+import { recordRecent } from "./preferences";
+import { PrivacyPage } from "./PrivacyPage";
+import { UploadConsentDialog } from "./UploadConsentDialog";
+import { answerLeaving, useHashRoute, useLeaving } from "./useHashRoute";
+
+/** Starts a new page at the top with focus on its content. Runs once the page has loaded. */
+function Arrival() {
+  useEffect(() => {
+    window.scrollTo({ top: 0 });
+    document.getElementById("main")?.focus({ preventScroll: true });
+  }, []);
+  return null;
+}
+
+function ToolRoute({ tool }: { tool: RegisteredTool }) {
+  const { id } = tool;
+  useEffect(() => recordRecent(id), [id]);
+  return <tool.Component />;
+}
+
+function Opening() {
+  const { t } = useI18n();
+  return (
+    <AppPage>
+      <main id="main" tabIndex={-1} className="mx-auto flex-1 px-4 py-8 text-text-2 outline-none">
+        <p role="status">{t("core.app.opening")}</p>
+      </main>
+    </AppPage>
+  );
+}
 
 export function App() {
   const { t, localized } = useI18n();
-  const currentPath = useHashRoute();
-  const tool = tools.find(({ id }) => currentPath === `/${id}`);
-  const previousPath = useRef(currentPath);
-  const pageTitle =
-    currentPath === "/"
-      ? t("core.app.title")
-      : t("core.app.tool-title", {
-          title: tool ? localized(tool.title) : t("core.not-found.page-title"),
-        });
+  const route = useHashRoute();
+  const available = useAvailableTools();
+  const isLeaving = useLeaving();
+  const [startRoute] = useState(route);
+  const [hasNavigated, setHasNavigated] = useState(false);
+  if (route !== startRoute && !hasNavigated) setHasNavigated(true);
+  const tool = tools.find(({ id }) => route === `/${id}`);
 
-  useEffect(() => {
-    document.title = pageTitle;
-
-    if (previousPath.current !== currentPath) {
-      window.scrollTo({ top: 0 });
-      document.getElementById("main-content")?.focus();
-      previousPath.current = currentPath;
-    }
-  }, [currentPath, pageTitle]);
-
-  let content;
-  if (currentPath === "/") {
-    content = <HomePage />;
+  let title: string;
+  let page: ReactNode;
+  if (route === "/") {
+    title = t("core.app.title");
+    page = <HomePage />;
   } else if (tool) {
-    content = <tool.Component />;
+    title = t("core.app.tool-title", { title: localized(tool.title) });
+    page = available.includes(tool) ? (
+      <ToolRoute tool={tool} />
+    ) : (
+      <HiddenToolPage title={localized(tool.title)} />
+    );
+  } else if (route === "/privacy") {
+    title = t("core.app.tool-title", { title: t("core.privacy.title") });
+    page = <PrivacyPage />;
   } else {
-    content = <NotFoundPage />;
+    title = t("core.app.tool-title", { title: t("core.not-found.title") });
+    page = <NotFoundPage />;
   }
 
+  useEffect(() => {
+    document.title = title;
+  }, [title]);
+
   return (
-    <AppShell currentPath={currentPath}>
-      <ErrorBoundary key={currentPath}>
-        <Suspense
-          fallback={
-            <div
-              className="mx-auto flex min-h-80 max-w-7xl items-center justify-center px-4 text-sm font-medium text-slate-600"
-              role="status"
-            >
-              {t("core.app.opening")}
-            </div>
-          }
-        >
-          {content}
+    <AppUi>
+      <ErrorBoundary key={route}>
+        <Suspense fallback={<Opening />}>
+          {page}
+          {hasNavigated && <Arrival />}
         </Suspense>
       </ErrorBoundary>
-    </AppShell>
+      <UploadConsentDialog />
+      <LeaveDialog isOpen={isLeaving} onAnswer={answerLeaving} />
+    </AppUi>
   );
 }

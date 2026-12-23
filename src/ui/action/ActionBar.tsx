@@ -28,7 +28,8 @@ export interface DownloadAction {
   fileName: string;
 }
 interface ResultFields {
-  download?: DownloadAction;
+  /** A link to a file, or an action that makes the file first. */
+  download?: DownloadAction | ToolAction;
   /** Each file on its own, when the main download is a ZIP. */
   files?: readonly { id: string; name: string; detail?: string; href: string }[];
   /** "Continue with this file" and the compatible tools. */
@@ -51,6 +52,8 @@ export type ActionBarState =
       detail?: string;
       /** A limit of the result, or how the server copy was handled. */
       note?: string;
+      /** What was lost or changed on the way. One line each. */
+      warnings?: readonly string[];
       deleteFromServer?: ToolAction;
     } & ResultFields)
   | ({
@@ -185,8 +188,9 @@ function ResultActions({ download, files, next, startOver, children }: ResultFie
           <Button
             variant="primary"
             size="main"
-            href={download.href}
-            download={download.fileName}
+            {...("href" in download
+              ? { href: download.href, download: download.fileName }
+              : { onPress: download.onAction })}
             className="@min-[45rem]:order-last"
           >
             {download.label}
@@ -219,6 +223,16 @@ function Done({ state, focusRef }: { state: Of<"done">; focusRef: FocusRef }) {
   return (
     <div className="grid gap-4">
       <ResultHeading tone="success" title={state.title} detail={state.detail} focusRef={focusRef} />
+      {state.warnings && state.warnings.length > 0 && (
+        <ul className="grid max-h-48 gap-2 overflow-y-auto overscroll-contain text-sm">
+          {state.warnings.map((warning) => (
+            <li key={warning} className="flex min-w-0 gap-2">
+              <Icon icon={TriangleAlert} className="text-warning" />
+              <span className="min-w-0 wrap-anywhere">{warning}</span>
+            </li>
+          ))}
+        </ul>
+      )}
       {(state.note || state.deleteFromServer) && (
         <div className="flex flex-wrap items-center gap-x-2 text-sm text-text-2">
           {state.note}

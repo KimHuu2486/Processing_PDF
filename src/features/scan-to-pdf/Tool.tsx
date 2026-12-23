@@ -1,31 +1,23 @@
 import { Camera, CameraOff } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import {
-  Button,
-  FileDropzone,
-  formatBytes,
-  InlineError,
-  JobErrorNotice,
-  JobStatus,
-  ToolLayout,
-} from "../../components";
 import type { ImagesToPdfInput } from "../../pdf/imagesToPdfInput";
-import { sanitizeFileName } from "../../pdf/naming";
 import { useI18n } from "../../platform/i18n";
 import { messagesOf, type Message } from "../../platform/messages";
 import type { Execution } from "../../platform/runner";
-import { useJob } from "../../platform/useJob";
-import { FileAdmissionFeedback } from "../shared/FileAdmissionFeedback";
-import { ImageGridEditor } from "../shared/ImageGridEditor";
-import {
-  releaseSelectedImage,
-  rotateImage,
-  selectImage,
-  toImageInput,
-  type SelectedImage,
-} from "../shared/imageItems";
+import { formatBytes } from "../../ui/lib/format";
+import { Button } from "../../ui/primitives/Button";
+import { StatusLine } from "../../ui/primitives/StatusLine";
+import { releaseSelectedImage, selectImage, toImageInput } from "../shared/imageItems";
+import { ImageList } from "../shared/ImageList";
+import { JobAction } from "../shared/JobAction";
+import { OutputNameField } from "../shared/OutputNameField";
+import { ToolFiles } from "../shared/ToolFiles";
+import { ToolPage } from "../shared/ToolPage";
 import { useFileAdmission } from "../shared/useFileAdmission";
+import { useImageItems } from "../shared/useImageItems";
+import { useOutputName } from "../shared/useOutputName";
+import { useToolJob } from "../shared/useToolJob";
 import { scanToPdfOperation } from "./operation";
 import tool from "./tool";
 
@@ -61,33 +53,34 @@ function canvasToJpeg(canvas: HTMLCanvasElement): Promise<Blob> {
 }
 
 export default function ScanToPdfTool() {
-  const { t } = useI18n<ScanMessages>();
-  const [items, setItems] = useState<SelectedImage[]>([]);
+  const { t, text, locale } = useI18n<ScanMessages>();
+  const images = useImageItems();
+  const { items } = images;
+  const [hasPhotos, setHasPhotos] = useState(false);
   const [stream, setStream] = useState<MediaStream | null>(null);
   const [cameraBusy, setCameraBusy] = useState(false);
   const [capturing, setCapturing] = useState(false);
   const [cameraError, setCameraError] = useState<Message | null>(null);
   const [retakeId, setRetakeId] = useState<string | null>(null);
-  const [outputName, setOutputName] = useState(DEFAULT_NAME);
-  const [inputError, setInputError] = useState<Message | null>(null);
+  const name = useOutputName(DEFAULT_NAME);
   const videoRef = useRef<HTMLVideoElement>(null);
-  const itemsRef = useRef(items);
   const streamRef = useRef<MediaStream | null>(null);
   const cameraGeneration = useRef(0);
   const mountedRef = useRef(true);
   const captureRun = useRef(false);
-  const job = useJob(execution);
+  const job = useToolJob(execution, {
+    changes: [items, name.fileName],
+    // Photos from the camera exist nowhere else.
+    hasEdits: items.length > 0 && (images.isEdited || hasPhotos),
+  });
   const admission = useFileAdmission({
     kind: "image",
     parse: selectImage,
     release: releaseSelectedImage,
     existing: items,
-    onAccepted: (added) => setItems((current) => [...current, ...added]),
+    onAccepted: images.add,
   });
 
-  useEffect(() => {
-    itemsRef.current = items;
-  }, [items]);
   useEffect(() => {
     const video = videoRef.current;
     if (!stream || !video) return;
@@ -118,7 +111,6 @@ export default function ScanToPdfTool() {
       mountedRef.current = false;
       cameraGeneration.current += 1;
       streamRef.current?.getTracks().forEach((track) => track.stop());
-      itemsRef.current.forEach(releaseSelectedImage);
     };
   }, []);
 
@@ -201,16 +193,10 @@ export default function ScanToPdfTool() {
             return;
           }
           const captured = added[0];
-          if (replaced) {
-            releaseSelectedImage(replaced);
-            setItems((current) => current.map((item) =>
-              item.id === replaced.id ? { ...captured, id: replaced.id } : item,
-            ));
-          } else {
-            setItems((current) => [...current, captured]);
-          }
+          if (replaced) images.replace(replaced.id, captured);
+          else images.add([captured]);
+          setHasPhotos(true);
           setRetakeId(null);
-          setInputError(null);
         },
       });
     } catch (error) {
@@ -227,214 +213,116 @@ export default function ScanToPdfTool() {
     }
   }
 
-  function remove(id: string) {
-    setItems((current) => {
-      const removed = current.find((item) => item.id === id);
-      if (removed) releaseSelectedImage(removed);
-      return current.filter((item) => item.id !== id);
-    });
-  }
-
-  function rotate(id: string) {
-    setItems((current) =>
-      current.map((item) => (item.id === id ? rotateImage(item) : item)),
-    );
-  }
-
   function process() {
-    setInputError(null);
     stopCamera();
-    job.run({
-      images: items.map(toImageInput),
-      outputName: sanitizeFileName(outputName, DEFAULT_NAME),
-    });
+    job.run({ images: items.map(toImageInput), outputName: name.fileName });
   }
 
-  function resetAll() {
+  function startOver() {
     stopCamera();
-    items.forEach(releaseSelectedImage);
     admission.reset();
-    setItems([]);
+    images.clear();
+    setHasPhotos(false);
     setCameraError(null);
-    setCapturing(false);
-    captureRun.current = false;
-    setInputError(null);
-    setOutputName(DEFAULT_NAME);
+    name.reset();
     job.reset();
   }
 
-  const totalBytes = items.reduce(
-    (total, image) => total + image.file.size,
-    0,
-  );
+  const isEmpty = items.length === 0;
+  const isSaving = capturing || admission.isBusy;
 
   return (
-    <ToolLayout
-      title={t("scan-to-pdf.title")}
-      description={t("scan-to-pdf.description")}
-      icon={<tool.icon />}
-      onReset={resetAll}
-      hasChanges={items.length > 0 || stream !== null || admission.isBusy}
-      notice={t("scan-to-pdf.notice")}
+    <ToolPage
+      tool={tool}
+      isEmpty={isEmpty}
+      summary={t("core.images.summary", {
+        count: items.length,
+        size: formatBytes(items.reduce((sum, item) => sum + item.file.size, 0), locale),
+      })}
+      action={
+        <JobAction
+          tool={tool}
+          job={job}
+          label={t("scan-to-pdf.submit")}
+          onRun={process}
+          doneTitle={t("scan-to-pdf.done", { count: items.length })}
+          onStartOver={startOver}
+        />
+      }
     >
-      <div className="space-y-6">
-        <section className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 className="font-semibold text-slate-900">{t("scan-to-pdf.camera")}</h2>
-              <p className="mt-1 text-sm text-slate-600">
-                {t("scan-to-pdf.camera-hint")}
-              </p>
-            </div>
-            {!stream ? (
-              <Button
-                variant="primary"
-                onPress={() => startCamera()}
-                isDisabled={
-                  admission.isBusy || cameraBusy ||
-                  job.status === "processing" ||
-                  job.status === "done"
-                }
-              >
-                <Camera className="size-4" aria-hidden="true" />
-                {t(cameraBusy ? "scan-to-pdf.camera-opening" : "scan-to-pdf.camera-open")}
+      <div className="grid min-w-0 gap-2">
+        {stream ? (
+          <section aria-label={t("scan-to-pdf.camera")} className="grid gap-3">
+            <video
+              ref={videoRef}
+              autoPlay
+              muted
+              playsInline
+              className="max-h-[60dvh] w-full rounded-md bg-black object-contain"
+              aria-label={t("scan-to-pdf.camera-live")}
+            />
+            <div className="flex flex-wrap gap-2">
+              <Button variant="primary" icon={Camera} onPress={capture} isDisabled={isSaving}>
+                {t(
+                  capturing
+                    ? "scan-to-pdf.capturing"
+                    : retakeId
+                      ? "scan-to-pdf.capture-replacement"
+                      : "scan-to-pdf.capture",
+                )}
               </Button>
-            ) : (
-              <Button variant="secondary" onPress={() => { admission.cancel(); stopCamera(); }}>
-                <CameraOff className="size-4" aria-hidden="true" />
+              {retakeId && (
+                <Button onPress={() => setRetakeId(null)} isDisabled={isSaving}>
+                  {t("scan-to-pdf.retake-cancel")}
+                </Button>
+              )}
+              <Button
+                icon={CameraOff}
+                onPress={() => {
+                  admission.cancel();
+                  stopCamera();
+                }}
+              >
                 {t("scan-to-pdf.camera-close")}
               </Button>
-            )}
+            </div>
+          </section>
+        ) : (
+          <div className="flex flex-wrap gap-2">
+            <Button
+              variant={isEmpty ? "primary" : "secondary"}
+              icon={Camera}
+              onPress={() => startCamera()}
+              isDisabled={admission.isBusy || cameraBusy || job.isProcessing}
+            >
+              {t(cameraBusy ? "scan-to-pdf.camera-opening" : "scan-to-pdf.camera-open")}
+            </Button>
+            {cameraBusy && <Button onPress={stopCamera}>{t("core.ui.cancel")}</Button>}
           </div>
-
-          {stream && (
-            <div className="mt-4">
-              <div className="overflow-hidden rounded-xl bg-slate-950">
-                <video
-                  ref={videoRef}
-                  autoPlay
-                  muted
-                  playsInline
-                  className="max-h-[65dvh] w-full object-contain"
-                  aria-label={t("scan-to-pdf.camera-live")}
-                />
-              </div>
-              <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
-                <Button
-                  variant="primary"
-                  size="lg"
-                  onPress={capture}
-                  isDisabled={capturing || admission.isBusy}
-                >
-                  <Camera className="size-5" aria-hidden="true" />
-                  {t(
-                    capturing
-                      ? "scan-to-pdf.capturing"
-                      : retakeId
-                        ? "scan-to-pdf.capture-replacement"
-                        : "scan-to-pdf.capture",
-                  )}
-                </Button>
-                {retakeId && (
-                  <Button
-                    onPress={() => setRetakeId(null)}
-                    variant="ghost"
-                    isDisabled={capturing || admission.isBusy}
-                  >
-                    {t("scan-to-pdf.retake-cancel")}
-                  </Button>
-                )}
-              </div>
-            </div>
-          )}
-        </section>
-
-        {cameraError && (
-          <InlineError
-            title={t("scan-to-pdf.camera-error")}
-            message={cameraError}
-            onDismiss={() => setCameraError(null)}
+        )}
+        {cameraError && <StatusLine tone="error" text={text(cameraError)} />}
+        {!isEmpty && (
+          <ImageList
+            images={images}
+            isDisabled={isSaving || cameraBusy || job.isProcessing}
+            onRetake={(id) => void startCamera(id)}
           />
         )}
-
-        <FileDropzone
-          accept={tool.accept}
-          multiple
-          disabled={
-            admission.isBusy || job.status === "processing" ||
-            job.status === "done" ||
-            capturing
-          }
-          title={t("scan-to-pdf.drop-title")}
-          description={t("scan-to-pdf.drop-description")}
-          buttonLabel={t("core.dropzone.images-button")}
+        <ToolFiles
+          tool={tool}
+          admission={admission}
           onFiles={admission.addFiles}
-          onError={setInputError}
-          className="min-h-52"
+          hasFiles={!isEmpty}
+          isDisabled={capturing || job.isProcessing}
+          isSecondary
         />
-
-        <FileAdmissionFeedback admission={admission} />
-
-        {inputError && (
-          <InlineError
-            message={inputError}
-            onDismiss={() => setInputError(null)}
-          />
-        )}
-        <JobErrorNotice job={job} />
-
-        {items.length > 0 && job.status !== "done" && (
-          <>
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="font-semibold text-slate-900">{t("scan-to-pdf.pages")}</h2>
-              <p className="text-sm text-slate-500 tabular-nums">
-                {t("core.images.summary", {
-                  count: items.length,
-                  size: formatBytes(totalBytes),
-                })}
-              </p>
-            </div>
-            <ImageGridEditor
-              items={items}
-              onReorder={setItems}
-              onRotate={rotate}
-              onDelete={remove}
-              onRetake={(id) => startCamera(id)}
-              label={t("scan-to-pdf.sortable")}
-              disabled={
-                admission.isBusy || job.status === "processing" || capturing || cameraBusy
-              }
-            />
-
-            <section className="rounded-xl border border-slate-200 bg-white p-4">
-              <label
-                htmlFor="scan-output-name"
-                className="mb-2 block text-sm font-medium text-slate-800"
-              >
-                {t("core.tool.output-name")}
-              </label>
-              <div className="flex flex-col gap-3 sm:flex-row">
-                <input
-                  id="scan-output-name"
-                  value={outputName}
-                  disabled={job.status === "processing"}
-                  onChange={(event) => setOutputName(event.target.value)}
-                  className="min-h-11 min-w-0 flex-1 rounded-lg border border-slate-300 px-3"
-                />
-                <Button
-                  variant="primary"
-                  onPress={process}
-                  isDisabled={admission.isBusy || job.status === "processing"}
-                >
-                  {t("scan-to-pdf.submit")}
-                </Button>
-              </div>
-            </section>
-          </>
-        )}
-
-        <JobStatus job={job} onReset={resetAll} />
       </div>
-    </ToolLayout>
+      {!isEmpty && (
+        <>
+          <OutputNameField name={name} isDisabled={job.isProcessing} />
+          <p className="text-sm text-text-2">{t("scan-to-pdf.help")}</p>
+        </>
+      )}
+    </ToolPage>
   );
 }

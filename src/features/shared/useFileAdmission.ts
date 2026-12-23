@@ -163,5 +163,5 @@ export function useFileAdmission<T extends InputItem>(options: Options<T>) {
 }
 
 export type FileAdmissionState = Pick<ReturnType<typeof useFileAdmission>,
-  "isReading" | "progress" | "errors" | "warning" | "cancel" | "continueReading" | "dismissErrors" | "dismissWarning"
+  "isReading" | "isBusy" | "progress" | "errors" | "warning" | "cancel" | "continueReading" | "dismissErrors" | "dismissWarning"
 >;
