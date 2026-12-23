@@ -87,7 +87,7 @@ Sends the file once with a generated name. The job is deleted when the download 
 | 409 | `not-ready`, `cancelled` |
 | 413 | `file-too-large`, `too-many-pages`, `archive-too-large` |
 | 415 | `unsupported-type`, `type-mismatch` |
-| 422 | `corrupt-file`, `encrypted-pdf`, `wrong-password`, `active-content-blocked`, `no-tables-found`, `validation-failed`, `conversion-failed` |
+| 422 | `corrupt-file`, `encrypted-pdf`, `wrong-password`, `active-content-blocked`, `no-tables-found`, `no-text-found`, `validation-failed`, `conversion-failed` |
 | 429 | `rate-limited`, `queue-full`, `daily-limit` |
 | 500 | `internal-error` |
 | 503 | `server-restarting`, `memory-limit`, `tool-unavailable` |
@@ -103,7 +103,20 @@ All 429 answers, `server-restarting` and `not-ready` have `Retry-After` in secon
 
 ## Tools
 
-All four take a PDF of up to 20 MB and 100 pages, accept a password and stop after 60 seconds. Encryption, passwords and permissions of the input are kept, and `report.encrypted` states whether there are any. Except for an unchanged file from `optimize`, a digital signature is no longer valid afterwards.
+| Tool | Input | Pages | Seconds |
+|---|---|---|---|
+| `repair`, `optimize`, `linearize`, `sanitize` | PDF | 100 | 60 |
+| `compress` | PDF | 100 | 120 |
+| `deskew`, `pdf-to-word`, `pdf-to-pdfa` | PDF | 30 | 240 |
+| `pdf-to-excel` | PDF | 50 | 180 |
+| `pdf-to-html` | PDF | 50 | 240 |
+| `word-to-pdf` | DOCX | 100 | 180 |
+| `excel-to-pdf` | XLSX | 100 | 180 |
+| `powerpoint-to-pdf` | PPTX | 40 | 180 |
+
+All take up to 20 MB. For Office files the page limit applies to the resulting PDF, so a refusal can come late. Tools with PDF input accept a password.
+
+Tools that return a PDF for a PDF keep encryption, passwords and permissions, except `pdf-to-pdfa`. `repair`, `optimize`, `linearize`, `sanitize` and `compress` state in `report.encrypted` whether there are any. A digital signature is no longer valid afterwards, unless `optimize`, `compress` or `deskew` report `changed: false`: then the file is returned byte for byte.
 
 ### `repair` (12)
 
@@ -127,6 +140,26 @@ Damage inside images or fonts that still decompress is not detected.
 Recompresses streams, packs objects and drops unused resources and objects. Images are not reduced. Page content is compared with the input before the result is accepted. When the result is not smaller, the original file is returned byte for byte.
 
 Report: `changed`, `inputBytes`, `outputBytes`, `inputDamaged`, `signaturesInvalidated`.
+
+### `compress` (11)
+
+Reduces pictures to the resolution at which they are shown and stores them as JPEG, then does what `optimize` does. Text and drawings stay as they are.
+
+| Option `level` | Resolution | JPEG quality |
+|---|---|---|
+| `light` | 200 DPI | 85 |
+| `balanced` (default) | 150 DPI | 75 |
+| `strong` | 100 DPI | 60 |
+
+Pictures in CMYK, with a palette, one bit per pixel or colour key masks, inline images, JPEG 2000 and pictures above 36 million pixels are left alone. So is a picture that would shrink by less than 10 %.
+
+Report: `changed`, `inputBytes`, `outputBytes`, `images` (`found`, `reduced`), `inputDamaged`, `signaturesInvalidated`, `encrypted`.
+
+### `deskew` (15)
+
+Measures the angle of the text lines on every page and turns pages between 0.2 and 10 degrees back. The page is not turned into a picture, and links move along. Corners that turn out of the page are cut off.
+
+Report: `changed`, `signaturesInvalidated` and `pages`, a list of `page`, `angle` (degrees counterclockwise, `null` without clear lines) and `changed`.
 
 ### `linearize` (16)
 
@@ -158,3 +191,52 @@ Values are the number of places found. Earlier revisions of the file, unused obj
 `layersFlattened` means that the document had layers: the visible ones are now ordinary content. `structureRemoved` means that accessibility tags were removed because they could repeat the text of a hidden layer.
 
 **Not removed:** visible content, comments and the names of their authors, form fields and their values, bookmarks, accessibility tags in files without hidden layers, metadata inside images (EXIF), text hidden by colour, size, position or another object, content outside the visible page area, and layers inside Type 3 fonts. Sanitizing does not replace redaction.
+
+### `word-to-pdf` (19), `excel-to-pdf` (20), `powerpoint-to-pdf` (21)
+
+Converted by LibreOffice, so the layout can differ from Microsoft Office. Arial, Times New Roman, Courier New, Calibri and Cambria are replaced by free fonts of the same widths. In Vietnamese documents Cambria becomes Liberation Serif, which is a little different in width, because the matching font lacks Vietnamese letters. Other fonts are replaced by a similar one unless the document contains them.
+
+`excel-to-pdf` has the option `fitToWidth` (default `false`), which prints all columns of a sheet on one page width. A workbook may have 50,000 cells.
+
+The older formats DOC, XLS and PPT are refused with `unsupported-type`: their content cannot be checked before LibreOffice opens it. DOCX, XLSX and PPTX files with a password are stored in that old container too and are refused with `type-mismatch`.
+
+Files with macros, ActiveX controls or embedded OLE objects are refused with `active-content-blocked`. Charts and their data are accepted. Everything that refers to something outside of the file is removed before the conversion, and `report.removed` counts it:
+
+| `report.removed` | Removed |
+|---|---|
+| `externalReferences` | Linked pictures, files, templates and data connections. Links to web and mail addresses stay |
+| `fields` | Word fields that load or run something. The text saved in the document stays |
+| `formulas` | Excel formulas that load or run something, such as DDE and `WEBSERVICE`. The saved value stays |
+
+### `pdf-to-word` (30)
+
+Builds an editable approximation, not a copy. A PDF contains no paragraphs or tables, so they are derived from positions and sizes.
+
+- Kept: reading order including columns, paragraphs, headings by size, bold, italic, size and colour of text, lists with bullets, tables with drawn lines, pictures.
+- Lost: exact positions, columns (they follow one another), fonts (replaced by Times New Roman, Arial or Courier New), tables without lines, merged cells, formatting inside tables, drawings, headers and footers as such, links, notes, form fields and turned text.
+
+There is no text recognition. A file without any text is refused with `no-text-found`; single pages without text stay as pictures.
+
+Report: `pages`, `tables`, `pictures`, `pagesWithoutText` (page numbers) and `unreadableCharacters`, which the PDF does not map to text.
+
+### `pdf-to-excel` (31)
+
+One sheet for every table with drawn lines. Without any the job fails with `no-tables-found`. Numbers become numbers only where there is one way to read them: `1,234` and `1.234` stay text, since they mean different numbers in different countries. Text that starts like a formula stays text.
+
+Report: `pages`, `tables`.
+
+### `pdf-to-html` (36)
+
+One HTML file with the text at its place, table lines and pictures. It contains no scripts and loads nothing. Fonts are replaced, drawings are lost, and pages do not adapt to narrow screens.
+
+Report: `pages`, `pictures`, `pagesWithoutText`.
+
+### `pdf-to-pdfa` (34)
+
+Converts to PDF/A-2b and returns the file only after veraPDF has confirmed it. Otherwise the job fails with `validation-failed`, and `details` has `standard` and `rules`, the numbers of the failed rules. The most frequent reason is a font that is not embedded (`6.2.11.4.1-1`).
+
+With the option `asPictures` (default `false`) every page becomes a picture at 150 DPI. This also works for files that fail otherwise, but the text can no longer be searched or copied. Offer it after a failure.
+
+The standard forbids encryption, so passwords and restrictions are removed.
+
+Report: `standard`, `asPictures`, `pages`, `inputDamaged`, `signaturesInvalidated`, `encryptionRemoved`.

@@ -8,7 +8,7 @@ The HTTP interface is described in [docs/API.md](../docs/API.md).
 
 ```sh
 docker compose up --build          # from the repository root, http://localhost:8000
-PDF_TOOLS_PORT=18300 docker compose up --build
+PDF_TOOLS_PORT=18310 docker compose up --build
 ```
 
 ## Develop
@@ -19,7 +19,7 @@ Linux only: the sandbox uses `/proc`, process groups and seccomp.
 uv venv --python 3.13 .venv
 uv pip install --require-hashes -r requirements.txt -r requirements-dev.txt
 ./check.sh                         # format, lint, types and tests
-./container-tests.sh               # the same tests in a 512 MB container, plus smoke tests
+./container-tests.sh               # the same tests in 512 MB containers, plus smoke tests
 PDF_TOOLS_ENVIRONMENT=development .venv/bin/python -m app
 ```
 
@@ -104,7 +104,7 @@ TOOL = Tool(
 | Memory | Watchdog on resident memory every 0.1 s; `oom_score_adj` 1000 so that the kernel picks the tool first |
 | Limits | CPU time per tool, 100 MiB per file, 256 open files, no core dumps, `nice` 19 |
 | Network | seccomp allows only local sockets and blocks `io_uring`, `ptrace` and access to other processes |
-| Files | Where the kernel offers Landlock: write access to the job's directory only, read access to programs and libraries |
+| Files | Where the kernel offers Landlock: write access to the job's directory only, read access to programs and libraries. Exception: sockets in `/tmp`, see below |
 | Environment | `PATH`, `HOME`, `TMPDIR` and `LANG` only |
 | Input | Options and password arrive on standard input, never as arguments or variables |
 
@@ -112,4 +112,31 @@ If the platform refuses seccomp filters, tools that require isolation report `av
 
 A tool runs under the same user as the service, so file permissions do not separate jobs. Documents that wait and finished results therefore have no name: they are open files of the API process only, and its `/proc` entries are closed to other processes. The input is written into the job's directory just before the job runs, and the directory is deleted when it ends. `tests/test_isolation.py` checks this with a tool that searches for the documents of others.
 
-The runtime image is 67 MB compressed.
+## Office files
+
+LibreOffice gets four layers, and each is tested without the others where that is possible:
+
+1. `app/ooxml.py` writes a cleaned copy without references to the outside and refuses macros.
+2. `app/office.py` starts it with a new profile per job that disables macros, active content and links.
+3. The seccomp filter blocks the network. Without it the three tools are unavailable.
+4. Landlock, where available, limits files to the job's directory. LibreOffice also insists on a socket in `/tmp`, so tools may create sockets there and delete files; the service removes the sockets after each job.
+
+Fonts, LibreOffice, a reduced Java runtime and veraPDF are in the `system` stage of the `Dockerfile`. Tests that need them are skipped outside of the image.
+
+## Size
+
+The runtime image is 350 MB compressed and 1.26 GB unpacked, of which LibreOffice with its fonts takes 480 MB and Java with veraPDF 74 MB.
+
+Measured in the image with 512 MB and 0.1 CPU:
+
+| Tool | Input | Seconds | Peak memory of the container |
+|---|---|---|---|
+| `word-to-pdf` | 5 / 48 pages | 13 / 17 | 158 MB |
+| `excel-to-pdf` | 1,600 / 50,000 cells | 10 / 21 | 232 MB |
+| `powerpoint-to-pdf` | 10 / 40 slides | 20 / 48 | 155 MB |
+| `pdf-to-word` | 2 / 30 pages | 8 / 47 | 118 MB |
+| `pdf-to-excel` | 5 / 50 pages | 12 / 44 | 91 MB |
+| `pdf-to-html` | 2 / 50 pages | 7 / 67 | 101 MB |
+| `pdf-to-pdfa` | 2 pages / 30 pages as pictures | 25 / 29 | 165 MB |
+| `deskew` | 3 / 30 scans | 15 / 40 | 109 MB |
+| `compress` | 3 scans / 8 scans, 18 MB | 9 / 21 | 134 MB |
