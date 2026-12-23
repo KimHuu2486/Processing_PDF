@@ -21,6 +21,8 @@ Phase 0 is complete. Phase 1 (foundation) and the component part of Phase 2 are 
 | `6111c2f` | Design system in `src/ui`: tokens, primitives, shell, home, file list, page grid, layouts, development gallery | 524 of 524 unit tests, typecheck, lint, build. Gallery browser checks on Chromium only: desktop 16, mobile 15 pass. Not used by the app yet |
 | `a0706b4` | Operations without screens: 02, 04-06, 08-10, 17, 39, 40, 42-45, 47, 48, 64-67, 69, 70 | 690 of 690 unit tests, typecheck, lint, build. Rotated and cropped pages with watermark, header, numbering and n-up rendered and inspected. Not run in a browser yet |
 | `0fadf73` | Operations without screens: 07, 11, 14, 18, 22, 23, 27-29, 32, 33, 35, 63, 68, plus the SVG drawing helper for 25; local options for 24 in `research/html-to-pdf.md` | 851 of 851 unit tests; E2E without failures: Chromium 81, Firefox 43, mobile 44, WebKit 43; operation tests in browsers: Chromium 13, Firefox 12. PowerPoint files were not opened in PowerPoint or LibreOffice |
+| `da0c876` | Operations without screens: 49-53, 56-61 | 1045 unit tests at the merge. An independently built document with ten hidden copies of a marked text showed that notes and bookmarks could keep a copy; fixed with a regression test, and the repeated search of all decoded objects finds nothing |
+| `f2ebe89` | New shell, home, search, privacy page, Local-only switch, and the seven existing tools on the design system; `ARCHITECTURE.md` | 1118 unit tests; E2E without failures: Chromium 159, mobile 113, Firefox 74, WebKit 74. Screens inspected on phone and desktop sizes in both themes |
 
 ## Branches
 
@@ -43,9 +45,9 @@ Orca Run `run_88250ce04100`. Each worker has its own worktree and branch `KimHuu
 
 | Task | Model | Branch | Owns |
 |---|---|---|---|
-| New shell, home and seven tools on the design system; `ARCHITECTURE.md` | Opus 5.6 | `v2-app-shell` | `src/app`, `src/components`, existing `Tool.tsx` files, `src/features/shared`, `e2e/` |
+| Screens: 02, 04-10, 39, 40, 42-45, 65-67 | Opus 5.6 | `v2-screens-pages` | Those tool folders, small additions to `src/features/shared` |
 | Office, conversion, PDF/A, deskew and compression tools: 11, 15, 19-21, 30, 31, 34, 36 | Opus 5.6 | `v2-backend-tools` | `backend/`, `docker-compose.yml`, `docs/API.md` |
-| Security and form operations: 49-53, 56-61 | Opus 5.6 | `v2-ops-security` | New `*.op.ts` files in `protect`, `unlock`, `redact`, `fill-form`, `create-form`, `flatten`; helpers in `src/pdf/` |
+| Screens: 11, 14, 17, 18, 22-25, 27-29, 32, 33, 35, 47, 48, 63, 64, 68-70 | Opus 5.6 | `v2-screens-convert` | Those tool folders, small additions to `src/features/shared` |
 
 ## Releases
 
@@ -63,7 +65,7 @@ Orca Run `run_88250ce04100`. Each worker has its own worktree and branch `KimHuu
 
 ## Next steps
 
-1. Replace the old screens with the new shell and layouts; write `ARCHITECTURE.md`.
+1. Build screens for the security and form operations, then for 37, 38, 46, 55 and 62, which have no operations yet.
 2. Rewrite `src/platform/server.ts` for the job API (it still assumes one request per job) and add the upload consent dialog.
 3. Add Office, compression and conversion tools to the backend as separate modules. First decide how to accept Office files with embedded workbooks, which the nested-archive check refuses, and keep a tool from reading the files of other jobs, since tools share the service's user.
 4. Build screens for the Phase 3 operations on the new layouts.
