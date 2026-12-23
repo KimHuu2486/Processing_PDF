@@ -4,6 +4,8 @@ docs/superpowers/
 coverage/
 playwright-report/
 test-results/
+blob-report/
+all-blob-reports/
 .vite/
 __pycache__/
 *.py[cod]

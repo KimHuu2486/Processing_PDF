@@ -1,0 +1,6 @@
+// Synthetic, seeded fixtures (IDs from docs/research/qa-baseline.md section 4.1).
+export * from "./invalid";
+export * from "./jpeg";
+export * from "./pdf";
+export * from "./raster";
+export * from "./text";
