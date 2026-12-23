@@ -13,7 +13,7 @@ describe("result of sanitize", () => {
       structureRemoved: true, layersFlattened: true, inputDamaged: true, encrypted: false,
     });
     expect(notes).toEqual([
-      "Mã JavaScript: 2", "Tệp đính kèm: 1", "Chữ ký số: 1", expect.stringContaining("gộp vào trang"),
+      "Đã xóa mã JavaScript: 2", "Đã xóa tệp đính kèm: 1", "Đã xóa chữ ký số: 1", expect.stringContaining("gộp vào trang"),
     ]);
     expect(warnings).toEqual([
       expect.stringContaining("không còn được ký số"),

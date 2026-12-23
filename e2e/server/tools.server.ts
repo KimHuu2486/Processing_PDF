@@ -156,5 +156,5 @@ test("sanitize removes scripts and lists them", async ({ page }) => {
   await validatePdf(bytes);
   expect(source.toString("latin1")).toContain("/JavaScript");
   expect(bytes.toString("latin1")).not.toMatch(/\/JavaScript|\/Launch/);
-  await expect(page.getByText(/^Mã JavaScript: \d+$/)).toBeVisible();
+  await expect(page.getByText(/^Đã xóa mã JavaScript: \d+$/)).toBeVisible();
 });
