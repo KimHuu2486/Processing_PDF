@@ -136,4 +136,25 @@ describe("MergeTool", () => {
       outputName: "b_merged.pdf",
     });
   });
+
+  it("alternates pages and reads the chosen file from its end", async () => {
+    const user = userEvent.setup();
+    const { container } = renderUi(<MergeTool />);
+    await user.upload(container.querySelector('input[type="file"]') as HTMLInputElement, [
+      new File(["a"], "truoc.pdf", { type: "application/pdf" }),
+      new File(["b"], "sau.pdf", { type: "application/pdf" }),
+    ]);
+    await screen.findByText(/^2 tệp, 2 trang/);
+    expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("radio", { name: "Xen kẽ trang" }));
+    await user.click(screen.getByRole("checkbox", { name: "sau.pdf" }));
+    await user.click(screen.getByRole("button", { name: "Gộp PDF" }));
+    expect(job.run).toHaveBeenCalledWith({
+      sources: [
+        { file: expect.objectContaining({ name: "truoc.pdf" }), reverse: false },
+        { file: expect.objectContaining({ name: "sau.pdf" }), reverse: true },
+      ],
+      outputName: "truoc_merged.pdf",
+    });
+  });
 });
