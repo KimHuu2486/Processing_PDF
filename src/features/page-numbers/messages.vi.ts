@@ -1,7 +1,4 @@
 const messages = {
-  "page-numbers.notice": "Các trang ngoài phạm vi sẽ được giữ nguyên và không có số mới.",
-  "page-numbers.drop-title": "Chọn một file PDF để đánh số",
-  "page-numbers.range": "Phạm vi trang",
   "page-numbers.from": "Từ trang",
   "page-numbers.to": "Đến trang",
   "page-numbers.start-number": "Số bắt đầu",
@@ -12,14 +9,14 @@ const messages = {
   "page-numbers.position.bottom-left": "Dưới trái",
   "page-numbers.position.bottom-center": "Dưới giữa",
   "page-numbers.position.bottom-right": "Dưới phải",
-  "page-numbers.font-size": "Cỡ chữ (8–48 pt)",
-  "page-numbers.margin": "Lề (0–72 pt)",
+  "page-numbers.font-size": "Cỡ chữ (pt)",
+  "page-numbers.margin": "Lề (mm)",
   "page-numbers.submit": "Thêm số trang",
-  "page-numbers.preview": "Xem trước vị trí",
-  "page-numbers.preview-page": "Trang",
-  "page-numbers.preview-hint": "Bản xem trước minh họa vị trí; kích thước thật dùng đơn vị pt của PDF.",
+  "page-numbers.preview-page": "Xem trước trang",
   "page-numbers.progress": "Đang đánh số trang {current}/{total}",
-  "page-numbers.error.settings": "Thiết lập đánh số trang chưa hợp lệ.",
+  "page-numbers.error.settings": "Kiểm tra lại các ô được đánh dấu.",
+  "page-numbers.preview-none": "Trang này không có số.",
+  "page-numbers.done": "Đã đánh số {count} trang",
 } as const;
 
 export default messages;

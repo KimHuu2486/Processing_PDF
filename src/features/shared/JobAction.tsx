@@ -8,9 +8,8 @@ import { tools } from "../../platform/registry";
 import type { ToolManifest } from "../../platform/tool";
 import { ActionBar, type ActionBarState } from "../../ui/action/ActionBar";
 import { formatBytes } from "../../ui/lib/format";
-import { Button } from "../../ui/primitives/Button";
-import { Dialog } from "../../ui/primitives/Dialog";
 import type { StatusLineProps } from "../../ui/primitives/StatusLine";
+import { StartOverDialog } from "./StartOverDialog";
 import type { ToolJob } from "./useToolJob";
 import { useZipDownload } from "./useZipDownload";
 
@@ -34,6 +33,8 @@ export interface JobActionProps {
   onRun: () => void;
   /** The result in the same words as the button: "3 files merged". */
   doneTitle: string;
+  /** A limit of the result, shown with it. */
+  note?: string;
   /** Empties the tool. */
   onStartOver: () => void;
 }
@@ -47,6 +48,7 @@ export function JobAction({
   status,
   onRun,
   doneTitle,
+  note,
   onStartOver,
 }: JobActionProps) {
   const { t, text, locale, localized } = useI18n();
@@ -85,6 +87,7 @@ export function JobAction({
         kind: "done",
         title: doneTitle,
         detail: isSingle ? `${first.name}, ${formatBytes(first.size, locale)}` : undefined,
+        note,
         warnings,
         download: isSingle
           ? { label: t("core.result.download"), href: first.url, fileName: first.name }
@@ -132,28 +135,7 @@ export function JobAction({
       }}
     >
       <ActionBar state={state()} />
-      <Dialog
-        role="alertdialog"
-        title={t("core.reset.title")}
-        isOpen={isAsking}
-        onOpenChange={setAsking}
-        footer={
-          <>
-            <Button onPress={() => setAsking(false)}>{t("core.ui.cancel")}</Button>
-            <Button
-              variant="primary"
-              onPress={() => {
-                setAsking(false);
-                onStartOver();
-              }}
-            >
-              {t("core.reset.confirm")}
-            </Button>
-          </>
-        }
-      >
-        <p>{t("core.reset.description")}</p>
-      </Dialog>
+      <StartOverDialog isOpen={isAsking} onOpenChange={setAsking} onConfirm={onStartOver} />
     </div>
   );
 }

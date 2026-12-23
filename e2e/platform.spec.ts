@@ -5,6 +5,7 @@ import { makePdf } from "./fixtures";
 import { MOUNTS } from "./support/mounts";
 import { openTool, pdfFile, upload } from "./support/app";
 import { expect, test } from "./support/test";
+import { touchDrag } from "./support/touch";
 
 /** RGB of the pixel in the middle of the first page preview. */
 function centerPixel(page: Page) {
@@ -52,22 +53,17 @@ test("the language switch translates the open tool and is remembered", async ({ 
   await expect(page.getByRole("heading", { level: 1, name: "Merge PDF" })).toBeVisible();
 });
 
-test("a swipe over the crop preview scrolls the page", async ({ page, isMobile, browserName }) => {
+test("a swipe over the crop frame scrolls the page behind it", async ({ page, isMobile, browserName }) => {
   test.skip(!isMobile || browserName !== "chromium", "needs touch gestures from Chromium");
   await openTool(page, "crop", "Cắt lề PDF");
   await upload(page, pdfFile("crop.pdf", await makePdf(1)));
-  const frame = page.getByRole("group", { name: /Khung vùng PDF/ });
-  await frame.scrollIntoViewIfNeeded();
-  const box = (await frame.boundingBox())!;
-  const scrollY = () => page.evaluate(() => window.scrollY);
-  const before = await scrollY();
-  const x = Math.round(box.x + box.width / 2);
-  const startY = 300;
-  const session = await page.context().newCDPSession(page);
-  await session.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y: startY }] });
-  for (let moved = 20; moved <= 200; moved += 20) {
-    await session.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x, y: startY - moved }] });
-  }
-  await session.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-  await expect.poll(scrollY).toBeGreaterThan(before + 100);
+  // Short enough that the page is taller than its area.
+  await page.setViewportSize({ width: 412, height: 560 });
+  const canvasArea = page.getByRole("region", { name: "Trang 1 trên 1" });
+  const frame = page.getByRole("group", { name: /^Khung giữ lại/ });
+  await expect(frame).toBeVisible();
+  const box = (await canvasArea.boundingBox())!;
+  const middle = { x: Math.round(box.x + box.width / 2), y: Math.round(box.y + box.height - 20) };
+  await touchDrag(page, middle, { x: middle.x, y: middle.y - 200 });
+  await expect.poll(() => canvasArea.evaluate((element) => element.scrollTop)).toBeGreaterThan(100);
 });

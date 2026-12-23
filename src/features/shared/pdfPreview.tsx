@@ -161,7 +161,7 @@ export function PdfPageCanvas({
 
   if (hasError) {
     return (
-      <div className="flex min-h-32 items-center justify-center text-sm text-slate-600">
+      <div className="flex min-h-32 items-center justify-center text-sm text-text-2">
         {t("core.preview.page-failed")}
       </div>
     );
@@ -185,7 +185,6 @@ export function LazyPdfPageCanvas({
   onSize,
   ...canvasProps
 }: LazyPdfPageCanvasProps) {
-  const { t } = useI18n();
   const rootRef = useRef<HTMLDivElement>(null);
   const [isVisible, setIsVisible] = useState(
     () => typeof IntersectionObserver === "undefined",
@@ -221,7 +220,7 @@ export function LazyPdfPageCanvas({
     <div
       ref={rootRef}
       className={cn(
-        "flex min-h-48 w-full items-center justify-center",
+        "flex w-full items-center justify-center",
         placeholderClassName,
       )}
       style={
@@ -232,11 +231,7 @@ export function LazyPdfPageCanvas({
           : undefined
       }
     >
-      {isVisible ? (
-        <PdfPageCanvas {...canvasProps} onSize={handleSize} />
-      ) : (
-        <span className="text-xs text-slate-600">{t("core.preview.page-waiting")}</span>
-      )}
+      {isVisible && <PdfPageCanvas {...canvasProps} onSize={handleSize} />}
     </div>
   );
 }

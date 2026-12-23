@@ -4,6 +4,7 @@ import { useEffect, useEffectEvent, type ReactNode } from "react";
 import { cn } from "../../lib/cn";
 import { FileName } from "../files/FileName";
 import { isTyping } from "../lib/isTyping";
+import { useIsCompact } from "../lib/useMediaQuery";
 import { IconButton } from "../primitives/IconButton";
 import { Menu, type MenuSectionData } from "../primitives/Menu";
 import { useStrings } from "../uiContext";
@@ -40,6 +41,26 @@ export function ToolHeader({
 }: ToolHeaderProps) {
   const strings = useStrings();
   const isBar = look === "bar";
+  const isCompact = useIsCompact();
+  // Undo and redo leave no room for the pin next to the title on phones.
+  const isPinInMenu = isCompact && history !== undefined && menu !== undefined;
+  const sections =
+    pin && menu && isPinInMenu
+      ? [
+          ...menu,
+          {
+            id: "pin",
+            items: [
+              {
+                id: "pin",
+                label: pin.isPinned ? strings.unpin : strings.pin,
+                icon: Star,
+                onAction: () => pin.onChange(!pin.isPinned),
+              },
+            ],
+          },
+        ]
+      : menu;
 
   const onKey = useEffectEvent((event: KeyboardEvent) => {
     const isUndoKey = (event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === "z";
@@ -95,7 +116,7 @@ export function ToolHeader({
             />
           </>
         )}
-        {pin && (
+        {pin && !isPinInMenu && (
           <IconButton
             label={pin.isPinned ? strings.unpin : strings.pin}
             icon={Star}
@@ -103,10 +124,10 @@ export function ToolHeader({
             onPress={() => pin.onChange(!pin.isPinned)}
           />
         )}
-        {menu && (
+        {sections && (
           <Menu
             title={strings.more}
-            sections={menu}
+            sections={sections}
             trigger={<IconButton label={strings.more} icon={Ellipsis} />}
           />
         )}

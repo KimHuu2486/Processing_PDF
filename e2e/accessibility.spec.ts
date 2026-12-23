@@ -1,8 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
 
-import { makePdf } from "./fixtures";
-import { openTool, pdfFile, upload } from "./support/app";
+import { openTool } from "./support/app";
 import { load, routes } from "./support/states";
 import { expect, test } from "./support/test";
 
@@ -22,38 +21,9 @@ for (const route of routes) {
 
   test(`${name} has no axe violations with files loaded`, async ({ page }) => {
     await openTool(page, route.route, route.title);
-    // Many files or pages keep some lazy previews pending at every viewport,
-    // so the placeholder text is always part of what axe sees.
     if (route.route === "merge") await load(page, route, { files: 12 });
     else if (route.route === "organize") await load(page, route, { pages: 24 });
     else await load(page, route);
-    if (route.route === "organize") {
-      await expect(page.getByText(/Đang chờ xem trước/).last()).toBeAttached();
-    }
     expect(await violations(page)).toEqual([]);
   });
 }
-
-test("organize pages can be reordered by keyboard drag", async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 }); // several columns, so ArrowRight has a target
-  await openTool(page, "organize", "Sắp xếp PDF");
-  await upload(page, pdfFile("keo.pdf", await makePdf(3)));
-  const list = page.getByRole("list", { name: "Các trang PDF có thể sắp xếp" });
-  const handles = list.getByRole("button", { name: /^Kéo để sắp xếp/ });
-  await expect(handles).toHaveCount(3);
-  const order = () => handles.evaluateAll((buttons) => buttons.map((button) => button.getAttribute("aria-label")));
-  const [first, second, third] = await order();
-  const announcement = page.locator('[id^="DndLiveRegion"]');
-
-  await handles.first().focus();
-  await page.keyboard.press("Space");
-  await expect(announcement).toContainText(first!.replace("Kéo để sắp xếp ", ""));
-  // dnd-kit ignores arrows until it has measured the targets, so resend while the item has not moved.
-  const target = second!.replace("Kéo để sắp xếp ", "");
-  await expect(async () => {
-    if (!(await announcement.textContent())?.includes(target)) await page.keyboard.press("ArrowRight");
-    await expect(announcement).toContainText(target, { timeout: 500 });
-  }).toPass({ timeout: 3_000 });
-  await page.keyboard.press("Space");
-  await expect.poll(order, { timeout: 3_000 }).toEqual([second, first, third]);
-});

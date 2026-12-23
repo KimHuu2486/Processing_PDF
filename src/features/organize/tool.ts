@@ -7,7 +7,7 @@ const tool: ToolManifest = {
   capabilities: [3, 8, 9],
   category: "organize",
   execution: "local",
-  title: { vi: "Sắp xếp PDF", en: "Organize pages" },
+  title: { vi: "Sắp xếp trang", en: "Organize pages" },
   shortTitle: { vi: "Sắp xếp", en: "Organize" },
   description: {
     vi: "Đổi thứ tự, xoay hoặc xóa các trang trong tài liệu",

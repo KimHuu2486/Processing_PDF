@@ -1,16 +1,13 @@
 const messages = {
-  "organize.notice": "Kéo thả để sắp xếp, hoặc dùng các nút di chuyển trên từng trang.",
-  "organize.drop-title": "Chọn một file PDF để sắp xếp",
-  "organize.restore": "Khôi phục trang",
-  "organize.remaining": "Còn {pages}/{total} trang · {size}",
-  "organize.sortable": "Các trang PDF có thể sắp xếp",
-  "organize.page-label": "trang gốc {page}",
-  "organize.position": "Vị trí {position} · Trang {page}",
-  "organize.rotate": "Xoay trang {page} sang phải",
-  "organize.remove": "Xóa trang {page}",
-  "organize.submit": "Tạo PDF đã sắp xếp",
+  "organize.restore": "Khôi phục mọi trang",
+  "organize.move": "Di chuyển",
+  "organize.rotate": "Xoay",
+  "organize.delete": "Xóa",
+  "organize.deleted": "Đã xóa {count} trang.",
+  "organize.submit": "Lưu PDF",
+  "organize.done": "Đã tạo tệp {count} trang",
   "organize.progress": "Đang sắp xếp trang {current}/{total}",
-  "organize.error.last-page": "PDF kết quả phải còn ít nhất một trang.",
+  "organize.error.last-page": "Cần giữ lại ít nhất một trang.",
 } as const;
 
 export default messages;

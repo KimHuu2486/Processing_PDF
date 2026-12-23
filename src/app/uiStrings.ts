@@ -84,6 +84,8 @@ export function uiStrings({ locale, t }: Pick<ReturnType<typeof useI18n>, "local
       pages: t("core.ui.editor.pages"),
       properties: t("core.ui.editor.properties"),
       pageOf: (page, count) => t("core.ui.editor.page-of", { page, count }),
+      previousPage: t("core.ui.editor.previous-page"),
+      nextPage: t("core.ui.editor.next-page"),
       zoom: t("core.ui.editor.zoom"),
       zoomIn: t("core.ui.editor.zoom-in"),
       zoomOut: t("core.ui.editor.zoom-out"),

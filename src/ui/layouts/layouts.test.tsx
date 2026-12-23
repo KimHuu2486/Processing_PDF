@@ -39,6 +39,23 @@ describe("ToolHeader", () => {
     expect(undo).toHaveBeenCalledOnce();
   });
 
+  it("on phones with undo and redo keeps the pin in the menu, so the title has room", async () => {
+    stubWidth(360);
+    const onPin = vi.fn();
+    const { user } = renderUi(
+      <ToolHeader
+        title="Organize pages"
+        pin={{ isPinned: false, onChange: onPin }}
+        history={{ canUndo: true, canRedo: false, onUndo: vi.fn(), onRedo: vi.fn() }}
+        menu={[{ id: "a", items: [{ id: "x", label: "Restore" }] }]}
+      />,
+    );
+    expect(screen.queryByRole("button", { name: "Pin tool" })).toBeNull();
+    await user.click(screen.getByRole("button", { name: "More actions" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Pin tool" }));
+    expect(onPin).toHaveBeenCalledWith(true);
+  });
+
   it("undoes with Ctrl+Z and redoes with Shift+Ctrl+Z, but not inside a text field", async () => {
     const history = { canUndo: true, canRedo: true, onUndo: vi.fn(), onRedo: vi.fn() };
     const { user } = renderUi(
@@ -199,6 +216,40 @@ describe("EditorLayout", () => {
     await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
     await user.click(screen.getByRole("button", { name: "Page 3 of 24" }));
     expect(await screen.findByRole("dialog", { name: "Pages" })).toHaveTextContent("thumbnails");
+  });
+
+  const simple = (width: number, onChange = vi.fn()) => {
+    stubWidth(width);
+    return renderUi(
+      <EditorLayout
+        header={<ToolHeader title="Crop PDF" />}
+        thumbnails={<p>thumbnails</p>}
+        settings={{ title: "Options", content: <p>Margins</p> }}
+        action={<button type="button">Crop</button>}
+        page={{ current: 1, count: 3, onChange }}
+        zoom={{ percent: 100, onZoomIn: vi.fn(), onZoomOut: vi.fn() }}
+      >
+        <p>page</p>
+      </EditorLayout>,
+    );
+  };
+
+  it("without tools shows the settings and the action, and steps through the pages", async () => {
+    const onChange = vi.fn();
+    const { user } = simple(1440, onChange);
+    expect(screen.queryByRole("radio")).toBeNull();
+    expect(screen.getByRole("complementary", { name: "Options" })).toHaveTextContent("MarginsCrop");
+    expect(screen.getByRole("button", { name: "Previous page" })).toBeDisabled();
+    await user.click(screen.getByRole("button", { name: "Next page" }));
+    expect(onChange).toHaveBeenCalledWith(2);
+  });
+
+  it("without tools at 360 keeps the action in view and the settings in a sheet", async () => {
+    const { user } = simple(360);
+    expect(screen.getByRole("button", { name: "Crop" })).toBeVisible();
+    expect(screen.queryByText("Margins")).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Options" }));
+    expect(await screen.findByRole("dialog", { name: "Options" })).toHaveTextContent("Margins");
   });
 
   it("at 360 shows properties in a non-modal sheet only while something is selected", () => {

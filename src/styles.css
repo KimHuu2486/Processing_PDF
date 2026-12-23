@@ -1,17 +1,2 @@
 @import "tailwindcss";
 @import "./ui/ui.css";
-
-/* Used by the tool screens that still have the previous design. */
-@theme {
-  --color-brand-50: #fff3f1;
-  --color-brand-100: #ffe1dc;
-  --color-brand-200: #ffc7bf;
-  --color-brand-300: #ffa092;
-  --color-brand-400: #f87364;
-  --color-brand-500: #e54b3f;
-  --color-brand-600: #cb352c;
-  --color-brand-700: #aa2923;
-  --color-brand-800: #8d2723;
-  --color-brand-900: #752722;
-  --color-slate-500: #5a6b84;
-}

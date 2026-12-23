@@ -22,11 +22,11 @@ export const routes: Route[] = [
   { route: "", title: "Công cụ PDF", picker: "Mở tệp" },
   { route: "merge", title: "Gộp PDF", picker: "Chọn các tệp", loaded: { action: "Gộp PDF", kind: "pdf", files: 2 } },
   { route: "split", title: "Tách PDF", picker: "Chọn tệp", loaded: { action: "Tách PDF", kind: "pdf", files: 1 } },
-  { route: "organize", title: "Sắp xếp PDF", picker: "Chọn tệp", loaded: { action: "Tạo PDF đã sắp xếp", kind: "pdf", files: 1 } },
+  { route: "organize", title: "Sắp xếp trang", picker: "Chọn tệp", loaded: { action: "Lưu PDF", kind: "pdf", files: 1 } },
   { route: "page-numbers", title: "Đánh số trang", picker: "Chọn tệp", loaded: { action: "Thêm số trang", kind: "pdf", files: 1 } },
   { route: "images-to-pdf", title: "Ảnh sang PDF", picker: "Chọn ảnh", loaded: { action: "Tạo PDF", kind: "image", files: 1 } },
   { route: "scan-to-pdf", title: "Quét sang PDF", picker: "Chọn ảnh", loaded: { action: "Tạo PDF", kind: "image", files: 1 } },
-  { route: "crop", title: "Cắt lề PDF", picker: "Chọn tệp", loaded: { action: "Áp dụng CropBox", kind: "pdf", files: 1 } },
+  { route: "crop", title: "Cắt lề PDF", picker: "Chọn tệp", loaded: { action: "Cắt lề", kind: "pdf", files: 1 } },
 ];
 
 /** Uploads `files` files of `pages` pages whose names start with `stem`, and waits for the preview. */

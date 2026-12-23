@@ -10,7 +10,10 @@ const violations = async (page: Page) => (await new AxeBuilder({ page }).withTag
 
 async function choose(page: Page, item: string) {
   await page.getByRole("button", { name: "Menu" }).click();
-  await page.getByRole("menuitemradio", { name: item }).click();
+  const entry = page.getByRole("menuitemradio", { name: item });
+  await entry.click();
+  // The menu fades out, and axe would measure its half-transparent text.
+  await expect(entry).toHaveCount(0);
 }
 
 test("the home page lists every tool that works, and nothing else", async ({ page }) => {
