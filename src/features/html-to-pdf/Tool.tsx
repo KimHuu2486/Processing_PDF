@@ -60,11 +60,6 @@ export default function HtmlToPdfTool() {
     setPrinting("opened");
   }
 
-  /** Following a link would replace the page that is about to be printed. */
-  function holdLinks() {
-    frame.current?.contentDocument?.addEventListener("click", (event) => event.preventDefault());
-  }
-
   const state: ActionBarState =
     printing === "opened"
       ? {
@@ -103,7 +98,6 @@ export default function HtmlToPdfTool() {
             title={t("html-to-pdf.preview")}
             sandbox="allow-same-origin allow-modals"
             srcDoc={source.html}
-            onLoad={holdLinks}
             className="h-[60vh] min-h-80 w-full rounded-md border border-border bg-white scheme-light"
           />
         </div>

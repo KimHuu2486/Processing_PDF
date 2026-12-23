@@ -68,6 +68,9 @@ export function printableHtml(file: string): PrintableHtml {
   });
   const root = cleaned ?? original.createElement("html");
   const document = root.ownerDocument;
+  // Following a link would replace the page that is about to be printed. The sandbox opens no
+  // windows, so these go nowhere; a listener would not do, as Safari runs none in such a frame.
+  root.querySelectorAll("a, area").forEach((link) => link.setAttribute("target", "_blank"));
   const head = root.querySelector("head") ?? root.insertBefore(document.createElement("head"), root.firstChild);
   const title = document.createElement("title");
   title.textContent = original.title;

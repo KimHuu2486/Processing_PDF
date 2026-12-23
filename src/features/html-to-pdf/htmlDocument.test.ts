@@ -78,4 +78,11 @@ describe("decodeHtml", () => {
   it("does not fail on an unknown encoding", () => {
     expect(decodeHtml(bytes(...ascii('<meta charset="nonsense">ok'), 0xe9))).toContain("ok");
   });
+
+  it("sends links to a new window, which the sandbox refuses, and keeps their address", () => {
+    const { html } = printableHtml('<p>x <a href="https://example.invalid/" target="_top">a</a></p><svg><a href="#b"><text>b</text></a></svg>');
+    const links = [...new DOMParser().parseFromString(html, "text/html").querySelectorAll("a")];
+    expect(links.map((link) => link.getAttribute("target"))).toEqual(["_blank", "_blank"]);
+    expect(links[0].getAttribute("href")).toBe("https://example.invalid/");
+  });
 });
