@@ -35,6 +35,8 @@ export interface JobActionProps {
   doneTitle: string;
   /** A limit of the result, shown with it. */
   note?: string;
+  /** False if no other tool can open the result, for example because it has a password. */
+  hasNext?: boolean;
   /** Empties the tool. */
   onStartOver: () => void;
 }
@@ -49,6 +51,7 @@ export function JobAction({
   onRun,
   doneTitle,
   note,
+  hasNext = true,
   onStartOver,
 }: JobActionProps) {
   const { t, text, locale, localized } = useI18n();
@@ -106,7 +109,7 @@ export function JobAction({
             })),
         next: {
           label: t(isSingle ? "core.result.next" : "core.result.next-many"),
-          items: toolsFor(tools, results)
+          items: (hasNext ? toolsFor(tools, results) : [])
             .filter(({ id }) => id !== tool.id)
             .map(({ id, title, icon }) => ({
               id,

@@ -1,3 +1,5 @@
+import { globSync } from "node:fs";
+
 import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
 
@@ -19,7 +21,7 @@ async function choose(page: Page, item: string) {
 test("the home page lists every tool that works, and nothing else", async ({ page }) => {
   await openTool(page, "", "Công cụ PDF");
   const links = page.getByRole("main").getByRole("listitem").getByRole("link");
-  await expect(links).toHaveCount(7);
+  await expect(links).toHaveCount(globSync("src/features/*/tool.ts").length);
   await expect(page.getByText("By KimHuu", { exact: true })).toBeVisible();
   expect(await fitsViewport(page)).toBe(true);
   expect(await violations(page)).toEqual([]);

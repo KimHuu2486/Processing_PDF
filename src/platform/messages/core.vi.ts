@@ -78,6 +78,11 @@ const messages = {
   "core.editor.remove": "Xóa",
   "core.editor.add-to-all": "Thêm vào mọi trang",
 
+  "core.password.show": "Hiện mật khẩu: {field}",
+  "core.password.hide": "Ẩn mật khẩu: {field}",
+  "core.password.owner": "Mật khẩu chủ sở hữu",
+  "core.password.owner-help": "Tệp này giới hạn quyền sử dụng nên cần mật khẩu của người đã đặt giới hạn.",
+
   "core.images.retake": "Chụp lại",
   "core.images.rotate": "Xoay phải",
   "core.images.summary": "{count} ảnh, {size}",

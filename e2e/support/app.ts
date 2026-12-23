@@ -34,7 +34,10 @@ export async function upload(page: Page, files: UploadFile | UploadFile[]) {
 }
 
 /** Downloads the result and runs it through validatePdf before returning its bytes. */
-export async function expectPdfDownload(page: Page): Promise<{ download: Download; bytes: Buffer }> {
+export async function expectPdfDownload(
+  page: Page,
+  { password }: { password?: string } = {},
+): Promise<{ download: Download; bytes: Buffer }> {
   const link = page.getByRole("link", { name: "Tải xuống", exact: true });
   await expect(link).toBeVisible({ timeout: 20_000 });
   const downloadPromise = page.waitForEvent("download");
@@ -45,7 +48,7 @@ export async function expectPdfDownload(page: Page): Promise<{ download: Downloa
   for await (const chunk of await download.createReadStream()) chunks.push(Buffer.from(chunk));
   const bytes = Buffer.concat(chunks);
   expect(bytes.subarray(0, 4).toString("ascii")).toBe("%PDF");
-  await validatePdf(bytes);
+  await validatePdf(bytes, { password });
   return { download, bytes };
 }
 

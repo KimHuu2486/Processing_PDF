@@ -46,7 +46,8 @@ describe("App", () => {
     expect(names("Sắp xếp trang")).toEqual(links("organize"));
     expect(names("Chuyển sang PDF")).toEqual(links("to-pdf"));
     expect(names("Chỉnh sửa")).toEqual(links("edit"));
-    expect(screen.queryByText("Bảo mật")).not.toBeInTheDocument();
+    expect(names("Bảo mật")).toEqual(links("security"));
+    expect(names("Ký và biểu mẫu")).toEqual(links("forms"));
     expect(screen.getByText("By KimHuu")).toBeInTheDocument();
   });
 

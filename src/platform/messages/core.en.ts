@@ -80,6 +80,11 @@ const messages = {
   "core.editor.remove": "Delete",
   "core.editor.add-to-all": "Add to every page",
 
+  "core.password.show": "Show password: {field}",
+  "core.password.hide": "Hide password: {field}",
+  "core.password.owner": "Owner password",
+  "core.password.owner-help": "This file limits what others may do, so it needs the password of the person who set the limits.",
+
   "core.images.retake": "Retake",
   "core.images.rotate": "Rotate right",
   "core.images.summary": "{count, plural, one {# image} other {# images}}, {size}",
