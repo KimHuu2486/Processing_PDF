@@ -218,7 +218,7 @@ describe("Menu", () => {
     expect(screen.queryByRole("heading", { name: "More" }) !== null).toBe(sheet);
     await user.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
-    expect(trigger).toHaveFocus();
+    await waitFor(() => expect(trigger).toHaveFocus());
   });
 
   it("runs an action, exposes links and marks the current choice", async () => {
