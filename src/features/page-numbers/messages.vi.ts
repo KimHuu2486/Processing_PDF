@@ -20,6 +20,12 @@ const messages = {
   "page-numbers.preview-hint": "Bản xem trước minh họa vị trí; kích thước thật dùng đơn vị pt của PDF.",
   "page-numbers.progress": "Đang đánh số trang {current}/{total}",
   "page-numbers.error.settings": "Thiết lập đánh số trang chưa hợp lệ.",
+  "page-numbers.header-footer-progress": "Đang ghi đầu và chân trang {current}/{total}",
+  "page-numbers.error.no-page-token": "Mẫu đánh số phải có {token}.",
+  "page-numbers.error.style-range": "Kiểu số này chỉ dùng được cho các số từ 1 đến 3999.",
+  "page-numbers.error.characters": "Không viết được các ký tự này: {characters}. Hãy bỏ chúng.",
+  "page-numbers.error.empty": "Nhập nội dung cho ít nhất một vị trí ở đầu hoặc chân trang.",
+  "page-numbers.error.page-too-small": "Trang {page} quá nhỏ so với lề đã chọn. Hãy giảm lề hoặc bỏ trang này.",
 } as const;
 
 export default messages;

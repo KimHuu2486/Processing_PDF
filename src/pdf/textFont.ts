@@ -3,6 +3,8 @@ import type { PDFDocument, PDFPage, PDFPageDrawTextOptions } from "@cantoo/pdf-l
 /** Be Vietnam Pro, embedded in one document. */
 export interface TextFont {
   widthOfText(text: string, size: number): number;
+  /** Characters of the text that the font would draw as empty boxes. */
+  missingCharacters(text: string): string;
   drawText(page: PDFPage, text: string, options: Omit<PDFPageDrawTextOptions, "font">): void;
 }
 
@@ -25,7 +27,12 @@ export async function embedTextFont(document: PDFDocument): Promise<TextFont> {
   const font = await document.embedFont(bytes, { subset: true });
   // One form for every input, so glyph lookup does not depend on the shaper.
   const compose = (text: string) => text.normalize("NFC");
+  const known = new Set(font.getCharacterSet());
   return {
+    missingCharacters: (text) =>
+      [...new Set(compose(text).replace(/\s/g, ""))]
+        .filter((character) => !known.has(character.codePointAt(0) ?? 0))
+        .join(""),
     widthOfText: (text, size) => font.widthOfTextAtSize(compose(text), size),
     drawText: (page, text, options) => page.drawText(compose(text), { ...options, font }),
   };
