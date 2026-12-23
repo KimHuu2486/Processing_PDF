@@ -47,6 +47,7 @@ export const routes: Route[] = [
   { route: "metadata", title: "Thông tin tài liệu", titleEn: "Document details", picker: "Chọn tệp", loaded: { action: "Lưu thông tin", actionEn: "Save details", kind: "pdf", files: 1, file: async () => pdfFile("a.pdf", (await metadataPdf()).bytes), prepare: (page) => page.getByRole("textbox", { name: /^(Chủ đề|Subject)$/ }).fill("Quý 4") } },
   { route: "attachments", title: "Tệp đính kèm", titleEn: "Attachments", picker: "Chọn tệp", loaded: { action: "Đính kèm vào PDF", actionEn: "Attach to the PDF", kind: "pdf", files: 1, file: async () => pdfFile("a.pdf", (await attachmentPdf()).bytes), prepare: addAttachment } },
   { route: "bookmarks", title: "Mục lục PDF", titleEn: "Bookmarks", picker: "Chọn tệp", loaded: { action: "Lưu mục lục", actionEn: "Save bookmarks", kind: "pdf", files: 1, file: async () => pdfFile("a.pdf", (await navigationPdf()).bytes), prepare: renameBookmark } },
+  { route: "compare", title: "So sánh PDF", titleEn: "Compare PDFs", picker: "Chọn các tệp", loaded: { action: "So sánh", actionEn: "Compare", kind: "pdf", files: 2, file: async () => pdfFile("a.pdf", (await textPdf({ seed: 1 })).bytes), prepare: addSecondVersion, result: "zip" } },
 ];
 
 async function addAttachment(page: Page) {
