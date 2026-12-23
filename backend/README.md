@@ -116,8 +116,8 @@ A tool runs under the same user as the service, so file permissions do not separ
 
 LibreOffice gets four layers, and each is tested without the others where that is possible:
 
-1. `app/ooxml.py` writes a cleaned copy without references to the outside and refuses macros.
-2. `app/office.py` starts it with a new profile per job that disables macros, active content and links.
+1. `app/ooxml.py` writes a cleaned copy without references to the outside and refuses macros, ActiveX and embedded objects. LibreOffice finds objects by the element that refers to them, not by the type of the relationship, so the elements are checked.
+2. `app/office.py` starts it with a new profile per job that disables macros and links. `DisableActiveContent` stays off, because it also drops every chart; what else it blocks (OLE objects and DDE) is stopped by the first layer.
 3. The seccomp filter blocks the network. Without it the three tools are unavailable.
 4. Landlock, where available, limits files to the job's directory. LibreOffice also insists on a socket in `/tmp`, so tools may create sockets there and delete files; the service removes the sockets after each job.
 

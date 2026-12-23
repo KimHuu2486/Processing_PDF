@@ -200,11 +200,11 @@ Converted by LibreOffice, so the layout can differ from Microsoft Office. Arial,
 
 The older formats DOC, XLS and PPT are refused with `unsupported-type`: their content cannot be checked before LibreOffice opens it. DOCX, XLSX and PPTX files with a password are stored in that old container too and are refused with `type-mismatch`.
 
-Files with macros, ActiveX controls or embedded OLE objects are refused with `active-content-blocked`. Charts and their data are accepted. Everything that refers to something outside of the file is removed before the conversion, and `report.removed` counts it:
+Files with macros, ActiveX controls or embedded OLE objects are refused with `active-content-blocked`. This also applies inside embedded workbooks and whatever the object is declared as. Charts and their data are accepted. Everything that refers to something outside of the file is removed before the conversion, and `report.removed` counts it:
 
 | `report.removed` | Removed |
 |---|---|
-| `externalReferences` | Linked pictures, files, templates and data connections. Links to web and mail addresses stay |
+| `externalReferences` | Linked pictures, files, templates and data connections, and other documents that Word would insert. Links to web and mail addresses stay |
 | `fields` | Word fields that load or run something. The text saved in the document stays |
 | `formulas` | Excel formulas that load or run something, such as DDE and `WEBSERVICE`. The saved value stays |
 

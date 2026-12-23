@@ -19,7 +19,7 @@ from typing import IO, Any
 from lxml import etree
 
 from app.errors import ToolError
-from app.filetypes import OOXML, FileType
+from app.filetypes import OOXML, XLSX, FileType
 
 MAX_CELLS = 50_000
 _MAX_XML_BYTES = 30 * 1024 * 1024
@@ -31,20 +31,24 @@ _DOCTYPE = tuple("<!DOCTYPE".encode(name) for name in ("ascii", "utf-16-le", "ut
 # Letters with two marks, and those that Western fonts lack.
 # A part without any of these is copied as it is.
 _INTERESTING = (b"instr", b"Relationship", b"Types", b"worksheet", b"externalLink", b"sld",
-                b"svg", b"definedName", b"formula")  # fmt: skip
+                b"svg", b"definedName", b"formula", b"oleObj", b"OLEObject", b"objectEmbed",
+                b"objectLink", b"altChunk", b"subDoc", b"ocx")  # fmt: skip
 _VIETNAMESE = re.compile("[\u1ea0-\u1ef9\u01a0\u01a1\u01af\u01b0]")
 
 _ACTIVE_CONTENT = {"vbaproject": "macros", "macroenabled": "macros", "macrosheet": "macros",
                    "activex": "activex"}  # fmt: skip
 _ACTIVE_RELATIONSHIPS = {
-    "vbaProject": "macros",
-    "xlMacrosheet": "macros",
-    "xlIntlMacrosheet": "macros",
+    "vbaproject": "macros",
+    "xlmacrosheet": "macros",
+    "xlintlmacrosheet": "macros",
     "control": "activex",
-    "activeXControlBinary": "activex",
-    "oleObject": "embedded-object",
+    "activexcontrolbinary": "activex",
+    "oleobject": "embedded-object",
 }
-_UNWANTED_RELATIONSHIPS = {"aFChunk", "subDocument", "connections", "queryTable"}
+_UNWANTED_RELATIONSHIPS = {"afchunk", "subdocument", "connections", "querytable"}
+# LibreOffice follows the ID in these elements whatever the relationship says it is.
+_OBJECTS = ("oleObj", "oleObject", "OLEObject", "objectEmbed", "objectLink")
+_IMPORTS = ("altChunk", "subDoc")
 
 # Fields that only use the document itself. Others keep the result that was saved.
 _SAFE_FIELDS = {
@@ -162,6 +166,10 @@ class _Cleaner:
                         cleaner.package(old, new, embedded=True)
                     continue
                 data = source.read(info)
+                if self._type is XLSX and name.lower().endswith(".bin"):
+                    # LibreOffice reads it as a binary sheet, which is not checked here.
+                    # Ordinary workbooks keep printer settings in such parts.
+                    data = b""
                 # By content: a relationship can point to a part with any name.
                 data = self._part(data) if _XML_START.match(data) else data
                 if name == self._type.required_parts[-1] and _MAIN_ROOT.search(data) is None:
@@ -178,7 +186,10 @@ class _Cleaner:
         change = self._changes.get(_name(root))
         if change:
             change(root)
+        if _name(root) == "ocx":
+            raise ToolError("active-content-blocked", {"kind": "activex"})
         if _name(root) != "Types":
+            self._objects(root)
             self._fields(root)
             self._formulas(root)
         self._look_for_vietnamese(etree.tostring(root, encoding="unicode"))
@@ -198,7 +209,7 @@ class _Cleaner:
 
     def _relationships(self, root: etree._Element) -> None:
         for element in list(_elements(root, "Relationship")):
-            kind = element.get("Type", "").rpartition("/")[2]
+            kind = element.get("Type", "").rpartition("/")[2].lower()
             target = element.get("Target", "").strip()
             external = element.get("TargetMode") == "External" or bool(_ELSEWHERE.search(target))
             if external:
@@ -208,6 +219,23 @@ class _Cleaner:
                 raise ToolError("active-content-blocked", {"kind": _ACTIVE_RELATIONSHIPS[kind]})
             elif kind not in _UNWANTED_RELATIONSHIPS:
                 continue
+            _remove(element)
+            self._prepared.removed["externalReferences"] += 1
+
+    def _objects(self, root: etree._Element) -> None:
+        for element in _elements(root, *_OBJECTS):
+            linked = (
+                _name(element) == "objectLink"
+                or element.get("Type") == "Link"
+                or element.get("link") is not None
+                or element.find("{*}link") is not None
+            )
+            if not linked:
+                raise ToolError("active-content-blocked", {"kind": "embedded-object"})
+            # The saved picture stays. The ID could still lead to a part of the file.
+            while found := _attribute(element, "id"):
+                del element.attrib[found[0]]
+        for element in list(_elements(root, *_IMPORTS)):
             _remove(element)
             self._prepared.removed["externalReferences"] += 1
 
