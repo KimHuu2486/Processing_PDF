@@ -43,6 +43,7 @@ export const routes: Route[] = [
   { route: "pdf-to-powerpoint", title: "PDF sang PowerPoint", titleEn: "PDF to PowerPoint", picker: "Chọn tệp", loaded: { action: "Chuyển sang PowerPoint", actionEn: "Convert to PowerPoint", kind: "pdf", files: 1, result: "file" } },
   { route: "pdf-to-text", title: "PDF sang văn bản", titleEn: "PDF to text", picker: "Chọn tệp", loaded: { action: "Lấy chữ", actionEn: "Get text", kind: "pdf", files: 1, result: "file" } },
   { route: "text-to-pdf", title: "Văn bản sang PDF", titleEn: "Text to PDF", picker: "Chọn tệp", loaded: { action: "Tạo PDF", actionEn: "Create PDF", kind: "pdf", files: 1, file: () => ({ name: "a.md", mimeType: "text/markdown", buffer: textInputs().markdown }) } },
+  { route: "html-to-pdf", title: "HTML sang PDF", titleEn: "HTML to PDF", picker: "Chọn tệp", loaded: { action: "Mở hộp thoại in", actionEn: "Open the print dialog", kind: "pdf", files: 1, file: () => ({ name: "a.html", mimeType: "text/html", buffer: textInputs().html }), prepare: holdPrinting, result: "none", done: /^(Đã mở hộp thoại in|The print dialog was opened)$/ } },
 ];
 
 /** Uploads `files` files of `pages` pages whose names start with `stem`, and waits for the preview. */
