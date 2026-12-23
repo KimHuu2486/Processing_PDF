@@ -128,7 +128,8 @@ describe("JobAction", () => {
       { note: "Ghi chú." },
     );
     expect(screen.getByRole("heading", { name: "Đã hủy." })).toBeInTheDocument();
-    expect(screen.getByText("Quá thời gian chờ xử lý. Ghi chú.")).toBeInTheDocument();
+    expect(screen.getByRole("listitem")).toHaveTextContent("Quá thời gian chờ xử lý.");
+    expect(screen.getByText("Ghi chú.")).toBeInTheDocument();
   });
 
   it("shows no percentage while the job is waiting", () => {

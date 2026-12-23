@@ -162,3 +162,28 @@ Rules that are easy to miss:
 - Show lengths in millimetres and convert them with `units.ts`. Font sizes stay in points.
 - In component tests, render with `renderUi` and replace `useJob`, `pdfInput` and the previews.
 - Look at the screen at 360 and 1280 pixels, in both themes and both languages.
+| `ServerTool`, `serverToolOperation` | The whole screen of a tool that runs only on the server |
+
+## Add a tool that uses the server
+
+**Server only.** Set `execution: "server"` in the manifest. In `operation.ts`, call
+`serverToolOperation` with the id of the tool in [API.md](API.md) and a function that puts the report
+into words. `Tool.tsx` renders `ServerTool` with the texts. Example: `pdf-to-pdfa`. Every loss that
+API.md lists belongs either in `limits`, shown before the upload, or in the warnings of the result.
+
+**Browser with a server option.** Set `execution: "hybrid"` in the manifest and give `useToolJob` an
+execution with both operations:
+
+```ts
+{ kind: "hybrid", local, server, prefer: (input) => (input.useServer ? "server" : "local") }
+```
+
+- Start on the browser path. The server runs only when the user chooses it.
+- The input type is shared. `server` is a `ServerOperation` whose `toRequest` picks the file and the
+  options of the API, and whose `toOutput` turns the result into files and warnings.
+- Call `serverTransport.prewarm()` when the user chooses the server, and the function it returns when
+  they choose the browser again or leave.
+- Hide the choice when `serverTransport.isConfigured` is false or Local-only mode is on. The job
+  runner enforces both in any case.
+- Pass `onUseBrowser` to `JobAction`. It offers the browser while the server is slow to start and
+  after a server error.

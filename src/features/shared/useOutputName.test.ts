@@ -18,6 +18,13 @@ describe("useOutputName", () => {
     expect(result.current.fileName).toBe("a_pages_1-4.pdf");
   });
 
+  it("keeps the extension of other kinds of files", () => {
+    const { result } = renderHook(() => useOutputName("bang.xlsx", ".xlsx"));
+    expect(result.current).toMatchObject({ value: "bang", extension: ".xlsx", fileName: "bang.xlsx" });
+    act(() => result.current.onChange("quý 4"));
+    expect(result.current.fileName).toBe("quý 4.xlsx");
+  });
+
   it("makes a typed name safe and falls back when it is empty", () => {
     const { result } = renderHook(() => useOutputName("a_merged.pdf"));
     act(() => result.current.onChange("a/b.pdf"));

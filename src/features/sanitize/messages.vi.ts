@@ -1,0 +1,27 @@
+const messages = {
+  "sanitize.submit": "Làm sạch tệp",
+  "sanitize.done": "Đã làm sạch tệp",
+  "sanitize.limit-removes": "Xóa mã nhúng, hành động tự chạy, tệp đính kèm, âm thanh, video, thông tin tài liệu, lớp ẩn và chữ ký số.",
+  "sanitize.limit-keeps": "Vẫn giữ lại: ghi chú và tên người viết, nội dung đã điền trong biểu mẫu, mục lục, thông tin lưu trong ảnh, chữ bị che hoặc cùng màu nền, và phần nằm ngoài khung trang.",
+  "sanitize.limit-not-redaction": "Công cụ này không thay cho việc che và xóa nội dung nhạy cảm nhìn thấy trên trang.",
+  "sanitize.links": "Xóa cả liên kết web và email",
+  "sanitize.links-help": "Chữ của liên kết vẫn còn trên trang.",
+  "sanitize.removed-javascript": "Mã JavaScript: {count}",
+  "sanitize.removed-actions": "Hành động tự chạy hoặc mở chương trình, tệp khác: {count}",
+  "sanitize.removed-embeddedFiles": "Tệp đính kèm: {count}",
+  "sanitize.removed-multimedia": "Âm thanh, video và nội dung 3D: {count}",
+  "sanitize.removed-xfa": "Biểu mẫu dạng XFA: {count}",
+  "sanitize.removed-metadata": "Thông tin tài liệu như tác giả, tiêu đề, ngày sửa: {count}",
+  "sanitize.removed-privateData": "Dữ liệu riêng của ứng dụng đã tạo tệp: {count}",
+  "sanitize.removed-signatures": "Chữ ký số: {count}",
+  "sanitize.removed-hiddenLayers": "Lớp ẩn: {count}",
+  "sanitize.removed-hiddenAnnotations": "Ghi chú ẩn: {count}",
+  "sanitize.removed-externalReferences": "Tham chiếu tới tệp bên ngoài: {count}",
+  "sanitize.removed-links": "Liên kết web và email: {count}",
+  "sanitize.nothing": "Không tìm thấy dữ liệu nào trong các nhóm cần xóa. Các phiên bản cũ lưu trong tệp, nếu có, đã được bỏ.",
+  "sanitize.layers-merged": "Các lớp đang hiện đã được gộp vào trang.",
+  "sanitize.structure-removed": "Thẻ dành cho trình đọc màn hình đã bị xóa vì có thể lặp lại chữ trong lớp ẩn.",
+  "sanitize.signature-lost": "Tệp kết quả không còn được ký số.",
+} as const;
+
+export default messages;

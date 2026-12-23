@@ -118,15 +118,16 @@ export function JobAction({
       const results = files.map(({ name, blob, mimeType }) => new File([blob], name, { type: mimeType }));
       const warnings = job.warnings.map(text);
       const title = job.title ? text(job.title) : doneTitle;
-      const notes = [...job.notes.map(text), note].filter(Boolean).join(" ") || undefined;
+      const facts = job.notes.map(text);
       if (zip.status === "failed") warnings.push(t("core.result.zip-failed"));
       // The screen itself shows what was found, and there is nothing to download.
-      if (!first) return { kind: "done", title, note: notes, warnings, startOver };
+      if (!first) return { kind: "done", title, facts, note, warnings, startOver };
       return {
         kind: "done",
         title,
         detail: isSingle ? `${first.name}, ${formatBytes(first.size, locale)}` : undefined,
-        note: notes,
+        facts,
+        note,
         warnings,
         download: isSingle
           ? { label: t("core.result.download"), href: first.url, fileName: first.name }

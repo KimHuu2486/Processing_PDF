@@ -9,7 +9,7 @@ export function OutputNameField({ name, isDisabled }: { name: OutputName; isDisa
       label={t("core.tool.output-name")}
       value={name.value}
       onChange={name.onChange}
-      suffix=".pdf"
+      suffix={name.extension}
       isDisabled={isDisabled}
     />
   );
