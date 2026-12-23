@@ -2,59 +2,25 @@ import { useState } from "react";
 
 import { suffixedFileName } from "../../pdf/naming";
 import { useI18n } from "../../platform/i18n";
-import type { Execution } from "../../platform/runner";
-import { Checkbox } from "../../ui/primitives/Checkbox";
-import { NumberField } from "../../ui/primitives/NumberField";
-import { Segmented } from "../../ui/primitives/Segmented";
-import { Select } from "../../ui/primitives/Select";
-import { SettingsForm } from "../../ui/primitives/SettingsPanel";
-import { toInputFile } from "../shared/inputFile";
-import { JobAction } from "../shared/JobAction";
 import { OutputNameField } from "../shared/OutputNameField";
 import { PagePreview } from "../shared/PagePreview";
-import { PagesField } from "../shared/PagesField";
-import { DEFAULT_PAPER, paperInPoints } from "../shared/paper";
-import { PaperFields } from "../shared/PaperFields";
 import { readPages } from "../shared/readPages";
 import { routeOption } from "../shared/routeParam";
-import { SourceFile } from "../shared/SourceFile";
-import { ToolFiles } from "../shared/ToolFiles";
+import { StepAction } from "../shared/StepAction";
+import { StepFiles } from "../shared/StepFiles";
 import { ToolPage } from "../shared/ToolPage";
-import { mmToPoints } from "../shared/units";
 import { useFieldChecks } from "../shared/useFieldChecks";
 import { useOutputName } from "../shared/useOutputName";
 import { type PageSize, usePageSize } from "../shared/usePageSize";
 import { usePdfDocument } from "../shared/usePdfDocument";
-import { usePdfSource } from "../shared/usePdfSource";
-import { useToolJob } from "../shared/useToolJob";
-import {
-  bookletOperation,
-  hasRoom,
-  nUpOperation,
-  splitHalvesOperation,
-  type BookletInput,
-  type NUpInput,
-  type PageLayoutMessages,
-  type SplitHalvesInput,
-} from "./operation";
-import { bestGrid, bookletSheets, nUpSheets } from "./sheetLayout";
+import { usePdfFiles } from "../shared/usePdfFiles";
+import { useStepJob } from "../shared/useStepJob";
+import type { PageLayoutMessages, SplitHalvesInput } from "./operation";
+import { bookletSheets, nUpSheets } from "./sheetLayout";
 import { SheetPreview } from "./SheetPreview";
+import step, { bookletSettings, isRoomy, MODES, nUpSettings, type PageLayoutSettings } from "./step";
 import tool from "./tool";
 
-const MODES = ["n-up", "booklet", "halves"] as const;
-const PER_SHEET = ["2", "4", "6", "8", "9", "16"] as const;
-const ORIENTATIONS = ["auto", "portrait", "landscape"] as const;
-/** In millimetres. */
-const MAX_SPACE = 100;
-
-type Mode = (typeof MODES)[number];
-
-const executions: Record<Mode, Execution<NUpInput | BookletInput | SplitHalvesInput>> = {
-  "n-up": { kind: "local", local: nUpOperation },
-  booklet: { kind: "local", local: bookletOperation },
-  halves: { kind: "local", local: splitHalvesOperation },
-};
-const SUFFIXES = { "n-up": "_sheets", booklet: "_booklet", halves: "_halves" } as const;
 const SUBMIT = {
   "n-up": "page-layout.submit",
   booklet: "page-layout.submit-booklet",
@@ -90,81 +56,57 @@ function CutLine({ size, cut, reverse }: { size: PageSize; cut: SplitHalvesInput
 }
 
 export default function PageLayoutTool() {
-  const { t } = useI18n<PageLayoutMessages>();
-  const [mode, setMode] = useState<Mode>(() => routeOption("mode", MODES));
-  const [perSheet, setPerSheet] = useState<(typeof PER_SHEET)[number]>("2");
-  const [paper, setPaper] = useState(DEFAULT_PAPER);
-  const [orientation, setOrientation] = useState<NUpInput["orientation"]>("auto");
-  const [order, setOrder] = useState<NUpInput["order"]>("rows");
-  const [marginMm, setMarginMm] = useState(5);
-  const [gapMm, setGapMm] = useState(5);
-  const [binding, setBinding] = useState<BookletInput["binding"]>("left");
-  const [cut, setCut] = useState<SplitHalvesInput["cut"]>("left-right");
-  const [isReversed, setReversed] = useState(false);
-  const [pages, setPages] = useState("");
+  const { t, locale } = useI18n<PageLayoutMessages>();
+  const [settings, setSettings] = useState<PageLayoutSettings>(() => ({
+    ...step.initial(t, locale),
+    mode: routeOption("mode", MODES),
+  }));
   const [preview, setPreview] = useState(1);
+  function change(next: Partial<PageLayoutSettings>) {
+    if (next.mode) setPreview(1);
+    setSettings((current) => ({ ...current, ...next }));
+  }
   const checks = useFieldChecks();
-  const { source, admission, close } = usePdfSource(() => {
+  const files = usePdfFiles(() => {
     setPreview(1);
-    setPages("");
+    change({ pages: "" });
   });
+  const { source, isSeveral } = files;
   const { document } = usePdfDocument(source?.file ?? null);
   const firstPage = usePageSize(document, 1);
-  const name = useOutputName(suffixedFileName(source?.file.name ?? "", SUFFIXES[mode]));
-  const job = useToolJob(executions[mode], {
-    changes: [
-      source, mode, perSheet, paper, orientation, order, marginMm, gapMm, binding, cut, isReversed, pages, name.fileName,
-    ],
+  const { mode, cut, isReversed } = settings;
+  const name = useOutputName(suffixedFileName(source?.file.name ?? "", step.output(settings).suffix));
+  const work = useStepJob(step, {
+    tool,
+    files: files.items,
+    settings,
+    outputName: name.fileName,
+    firstPage: firstPage ?? undefined,
   });
-  const isLocked = job.isProcessing;
   const isHalves = mode === "halves";
   const pageCount = source?.pageCount ?? 1;
-  const pageIndices = readPages(pages, pageCount);
+  const pageIndices = isSeveral ? undefined : readPages(settings.pages, pageCount);
   const isCut = pageIndices === undefined || pageIndices?.includes(preview - 1) === true;
 
-  const size = paperInPoints(paper);
-  const [margin, gap] = [mmToPoints(marginMm), mmToPoints(gapMm)];
-  const count = Number(perSheet);
-  // The operation asks for room for the longer direction of the grid, whichever way it lies.
-  const isRoomy =
-    mode === "booklet"
-      ? hasRoom(size, 2, 1, margin, 2 * margin)
-      : hasRoom(size, count / Math.floor(Math.sqrt(count)), 1, margin, gap);
-  const nUp = { size, orientation, margin, gap, order };
-  const grid = firstPage && isRoomy ? bestGrid(count, nUp, firstPage) : null;
-  const booklet = { size, margin, binding };
   function plan() {
-    if (!firstPage || !grid || isHalves) return null;
-    return mode === "booklet" ? bookletSheets(booklet, pageCount) : nUpSheets({ ...nUp, ...grid }, firstPage, pageCount);
+    if (!firstPage || isHalves || !isRoomy(settings)) return null;
+    return mode === "booklet"
+      ? bookletSheets(bookletSettings(settings), pageCount)
+      : nUpSheets(nUpSettings(settings, firstPage), firstPage, pageCount);
   }
   const sheets = plan();
-  const paperCount = mode === "booklet" ? Math.ceil(pageCount / 4) : Math.ceil(pageCount / count);
-  const blanks = mode === "booklet" ? 4 * paperCount - pageCount : 0;
+  const paperCount = Math.ceil(pageCount / (mode === "booklet" ? 4 : Number(settings.perSheet)));
 
   function missing() {
     if (checks.hasProblem || (isHalves && pageIndices === null)) return t("core.tool.check-fields");
-    if (!isHalves && !isRoomy) return t("page-layout.no-room");
-    if (mode === "n-up" && !grid) return t("core.job.preparing");
-    return undefined;
-  }
-
-  function run() {
-    if (!source) return;
-    const common = { file: toInputFile(source), outputName: name.fileName };
-    if (isHalves) {
-      if (pageIndices !== null) job.run({ ...common, pageIndices, cut, reverse: isReversed });
-    } else if (mode === "booklet") {
-      job.run({ ...common, ...booklet });
-    } else if (grid) {
-      job.run({ ...common, ...nUp, ...grid });
-    }
+    return step.problem?.(settings, t);
   }
 
   function startOver() {
-    close();
+    files.close();
     checks.reset();
     name.reset();
-    job.reset();
+    work.reset();
   }
 
   function doneTitle() {
@@ -173,156 +115,57 @@ export default function PageLayoutTool() {
     return t("page-layout.done", { pages: pageCount, count: paperCount });
   }
 
-  const space = (label: string, field: string, value: number, onChange: (value: number) => void) => (
-    <NumberField
-      label={label}
-      value={value}
-      min={0}
-      max={MAX_SPACE}
-      isDisabled={isLocked}
-      onChange={onChange}
-      onTypedChange={checks.watch(field)}
-    />
-  );
-
   return (
     <ToolPage
       tool={tool}
       isEmpty={!source}
       action={
-        <JobAction
+        <StepAction
           tool={tool}
-          job={job}
+          work={work}
           label={t(SUBMIT[mode])}
           missing={missing()}
-          onRun={run}
+          onRun={() => work.run()}
           doneTitle={doneTitle()}
           onStartOver={startOver}
         />
       }
     >
-      <div className="grid min-w-0 gap-2">
-        {source && <SourceFile source={source} onRemove={startOver} isDisabled={isLocked} />}
-        <ToolFiles tool={tool} admission={admission} onFiles={admission.addFiles} hasFiles={source !== null} />
-      </div>
+      <StepFiles tool={tool} files={files} work={work} onStartOver={startOver} hasPages />
       {source && (
         <>
-          <Select
-            label={t("page-layout.mode")}
-            value={mode}
-            onChange={(next) => {
-              checks.reset();
-              setPreview(1);
-              setMode(next);
-            }}
-            isDisabled={isLocked}
-            options={MODES.map((id) => ({ id, label: t(`page-layout.mode.${id}`) }))}
-          />
-          {isHalves ? (
-            <PagePreview
-              file={source.file}
-              page={preview}
-              pageCount={pageCount}
-              onPageChange={setPreview}
-              help={isCut ? undefined : t("core.preview.unchanged")}
-              over={(shown) => isCut && <CutLine size={shown} cut={cut} reverse={isReversed} />}
-            />
-          ) : (
-            document &&
-            sheets && (
-              <SheetPreview
-                document={document}
-                sheets={sheets}
-                current={preview}
-                onChange={setPreview}
-                label={mode === "booklet" ? t("page-layout.side") : t("page-layout.sheet")}
-                isFolded={mode === "booklet"}
-              />
-            )
-          )}
-          {isHalves ? (
-            <SettingsForm
-              key="halves"
-              more={
-                pageCount > 1 ? (
-                  <PagesField value={pages} onChange={setPages} pageCount={pageCount} isDisabled={isLocked} />
-                ) : undefined
-              }
-            >
-              <Segmented
-                label={t("page-layout.cut")}
-                value={cut}
-                onChange={setCut}
-                isDisabled={isLocked}
-                options={(["left-right", "top-bottom"] as const).map((id) => ({ id, label: t(`page-layout.cut.${id}`) }))}
-              />
-              <Checkbox
-                label={cut === "left-right" ? t("page-layout.right-first") : t("page-layout.bottom-first")}
-                isSelected={isReversed}
-                onChange={setReversed}
-                isDisabled={isLocked}
-              />
-              <p className="text-sm text-text-2">{t("page-layout.halves-help")}</p>
-            </SettingsForm>
-          ) : (
-            <SettingsForm
-              key={mode}
-              more={
-                mode === "booklet" ? (
-                  <>
-                    {space(t("page-layout.margin"), "margin", marginMm, setMarginMm)}
-                    <Segmented
-                      label={t("page-layout.binding")}
-                      value={binding}
-                      onChange={setBinding}
-                      isDisabled={isLocked}
-                      options={(["left", "right"] as const).map((id) => ({ id, label: t(`page-layout.binding.${id}`) }))}
-                    />
-                  </>
-                ) : (
-                    <div className="grid gap-4 md:grid-cols-2">
-                      <Select
-                        label={t("page-layout.orientation")}
-                        value={orientation}
-                        onChange={setOrientation}
-                        isDisabled={isLocked}
-                        options={ORIENTATIONS.map((id) => ({ id, label: t(`page-layout.orientation.${id}`) }))}
-                      />
-                      <Select
-                        label={t("page-layout.order")}
-                        value={order}
-                        onChange={setOrder}
-                        isDisabled={isLocked}
-                        options={(["rows", "columns"] as const).map((id) => ({ id, label: t(`page-layout.order.${id}`) }))}
-                      />
-                      {space(t("page-layout.margin"), "margin", marginMm, setMarginMm)}
-                      {space(t("page-layout.gap"), "gap", gapMm, setGapMm)}
-                    </div>
-                )
-              }
-            >
-              {mode === "n-up" && (
-                <Select
-                  label={t("page-layout.per-sheet")}
-                  value={perSheet}
-                  onChange={setPerSheet}
-                  isDisabled={isLocked}
-                  options={PER_SHEET.map((id) => ({ id, label: id }))}
+          <step.Form
+            settings={settings}
+            onChange={change}
+            pageCount={files.pageCount}
+            checks={checks}
+            isDisabled={work.isLocked}
+            preview={
+              isHalves ? (
+                <PagePreview
+                  file={source.file}
+                  page={preview}
+                  pageCount={pageCount}
+                  onPageChange={setPreview}
+                  help={isCut ? undefined : t("core.preview.unchanged")}
+                  over={(shown) => isCut && <CutLine size={shown} cut={cut} reverse={isReversed} />}
                 />
-              )}
-              <PaperFields value={paper} onChange={setPaper} checks={checks} isDisabled={isLocked} />
-              <div className="grid gap-1 text-sm text-text-2">
-                <p>
-                  {mode === "booklet"
-                    ? t("page-layout.booklet-help", { count: paperCount })
-                    : t("page-layout.sheets-needed", { count: paperCount })}{" "}
-                  {blanks > 0 && t("page-layout.booklet-blanks", { count: blanks })}
-                </p>
-                <p>{t("page-layout.losses")}</p>
-              </div>
-            </SettingsForm>
-          )}
-          <OutputNameField name={name} isDisabled={isLocked} />
+              ) : (
+                document &&
+                sheets && (
+                  <SheetPreview
+                    document={document}
+                    sheets={sheets}
+                    current={preview}
+                    onChange={setPreview}
+                    label={mode === "booklet" ? t("page-layout.side") : t("page-layout.sheet")}
+                    isFolded={mode === "booklet"}
+                  />
+                )
+              )
+            }
+          />
+          {!isSeveral && <OutputNameField name={name} isDisabled={work.isLocked} />}
         </>
       )}
     </ToolPage>

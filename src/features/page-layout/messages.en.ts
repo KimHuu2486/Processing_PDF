@@ -20,6 +20,7 @@ const messages = {
   "page-layout.side": "Preview side",
   "page-layout.sheets-needed": "The result has {count, plural, one {# sheet} other {# sheets}}.",
   "page-layout.booklet-help": "Needs {count, plural, one {# sheet} other {# sheets}} of paper. Print on both sides, flip on the short edge, then fold the stack in half.",
+  "page-layout.booklet-print": "Print on both sides, flip on the short edge, then fold the stack in half.",
   "page-layout.booklet-blanks": "{count, plural, one {# blank page is} other {# blank pages are}} added at the end to complete the booklet.",
   "page-layout.losses": "Links, comments and form fields on the pages will no longer work.",
   "page-layout.orientation": "Orientation",
