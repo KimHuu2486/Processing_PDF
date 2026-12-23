@@ -18,4 +18,6 @@ export interface OperationPage {
   addFile(file: PageFile): void;
   run(id: string, input: unknown): Promise<PageResult | { error: JobErrorInfo }>;
   cancel(): void;
+  /** Draws an SVG on the page, as the images-to-pdf tool must before its job. */
+  svgToPng(name: string): Promise<PageFile & { readonly removedReferences: boolean }>;
 }

@@ -12,7 +12,7 @@ export interface OutputFile {
 
 export interface Operations {
   addFile(name: string, bytes: Uint8Array): Promise<void>;
-  /** Fails the test if the job fails. Refer to files as `{ $file: name }`. */
+  /** Fails the test if the job fails. Refer to files as `{ $file: name }`; other fields are added to the file. */
   run(id: string, input: unknown): Promise<{ files: OutputFile[]; warnings: PageResult["warnings"] }>;
   /** Returns the error of a job that must fail. */
   fail(id: string, input: unknown): Promise<{ code: string; key: string }>;
