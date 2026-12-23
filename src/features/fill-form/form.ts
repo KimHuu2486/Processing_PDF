@@ -5,10 +5,13 @@ import { FieldWriter } from "../../pdf/fillFields";
 import { type FieldValue, type FormField, type FormTraits, readFields, readTraits } from "../../pdf/formFields";
 import { pruneObjects } from "../../pdf/pruneObjects";
 import { isSigned } from "../../pdf/signatures";
+import { preloadTextFont } from "../../pdf/textFont";
 import { invalidInput } from "../../pdf/validation";
 import type { InputFile, JobOutput, OperationContext } from "../../platform/job";
 import type { Message } from "../../platform/messages";
 import { listNames, message } from "./operation";
+
+preloadTextFont();
 
 export interface OpenForm {
   readonly document: PDFDocument;

@@ -1,7 +1,7 @@
 // @vitest-environment node
 import "../../test/canvas";
 
-import { PDFDocument, PDFName, PDFString } from "@cantoo/pdf-lib";
+import { degrees, PDFDocument, PDFName, PDFString } from "@cantoo/pdf-lib";
 import { describe, expect, it } from "vitest";
 
 import { readDataOutput } from "../../pdf/jobData";
@@ -57,6 +57,29 @@ describe("read-form", () => {
     expect(byName.mon).toMatchObject({ kind: "list", allowsSeveral: true, value: [] });
     expect(byName.khoa).toMatchObject({ canFill: false, value: "Fixed" });
     expect(byName.matkhau).toMatchObject({ canFill: false, value: null });
+  });
+
+  it("says where each field is shown, on turned and cut pages too", async () => {
+    const document = await formDocument();
+    const [page] = document.getPages();
+    page.setCropBox(10, 20, 380, 470);
+    const placesOf = async () => Object.fromEntries((await report(document)).fields.map((field) => [field.name, field.places]));
+    const upright = await placesOf();
+    // The cut page is 380 by 470, and borders add half a point on each side.
+    expect(upright["nguoi.ten"][0]).toEqual({ pageIndex: 0, x: 9.5, y: 25.5, width: 201, height: 25 });
+    expect(upright["nguoi.ten"][1]).toMatchObject({ pageIndex: 1, x: 19.5 });
+    expect(upright.gioitinh.map(({ option }) => option)).toHaveLength(2);
+    expect(upright.gioitinh[0].option).not.toBe(upright.gioitinh[1].option);
+    page.setRotation(degrees(90));
+    expect((await placesOf())["nguoi.ten"][0]).toEqual({ pageIndex: 0, x: 419.5, y: 9.5, width: 25, height: 201 });
+  });
+
+  it("leaves out places that are hidden", async () => {
+    const document = await formDocument();
+    const widget = document.getForm().getTextField("nguoi.ten").acroField.getWidgets()[0];
+    widget.dict.set(name("F"), document.context.obj(2));
+    const { fields } = await report(document);
+    expect(fields.find((field) => field.name === "nguoi.ten")?.places.map(({ pageIndex }) => pageIndex)).toEqual([1]);
   });
 
   it("tells files without a form and XFA forms apart", async () => {
