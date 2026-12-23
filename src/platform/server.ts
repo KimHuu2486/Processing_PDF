@@ -299,11 +299,7 @@ export function createServerTransport({ origin, blocked }: ServerTransportOption
   }
 
   async function checkTool(tool: string, file: InputFile, signal: AbortSignal): Promise<Capabilities> {
-    try {
-      capabilities ??= (await getJson("/v1/capabilities", signal)) as unknown as Capabilities;
-    } catch (error) {
-      throw error instanceof NoAnswer ? new Problem("unreachable", { diagnostic: error.message }) : error;
-    }
+    capabilities ??= (await getJson("/v1/capabilities", signal)) as unknown as Capabilities;
     const offered = capabilities.tools.find(({ id }) => id === tool);
     if (capabilities.retentionSeconds > MAX_KEPT_MINUTES * 60) {
       throw new Problem("tool-unavailable", { diagnostic: "The server keeps files longer than promised" });
@@ -466,7 +462,14 @@ export function createServerTransport({ origin, blocked }: ServerTransportOption
       let exit: ReturnType<typeof removeOnExit> | undefined;
       try {
         await waitUntilReady(signal, context);
-        const limits = await checkTool(operation.tool, request.file, signal);
+        const check = () => checkTool(operation.tool, request.file, signal);
+        const limits = await check().catch(async (error: unknown) => {
+          if (!(error instanceof NoAnswer)) throw error;
+          // It stopped since it last answered. The file is still here, so waiting again is safe.
+          awakeUntil = 0;
+          await waitUntilReady(signal, context);
+          return check();
+        });
         const job = await submit(operation.tool, request, signal, context);
         exit = removeOnExit(job, signal);
         const { bytes, pages, report } = await finish(job, limits, signal, context);

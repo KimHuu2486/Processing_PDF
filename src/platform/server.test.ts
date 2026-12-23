@@ -214,6 +214,22 @@ describe("a sleeping server", () => {
     expect(FakeUpload.sent).toHaveLength(0);
   });
 
+  it("is waited for again when it stopped since it last answered", async () => {
+    const { calls } = fakeServer({
+      "GET /health": [() => json({ status: "ok" }), offline, () => json({ status: "ok" })],
+      "GET /v1/capabilities": [offline, () => capabilities()],
+    });
+    const { transport, finish, seen } = setup();
+    transport.prewarm();
+    await vi.advanceTimersByTimeAsync(0);
+    expect((await finish()).output).toBeDefined();
+    expect(calls.slice(0, 5).map(({ path }) => path)).toEqual([
+      "/health", "/v1/capabilities", "/health", "/health", "/v1/capabilities",
+    ]);
+    expect(seen[0].phase).toBe("waking");
+    expect(FakeUpload.sent).toHaveLength(1);
+  });
+
   it("is woken ahead of a job, which then joins the same attempt", async () => {
     const server = fakeServer({ "GET /health": [offline, () => json({ status: "ok" })] });
     const { transport, start } = setup();
