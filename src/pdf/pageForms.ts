@@ -45,7 +45,7 @@ const toBox = ([x1, y1, x2, y2]: number[]): PdfBox => ({
 });
 
 /** Where a viewer draws an appearance: its box, transformed, fills the Rect. */
-function appearanceMatrix(document: PDFDocument, annotation: PDFDict, appearance: PDFStream): Matrix | undefined {
+export function appearanceMatrix(document: PDFDocument, annotation: PDFDict, appearance: PDFStream): Matrix | undefined {
   const rect = numbersOf(document, annotation.get(name("Rect")), 4);
   const bbox = numbersOf(document, appearance.dict.get(name("BBox")), 4);
   if (!rect || !bbox) return undefined;
@@ -56,7 +56,7 @@ function appearanceMatrix(document: PDFDocument, annotation: PDFDict, appearance
   return [scaleX, 0, 0, scaleY, to.x - from.x * scaleX, to.y - from.y * scaleY];
 }
 
-function currentAppearance(document: PDFDocument, annotation: PDFDict): { ref: PDFRef; stream: PDFStream } | undefined {
+export function currentAppearance(document: PDFDocument, annotation: PDFDict): { ref: PDFRef; stream: PDFStream } | undefined {
   const { context } = document;
   const states = resolve(context, annotation.get(name("AP")));
   if (!(states instanceof PDFDict)) return undefined;
