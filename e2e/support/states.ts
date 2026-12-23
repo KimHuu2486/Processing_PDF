@@ -46,6 +46,7 @@ export const routes: Route[] = [
   { route: "html-to-pdf", title: "HTML sang PDF", titleEn: "HTML to PDF", picker: "Chọn tệp", loaded: { action: "Mở hộp thoại in", actionEn: "Open the print dialog", kind: "pdf", files: 1, file: () => ({ name: "a.html", mimeType: "text/html", buffer: textInputs().html }), prepare: holdPrinting, result: "none", done: /^(Đã mở hộp thoại in|The print dialog was opened)$/ } },
   { route: "metadata", title: "Thông tin tài liệu", titleEn: "Document details", picker: "Chọn tệp", loaded: { action: "Lưu thông tin", actionEn: "Save details", kind: "pdf", files: 1, file: async () => pdfFile("a.pdf", (await metadataPdf()).bytes), prepare: (page) => page.getByRole("textbox", { name: /^(Chủ đề|Subject)$/ }).fill("Quý 4") } },
   { route: "attachments", title: "Tệp đính kèm", titleEn: "Attachments", picker: "Chọn tệp", loaded: { action: "Đính kèm vào PDF", actionEn: "Attach to the PDF", kind: "pdf", files: 1, file: async () => pdfFile("a.pdf", (await attachmentPdf()).bytes), prepare: addAttachment } },
+  { route: "bookmarks", title: "Mục lục PDF", titleEn: "Bookmarks", picker: "Chọn tệp", loaded: { action: "Lưu mục lục", actionEn: "Save bookmarks", kind: "pdf", files: 1, file: async () => pdfFile("a.pdf", (await navigationPdf()).bytes), prepare: renameBookmark } },
 ];
 
 async function addAttachment(page: Page) {
