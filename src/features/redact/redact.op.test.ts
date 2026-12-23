@@ -139,6 +139,27 @@ describe.skipIf(withoutNativeTools)("redact", () => {
     expect((await runNative(result, "qpdf", "--qdf", "--object-streams=disable", "$file", "-")).stdout).toContain(PDFHexString.fromText("Ghi chu khac").asString().toLowerCase());
   });
 
+  it.each([
+    ["on two lines", { x: 50, y: 188 }],
+    ["in two columns", { x: 150, y: 200 }],
+  ])("finds copies of each text when one mark covers several %s", async (_, second) => {
+    const { document, font } = await pages();
+    const { context } = document;
+    const first = document.getPage(0);
+    first.drawText("Zyxwvut", { x: 50, y: 200, size: 10, font });
+    // A drawing of its own: PDF.js then reports no new line between the two.
+    const drawing = context.register(context.flateStream(`BT /F1 10 Tf ${second.x} ${second.y} Td (Qrstuv) Tj ET`, {
+      Type: "XObject", Subtype: "Form", BBox: [0, 0, 300, 400], Resources: { Font: { F1: font.ref } },
+    }));
+    first.pushOperators(drawObject(first.node.newXObject("Fm", drawing)));
+    const note = (text: string) => context.register(context.obj({ Type: "Annot", Subtype: "Text", Rect: [10, 10, 30, 30], Contents: PDFString.of(text) }));
+    document.getPage(1).node.set(name("Annots"), context.obj([note("see Zyxwvut"), note("see Qrstuv")]));
+    writeBookmarks(document, ["About Zyxwvut", "About Qrstuv", "Other"].map((title) => ({ title, pageIndex: 1, children: [] })) as never);
+    const { result, keys } = await run(document);
+    expect(await findLeaks(result, ["Zyxwvut", "Qrstuv"])).toEqual([]);
+    expect(keys).toEqual(expect.arrayContaining(["redact.warning.bookmarks", "redact.warning.notes"]));
+  });
+
   it("warns where the same text is still visible, and in the file name", async () => {
     const { document, font } = await pages(3);
     write(document.getPage(0), font);

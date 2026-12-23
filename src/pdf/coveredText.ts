@@ -72,6 +72,8 @@ async function splitText(page: PDFPageProxy, boxes: readonly DisplayedBox[], vis
   const { transform: view } = page.getViewport({ scale: 1 });
   const { items } = await page.getTextContent({ includeMarkedContent: false });
   const covered = boxes.map(() => "");
+  /** Where the last text under each box ended. */
+  const ends: ([number, number] | undefined)[] = boxes.map(() => undefined);
   let rest = "";
   let outside = "";
   for (const item of items) {
@@ -82,7 +84,7 @@ async function splitText(page: PDFPageProxy, boxes: readonly DisplayedBox[], vis
     const point = (along: number, up: number) => {
       const [scaleX, scaleY] = [Math.hypot(a, b) || 1, Math.hypot(c, d) || 1];
       const [x, y] = [e + (a / scaleX) * along + (c / scaleY) * up, f + (b / scaleX) * along + (d / scaleY) * up];
-      return [view[0] * x + view[2] * y + view[4], view[1] * x + view[3] * y + view[5]];
+      return [view[0] * x + view[2] * y + view[4], view[1] * x + view[3] * y + view[5]] as [number, number];
     };
     const size = Math.hypot(c, d) || height;
     const boundsOf = (from: number, to: number) => {
@@ -110,8 +112,20 @@ async function splitText(page: PDFPageProxy, boxes: readonly DisplayedBox[], vis
         }
         start = index + 1;
       }
-      // Writers often place the parts of one word separately.
+      const [end, origin] = [ends[position], point(0, 0)];
+      if (!str.trim()) {
+        if (/\S$/.test(covered[position])) covered[position] += " ";
+        return;
+      }
+      if (!part) return;
+      // Writers often place the parts of one word separately, and PDF.js does not
+      // report every new line. Text further away starts a new piece, or else
+      // neither of the two would be found elsewhere.
+      if (end && Math.hypot(origin[0] - end[0], origin[1] - end[1]) > size && /\S$/.test(covered[position])) {
+        covered[position] += "\n";
+      }
       covered[position] += characters.at(-1) === " " ? part : part.trimEnd();
+      ends[position] = point(width, 0);
     });
     characters.forEach((character, index) => {
       if (isCovered[index]) return;
