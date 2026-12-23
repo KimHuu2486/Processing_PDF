@@ -2,38 +2,24 @@ import { useState } from "react";
 
 import { suffixedFileName } from "../../pdf/naming";
 import { useI18n } from "../../platform/i18n";
-import type { Execution } from "../../platform/runner";
-import { Segmented } from "../../ui/primitives/Segmented";
 import { SettingsForm } from "../../ui/primitives/SettingsPanel";
-import { toInputFile } from "../shared/inputFile";
-import { JobAction } from "../shared/JobAction";
 import { OutputNameField } from "../shared/OutputNameField";
 import { PageChoiceField } from "../shared/PageChoiceField";
+import { readPageChoice } from "../shared/pageChoice";
 import { PageView } from "../shared/PageView";
 import { routeOptionOrNone } from "../shared/routeParam";
-import { SourceFile } from "../shared/SourceFile";
-import { ToolFiles } from "../shared/ToolFiles";
+import { StepAction } from "../shared/StepAction";
+import { StepFiles } from "../shared/StepFiles";
 import { ToolPage } from "../shared/ToolPage";
+import { useFieldChecks } from "../shared/useFieldChecks";
 import { useOutputName } from "../shared/useOutputName";
-import { usePageChoice } from "../shared/usePageChoice";
-import { usePdfSource } from "../shared/usePdfSource";
+import { usePdfFiles } from "../shared/usePdfFiles";
 import { usePreparedOperations } from "../shared/usePreparedOperations";
-import { useToolJob } from "../shared/useToolJob";
-import {
-  grayscaleOperation,
-  invertOperation,
-  type PageColorsInput,
-  type PageColorsMessages,
-} from "./operation";
+import { useStepJob } from "../shared/useStepJob";
+import type { PageColorsMessages } from "./operation";
+import step, { executions, MODES, type Mode, type PageColorsSettings } from "./step";
 import tool from "./tool";
 
-const MODES = ["grayscale", "invert"] as const;
-type Mode = (typeof MODES)[number];
-
-const executions: Record<Mode, Execution<PageColorsInput>> = {
-  grayscale: { kind: "local", local: grayscaleOperation },
-  invert: { kind: "local", local: invertOperation },
-};
 /** The blend that the operation writes into the page, in the terms of CSS. */
 const overlays: Record<Mode, { backgroundColor: string; mixBlendMode: "color" | "difference" }> = {
   grayscale: { backgroundColor: "rgb(50% 50% 50%)", mixBlendMode: "color" },
@@ -42,21 +28,25 @@ const overlays: Record<Mode, { backgroundColor: string; mixBlendMode: "color" | 
 
 export default function PageColorsTool() {
   const { t } = useI18n<PageColorsMessages>();
-  const [mode, setMode] = useState<Mode>(() => routeOptionOrNone("mode", MODES) ?? "grayscale");
+  const [settings, setSettings] = useState<PageColorsSettings>(() => ({
+    mode: routeOptionOrNone("mode", MODES) ?? "grayscale",
+    pages: "",
+  }));
+  const change = (next: Partial<PageColorsSettings>) => setSettings((current) => ({ ...current, ...next }));
   const [page, setPage] = useState(1);
-  const { source, admission, close } = usePdfSource(() => setPage(1));
-  const pageCount = source?.pageCount ?? 0;
-  const pages = usePageChoice(pageCount);
-  const name = useOutputName(suffixedFileName(source?.file.name ?? "", mode === "invert" ? "_inverted" : "_gray"));
+  const checks = useFieldChecks();
+  const files = usePdfFiles(() => setPage(1));
+  const { source, pageCount } = files;
+  const pages = readPageChoice(pageCount === undefined ? "" : settings.pages, source?.pageCount ?? 0);
+  const name = useOutputName(suffixedFileName(source?.file.name ?? "", step.output(settings).suffix));
   usePreparedOperations(executions);
-  const job = useToolJob(executions[mode], { changes: [source, mode, pages.text, name.fileName] });
-  const isLocked = job.isProcessing;
+  const work = useStepJob(step, { tool, files: files.items, settings, outputName: name.fileName });
 
   function startOver() {
-    close();
-    pages.reset();
+    files.close();
+    change({ pages: "" });
     name.reset();
-    job.reset();
+    work.reset();
   }
 
   return (
@@ -64,47 +54,52 @@ export default function PageColorsTool() {
       tool={tool}
       isEmpty={!source}
       action={
-        <JobAction
+        <StepAction
           tool={tool}
-          job={job}
+          work={work}
           label={t("page-colors.submit")}
           missing={pages.hasProblem ? t("core.tool.pages-check") : undefined}
-          onRun={() =>
-            source && job.run({ file: toInputFile(source), pages: pages.pages, outputName: name.fileName })
-          }
+          onRun={() => work.run()}
           doneTitle={t("page-colors.done", { count: pages.count })}
           onStartOver={startOver}
         />
       }
     >
-      <div className="grid min-w-0 gap-2">
-        {source && <SourceFile source={source} onRemove={startOver} isDisabled={isLocked} />}
-        <ToolFiles tool={tool} admission={admission} onFiles={admission.addFiles} hasFiles={source !== null} />
-      </div>
+      <StepFiles tool={tool} files={files} work={work} onStartOver={startOver} hasPages />
       {source && (
         <>
-          <div className="grid gap-2">
-            <Segmented
-              label={t("page-colors.mode")}
-              value={mode}
-              onChange={setMode}
-              isDisabled={isLocked}
-              options={MODES.map((id) => ({ id, label: t(`page-colors.mode.${id}`) }))}
-            />
-            <p role="status" className="text-sm text-text-2">
-              {t(`page-colors.${mode}-notice`)}
-            </p>
-          </div>
+          <step.Form
+            settings={settings}
+            onChange={change}
+            pageCount={pageCount}
+            checks={checks}
+            isDisabled={work.isLocked}
+          />
           <PageView file={source.file} page={page} onPageChange={setPage}>
             {() =>
               pages.includes(page) && (
-                <div aria-hidden="true" className="pointer-events-none absolute inset-0" style={overlays[mode]} />
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0"
+                  style={overlays[settings.mode]}
+                />
               )
             }
           </PageView>
-          <SettingsForm more={<PageChoiceField choice={pages} pageCount={pageCount} isDisabled={isLocked} />}>
-            <OutputNameField name={name} isDisabled={isLocked} />
-          </SettingsForm>
+          {pageCount !== undefined && (
+            <SettingsForm
+              more={
+                <PageChoiceField
+                  text={settings.pages}
+                  onChange={(text) => change({ pages: text })}
+                  pageCount={pageCount}
+                  isDisabled={work.isLocked}
+                />
+              }
+            >
+              <OutputNameField name={name} isDisabled={work.isLocked} />
+            </SettingsForm>
+          )}
         </>
       )}
     </ToolPage>
