@@ -51,4 +51,3 @@ def make_docx(entries: dict[str, bytes] | None = None) -> bytes:
         for name, data in (entries or {}).items():
             archive.writestr(name, data)
     return buffer.getvalue()
-
