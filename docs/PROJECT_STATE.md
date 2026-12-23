@@ -60,6 +60,10 @@ Orca Run `run_88250ce04100`. Each worker has its own worktree and branch `KimHuu
 - Run E2E browser projects as separate commands on separate ports (see `TESTING.md`). Running all three together with three workers produced false Firefox failures.
 - Allowed models: `claude-opus-5-6` and `claude-sonnet-5-6` only.
 
+## Paused work
+
+Work is paused at the owner's request. `v2-app-shell`, `v2-ops-render` and `v2-backend-tools` were interrupted mid-task; uncommitted work is in their worktrees. On resuming, tell each worker to continue.
+
 ## Next steps
 
 1. Replace the old screens with the new shell and layouts; write `ARCHITECTURE.md`.
