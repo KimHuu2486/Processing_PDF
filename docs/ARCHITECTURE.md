@@ -106,8 +106,9 @@ starts only after the server has answered, because a file must not wait for a sl
 - The token of a job stays in memory and travels in a header.
 - Cancelling, closing the page and turning on Local-only mode delete the job. If that request is lost,
   the server ends the job itself once nobody has asked for it for 90 seconds.
-- Short failures while waiting are repeated within those 90 seconds. An upload is never repeated, and
-  a result can be downloaded only once: if that breaks off, the user has to start again and agree again.
+- Short failures while waiting are repeated within those 90 seconds. An upload is repeated only when the
+  server refused to take the file and the job waits for its turn, as in a run over several files.
+- A result can be downloaded only once: if that breaks off, the user has to start again and agree again.
 - `serverErrors.ts` has every error code of the server, its text and whether trying again can help. A
   test compares the list with the backend.
 
@@ -122,14 +123,16 @@ starts only after the server has answered, because a file must not wait for a sl
 
 Files and results exist only in the memory of the tab. The cache storage has only files of the app.
 `localStorage` has the language, the theme,
-Local-only mode, and the ids of pinned and recent tools.
+Local-only mode, the ids of pinned and recent tools, and saved workflows with the text typed in their
+settings. Passwords are never stored.
 
 ## Privacy boundary
 
 - `src/platform/server.ts` is the only module that may use the network, apart from the service worker,
   which loads files of the app. ESLint rejects network APIs everywhere else.
 - It needs an `UploadGrant`, which only the privacy policy creates. A grant is valid once and only for
-  the files the user agreed to in the consent dialog.
+  a file the user agreed to in the consent dialog. One question can cover several files. A workflow
+  extends the permission to the files that its own steps make of them.
 - The Content Security Policy in `index.html` allows connections to the app's own origin. A build with
   `VITE_API_ORIGIN` also allows that origin.
 - A build without `VITE_API_ORIGIN` leaves out the tools that need a server and runs hybrid tools in
@@ -158,7 +161,7 @@ The example is a tool with the id `rotate`.
 
    | Layout | Example |
    |---|---|
-   | Simple, one PDF | `split` |
+   | Simple, one or several PDFs with the same settings | `page-colors` |
    | Simple, several files in order | `merge` |
    | Simple, images | `images-to-pdf` |
    | Page grid | `organize` |
@@ -175,9 +178,11 @@ Parts of `src/features/shared` to use:
 | `ToolFiles` | File picker, reading progress, rejected files, files sent from another screen |
 | `SourceFile`, `ImageList` | The opened PDF, or a list of images |
 | `useToolJob`, `JobAction` | Running, cancelling, errors, result, ZIP of several files, next tool |
+| `useStepJob`, `StepFiles`, `StepAction` | The same for a tool with a `step.tsx`: one or several files |
 | `useOutputName`, `OutputNameField` | Suggested and edited file name |
 | `useFieldChecks` | Stops a job while a number field has text that was not accepted |
 | `useHistory` | Undo and redo |
+| `ServerTool`, `defineServerStep` | The whole screen of a tool that runs only on the server |
 | `useToolHeader`, `useFullScreenMenu` | Title, pin and menu of grid and editor screens |
 
 Rules that are easy to miss:
@@ -189,14 +194,33 @@ Rules that are easy to miss:
 - Show lengths in millimetres and convert them with `units.ts`. Font sizes stay in points.
 - In component tests, render with `renderUi` and replace `useJob`, `pdfInput` and the previews.
 - Look at the screen at 360 and 1280 pixels, in both themes and both languages.
-| `ServerTool`, `serverToolOperation` | The whole screen of a tool that runs only on the server |
+
+## Several files and workflows
+
+A tool whose settings mean the same for every file describes itself in `step.tsx` with `defineStep`:
+its first settings, the settings form, the operation, how settings and a file become the input, the
+output name, a short summary, and a check of settings read from a file. Example: `page-colors`.
+
+- `steps.ts` finds every `step.tsx`. The tool screen and the workflows use the same step, so there is
+  one form, one validation and one operation. `steps.test.ts` checks the contract of each step.
+- `batch.ts` runs the files one after another. Cancelling keeps what is finished, a failed file does
+  not stop the others, and a retry runs only what is left.
+- Set `multiple` in the manifest. Settings that belong to one file, such as a page selection, are
+  hidden while there are several files.
+- A tool that joins its files, such as `merge`, has `combine` in its step.
+- Tools that need work on single pages have no step, and take one file.
+
+`features/workflows` keeps workflows in `localStorage` under `pdf-tools.workflows` and exports the same
+format. `workflowFile.ts` reads both strictly. Raise its version when the settings of a step change in
+a way that `isSettings` would not notice. Entries that cannot be read stay in the storage.
 
 ## Add a tool that uses the server
 
 **Server only.** Set `execution: "server"` in the manifest. In `operation.ts`, call
 `serverToolOperation` with the id of the tool in [API.md](API.md) and a function that puts the report
-into words. `Tool.tsx` renders `ServerTool` with the texts. Example: `pdf-to-pdfa`. Every loss that
-API.md lists belongs either in `limits`, shown before the upload, or in the warnings of the result.
+into words. `step.tsx` calls `defineServerStep` with the texts and limits, and `Tool.tsx` renders
+`ServerTool` with that step. Example: `pdf-to-pdfa`. Every loss that API.md lists belongs either in
+`limits`, shown before the upload, or in the warnings of the result.
 
 **Browser with a server option.** Set `execution: "hybrid"` in the manifest and give `useToolJob` an
 execution with both operations:
