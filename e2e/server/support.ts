@@ -1,14 +1,23 @@
 // What the server specs share: a client address per test, a check of every request, and page actions.
-import { test as base, expect, request as api, type Page, type Request } from "@playwright/test";
+import { test as base, expect, type Page, type Request } from "@playwright/test";
 
 import { openTool, upload, type UploadFile } from "../support/app";
 import { requestViolation } from "../support/privacy";
 import { API_ORIGIN } from "./origin";
 import { CONTROL, type ProxyMode } from "./proxy";
 
-let address = 0;
+let last = 0;
+
+/** The limits of the server count by address. A run never repeats one within the ten minutes they last. */
+function nextAddress() {
+  const seconds = Math.floor(Date.now() / 1000) % 65_536;
+  last = (last + 1) % 250;
+  return `10.${seconds >> 8}.${seconds & 255}.${last + 1}`;
+}
 
 interface Server {
+  /** Address of the browser in the eyes of the backend. */
+  readonly clientAddress: string;
   /** Lets the proxy in front of the backend fail. Every test starts with "up". */
   set(mode: ProxyMode): Promise<void>;
 }
@@ -21,21 +30,16 @@ interface Traffic {
 
 const pathOf = (request: Request) => `${request.method()} ${new URL(request.url()).pathname}`;
 
-export const test = base.extend<{ clientAddress: string; server: Server; traffic: Traffic }>({
-  // The limits of the server count by address. A run never repeats one within the ten minutes they last.
-  clientAddress: async ({}, use) => {
-    const seconds = Math.floor(Date.now() / 1000) % 65_536;
-    address = (address + 1) % 250;
-    await use(`10.${seconds >> 8}.${seconds & 255}.${address + 1}`);
-  },
+export const test = base.extend<{ server: Server; traffic: Traffic }>({
   server: [
-    async ({ clientAddress }, use) => {
-      const control = await api.newContext();
+    async ({ playwright }, use) => {
+      const control = await playwright.request.newContext();
+      const clientAddress = nextAddress();
       const set = async (state: object) => {
         expect((await control.put(`${API_ORIGIN}${CONTROL}`, { data: state })).ok()).toBe(true);
       };
       await set({ mode: "up", address: clientAddress });
-      await use({ set: (mode) => set({ mode }) });
+      await use({ clientAddress, set: (mode) => set({ mode }) });
       await control.dispose();
     },
     { auto: true },

@@ -107,10 +107,10 @@ test("a waiting job says how many are ahead", async ({ page, request }) => {
   await downloadResult(page);
 });
 
-test("the sixth job within ten minutes is told when to come back", async ({ page, request, clientAddress }) => {
+test("the sixth job within ten minutes is told when to come back", async ({ page, request, server }) => {
   for (let index = 0; index < 5; index += 1) {
     const response = await request.post(`${BACKEND}/v1/jobs/repair`, {
-      headers: { "X-Forwarded-For": clientAddress },
+      headers: { "X-Forwarded-For": server.clientAddress },
       multipart: { file: { name: "a.pdf", mimeType: "application/pdf", buffer: Buffer.from("no PDF") } },
     });
     expect(response.status()).not.toBe(429);
