@@ -47,6 +47,8 @@ type PdfPageCanvasProps = {
   rotation?: number;
   maxWidth?: number;
   className?: string;
+  /** Leaves out the white paper, so that what lies under the page shows. */
+  isTransparent?: boolean;
   onSize?: (size: { width: number; height: number }) => void;
 };
 
@@ -56,6 +58,7 @@ export function PdfPageCanvas({
   rotation = 0,
   maxWidth = 240,
   className,
+  isTransparent = false,
   onSize,
 }: PdfPageCanvasProps) {
   const { t } = useI18n();
@@ -120,6 +123,7 @@ export function PdfPageCanvas({
           canvas,
           canvasContext: context,
           viewport,
+          background: isTransparent ? "rgba(0, 0, 0, 0)" : undefined,
           transform: ratio === 1 ? undefined : [ratio, 0, 0, ratio, 0, 0],
         });
         await renderTask.promise;
@@ -152,7 +156,7 @@ export function PdfPageCanvas({
       }
       loadedPage?.cleanup();
     };
-  }, [document, maxWidth, onSize, pageNumber, rotation]);
+  }, [document, isTransparent, maxWidth, onSize, pageNumber, rotation]);
 
   const hasError =
     renderError?.document === document &&
@@ -170,7 +174,7 @@ export function PdfPageCanvas({
   return (
     <canvas
       ref={canvasRef}
-      className={cn("block max-w-full bg-white shadow-sm", className)}
+      className={cn("block max-w-full shadow-sm", !isTransparent && "bg-white", className)}
       aria-label={t("core.preview.page", { page: pageNumber })}
     />
   );

@@ -69,6 +69,7 @@ const messages = {
 
   "core.preview.page": "Preview of page {page}",
   "core.preview.choose-page": "Preview page",
+  "core.preview.unchanged": "This page does not change.",
   "core.preview.page-failed": "This page could not be shown",
 
   "core.images.retake": "Retake",

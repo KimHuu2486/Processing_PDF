@@ -67,6 +67,7 @@ const messages = {
 
   "core.preview.page": "Xem trước trang {page}",
   "core.preview.choose-page": "Xem trước trang",
+  "core.preview.unchanged": "Trang này không thay đổi.",
   "core.preview.page-failed": "Không hiển thị được trang này",
 
   "core.images.retake": "Chụp lại",
