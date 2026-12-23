@@ -8,8 +8,6 @@ import { defineConfig } from "vitest/config";
 
 import { allowApiOrigin, parseApiOrigin } from "./src/platform/csp";
 
-const pagesBase = process.env.VITE_BASE_PATH ?? "/processing-pdf/";
-
 /** Adds the backend origin to the page's CSP, only when one is configured. */
 function apiOriginCsp(): Plugin {
   let origin: string | undefined;
@@ -71,7 +69,8 @@ function pdfJsAssets(): Plugin {
 }
 
 export default defineConfig({
-  base: pagesBase,
+  // Relative URLs plus hash routes: one artifact works at "/" and under a repository path.
+  base: "./",
   plugins: [react(), tailwindcss(), apiOriginCsp(), pdfJsAssets()],
   build: {
     target: "es2022",

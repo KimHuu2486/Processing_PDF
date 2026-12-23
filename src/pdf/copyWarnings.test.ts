@@ -28,6 +28,12 @@ describe("describeCopyWarnings", () => {
     ).toEqual([{ key: "core.copy.other", params: { pages: "2, 4" } }]);
   });
 
+  it("says plainly that content of removed pages may remain", () => {
+    expect(describeCopyWarnings([{ code: "unused-resources-kept", page: 1 }])).toEqual([
+      { key: "core.copy.unused-resources-kept", params: { pages: "1" } },
+    ]);
+  });
+
   it("is empty without warnings", () => {
     expect(describeCopyWarnings([])).toEqual([]);
   });

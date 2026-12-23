@@ -60,6 +60,7 @@ const messages = {
   "core.copy.article-thread-removed": "Trang {pages} của tệp kết quả: không giữ được luồng đọc bài viết.",
   "core.copy.page-data-removed": "Trang {pages} của tệp kết quả: đã bỏ dữ liệu riêng của ứng dụng tạo ra trang.",
   "core.copy.reference-removed": "Trang {pages} của tệp kết quả: đã bỏ một số dữ liệu gắn với trang khác.",
+  "core.copy.unused-resources-kept": "Trang {pages} của tệp kết quả: tệp có thể vẫn chứa nội dung ẩn của các trang đã bỏ. Đừng chia sẻ tệp nếu các trang đó có dữ liệu nhạy cảm.",
   "core.copy.other": "Trang {pages} của tệp kết quả: một số dữ liệu không được giữ lại.",
 
   "core.action.cancel": "Hủy",

@@ -12,6 +12,7 @@ const MESSAGE_KEYS: ReadonlyMap<string, keyof CoreCatalog> = new Map([
   ["structure-removed", "core.copy.structure-removed"],
   ["article-thread-removed", "core.copy.article-thread-removed"],
   ["page-data-removed", "core.copy.page-data-removed"],
+  ["unused-resources-kept", "core.copy.unused-resources-kept"],
   ["reference-removed", "core.copy.reference-removed"],
 ]);
 

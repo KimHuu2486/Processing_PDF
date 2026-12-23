@@ -62,6 +62,7 @@ const messages = {
   "core.copy.article-thread-removed": "Page {pages} of the result: article reading threads were not kept.",
   "core.copy.page-data-removed": "Page {pages} of the result: private data of the app that made the page was left out.",
   "core.copy.reference-removed": "Page {pages} of the result: some data tied to other pages was left out.",
+  "core.copy.unused-resources-kept": "Page {pages} of the result: the file may still contain hidden content from the removed pages. Do not share it if those pages hold sensitive data.",
   "core.copy.other": "Page {pages} of the result: some data was not kept.",
 
   "core.action.cancel": "Cancel",
