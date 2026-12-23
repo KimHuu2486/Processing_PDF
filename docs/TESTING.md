@@ -46,7 +46,7 @@ The proxy gives each test another client address, so the real limits apply per t
 - `E2E_BACKEND_IMAGE=<image>` uses an existing image. `E2E_SKIP_BUILD=1` reuses the last app build.
 - `E2E_PORT`, `E2E_API_PORT` and `E2E_BACKEND_PORT` change the ports. A changed `E2E_API_PORT` needs a new app build.
   Browsers refuse some ports, such as 4190, so do not use those for `E2E_API_PORT`.
-- If a run is killed, stop the container with `docker stop pdf-tools-e2e`.
+- If a run is killed, stop the container with `docker stop pdf-tools-e2e-4190` (the number is `E2E_BACKEND_PORT`).
 - Import `test` from `e2e/server/support`. It fails a test that contacts anything except the app and
   its server, or that puts a job token into an address.
 

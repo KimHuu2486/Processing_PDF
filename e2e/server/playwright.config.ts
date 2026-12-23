@@ -9,7 +9,7 @@ const serve = "node e2e/support/static-server.ts";
 const image = process.env.E2E_BACKEND_IMAGE ?? "pdf-tools-backend:e2e";
 
 const backend = [
-  "docker run --rm --name pdf-tools-e2e --memory=512m --memory-swap=512m",
+  `docker run --rm --name pdf-tools-e2e-${BACKEND_PORT} --memory=512m --memory-swap=512m`,
   `--publish 127.0.0.1:${BACKEND_PORT}:8000`,
   "--env PDF_TOOLS_ENVIRONMENT=development",
   `--env PDF_TOOLS_ALLOWED_ORIGINS=${app}`,
