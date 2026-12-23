@@ -104,11 +104,12 @@ TOOL = Tool(
 | Memory | Watchdog on resident memory every 0.1 s; `oom_score_adj` 1000 so that the kernel picks the tool first |
 | Limits | CPU time per tool, 100 MiB per file, 256 open files, no core dumps, `nice` 19 |
 | Network | seccomp allows only local sockets and blocks `io_uring`, `ptrace` and access to other processes |
+| Files | Where the kernel offers Landlock: write access to the job's directory only, read access to programs and libraries |
 | Environment | `PATH`, `HOME`, `TMPDIR` and `LANG` only |
 | Input | Options and password arrive on standard input, never as arguments or variables |
 
 If the platform refuses seccomp filters, tools that require isolation report `available: false` and answer `tool-unavailable`. The child checks this again by itself. Tools with `"preferred"` keep running without the filter, and the log contains `network-isolation-unavailable`.
 
-A tool runs under the same user as the service. The sandbox does not stop a compromised parser from reading the files of other jobs that exist at that moment.
+A tool runs under the same user as the service, so file permissions do not separate jobs. Documents that wait and finished results therefore have no name: they are open files of the API process only, and its `/proc` entries are closed to other processes. The input is written into the job's directory just before the job runs, and the directory is deleted when it ends. `tests/test_isolation.py` checks this with a tool that searches for the documents of others.
 
 The runtime image is 67 MB compressed.

@@ -2,7 +2,6 @@
 
 import asyncio
 import json
-import os
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from typing import Any
@@ -47,7 +46,7 @@ class ResultResponse(Response):
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         try:
-            with os.fdopen(self._download.descriptor, "rb") as stream:
+            with self._download.stream as stream:
                 async with asyncio.timeout(self._download.seconds_left):
                     await send(
                         {
@@ -226,7 +225,7 @@ def create_app(settings: Settings, registry: Registry) -> FastAPI:
             receive_upload(
                 request.headers.get("content-type"),
                 request.stream(),
-                job.directory / "input",
+                job.document,
                 max_bytes(job.tool),
             )
         )

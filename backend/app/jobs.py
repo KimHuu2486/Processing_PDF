@@ -5,13 +5,12 @@ import contextlib
 import hashlib
 import hmac
 import logging
-import os
 import secrets
 import time
 from collections import deque
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Literal
+from typing import Any, BinaryIO, Literal
 
 from app import logs
 from app.errors import ApiError, ErrorCode
@@ -19,7 +18,7 @@ from app.limits import OutboundBudget
 from app.runner import Outcome, Runner, RunRequest, probe_network_isolation
 from app.settings import Settings
 from app.tool import Tool
-from app.workspace import Workspace, remove
+from app.workspace import Workspace, open_result, place_input, remove
 
 Status = Literal["uploading", "queued", "running", "succeeded", "failed", "cancelled"]
 _ACTIVE: frozenset[Status] = frozenset({"uploading", "queued", "running"})
@@ -32,6 +31,8 @@ class Job:
     id: str
     tool: Tool
     directory: Path
+    document: BinaryIO
+    """The input until the job starts, the result afterwards."""
     token_digest: bytes
     expires: float
     last_seen: float
@@ -48,7 +49,7 @@ class Job:
 
 @dataclass(frozen=True)
 class Download:
-    descriptor: int
+    stream: BinaryIO
     size: int
     seconds_left: float
 
@@ -131,7 +132,8 @@ class JobManager:
         job = Job(
             id=job_id,
             tool=tool,
-            directory=self._workspace.create(job_id),
+            directory=self._workspace.directory(job_id),
+            document=self._workspace.private_file(),
             token_digest=_digest(token),
             # One tick early, so the promised time is never exceeded.
             expires=now + self._settings.retention_seconds - self._tick,
@@ -150,6 +152,7 @@ class JobManager:
 
     def abandon(self, job: Job) -> None:
         """Drop a job whose upload did not succeed."""
+        job.status = "cancelled"
         self._forget(job)
 
     # Access by clients
@@ -182,18 +185,16 @@ class JobManager:
         return body
 
     def take_result(self, job: Job) -> Download:
-        """Hand over the result. The job and its directory are gone afterwards."""
+        """Hand over the result. The job is gone afterwards."""
         if job.error is not None:
             raise job.error
         if job.status != "succeeded":
             raise ApiError("not-ready", retry_after=2)
-        # The child wrote this file, so a link must not be followed.
-        descriptor = os.open(job.directory / "output", os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC)
         size = job.reserved_bytes
         job.reserved_bytes = 0
         self._downloading_bytes += size
-        self._forget(job)
-        return Download(descriptor, size, max(0.0, job.expires - time.monotonic()))
+        self._jobs.pop(job.id, None)
+        return Download(job.document, size, max(0.0, job.expires - time.monotonic()))
 
     def download_ended(self, size: int) -> None:
         self._downloading_bytes -= size
@@ -214,15 +215,19 @@ class JobManager:
         if job.status == "queued":
             self._queue.remove(job)
             self._end(job, "cancelled")
-            remove(job.directory)
+            job.document.close()
 
     def _forget(self, job: Job) -> None:
         self._jobs.pop(job.id, None)
+        self._refund(job)
+        # The upload and the worker close the file themselves.
+        if job.status not in ("uploading", "running"):
+            job.document.close()
+
+    def _refund(self, job: Job) -> None:
         if job.reserved_bytes:
             self._budget.refund(job.reserved_bytes)
             job.reserved_bytes = 0
-        if job.status != "running":
-            remove(job.directory)
 
     def _end(
         self, job: Job, error: ErrorCode | None, details: dict[str, Any] | None = None
@@ -257,9 +262,8 @@ class JobManager:
                 if job.status != "succeeded" or job.id not in self._jobs:
                     if job.status == "running":
                         self._end(job, "cancelled")
-                    if job.id not in self._jobs:
-                        self._forget(job)
-                    remove(job.directory)
+                    self._refund(job)
+                    job.document.close()
                 self._log(job, time.monotonic() - started)
 
     async def _execute(self, job: Job) -> None:
@@ -269,14 +273,18 @@ class JobManager:
         def on_stage(stage: str) -> None:
             job.stage = stage
 
-        job.outcome = outcome = await self._runner.run(job.request, on_stage, job.cancel)
-        for entry in job.directory.iterdir():
-            if entry.name != "output":
-                if entry.is_dir() and not entry.is_symlink():
-                    remove(entry)
-                else:
-                    entry.unlink()
+        try:
+            await asyncio.to_thread(place_input, job.document, job.directory)
+            job.document.close()
+            job.outcome = outcome = await self._runner.run(job.request, on_stage, job.cancel)
+            result = open_result(job.directory) if outcome.error is None else None
+        finally:
+            await asyncio.to_thread(remove, job.directory)
         error = "cancelled" if job.cancel.is_set() else outcome.error
+        if result is not None:
+            job.document = result
+        elif error is None:
+            error = "conversion-failed"
         if error is None and not self._budget.reserve(outcome.output_bytes):
             error = "daily-limit"
         if error is None:

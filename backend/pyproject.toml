@@ -30,4 +30,5 @@ timeout = 120
 addopts = "-q --strict-markers"
 markers = [
   "needs_seccomp: needs a kernel that accepts seccomp filters",
+  "needs_landlock: needs a kernel that offers Landlock",
 ]

@@ -97,7 +97,7 @@ All 429 answers, `server-restarting` and `not-ready` have `Retry-After` in secon
 
 ## Data
 
-- Files live in one private directory per job. The input is deleted when processing ends, the result when its download starts, and everything at the latest after `retentionSeconds`. A restart deletes what is left.
+- Waiting files and results have no name on the disk and are open in the API process only. Tools cannot reach them. The input is deleted when processing ends, the result when its download starts, and everything at the latest after `retentionSeconds`. A restart deletes what is left.
 - Logs contain job ID, tool, status, size range, page count, duration, exit code and error code. They never contain file names, options, passwords, addresses or tool output.
 - A restart ends all jobs. Their status is then `404 job-not-found`.
 
