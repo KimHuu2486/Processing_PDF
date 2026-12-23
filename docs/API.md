@@ -226,7 +226,13 @@ Report: `pages`, `tables`, `pictures`, `pagesWithoutText` (page numbers) and `un
 
 ### `pdf-to-excel` (31)
 
-One sheet for every table with drawn lines. Without any the job fails with `no-tables-found`. Numbers become numbers only where there is one way to read them: `1,234` and `1.234` stay text, since they mean different numbers in different countries. Text that starts like a formula stays text.
+One sheet for every table with drawn lines. Without any the job fails with `no-tables-found`. Numbers become numbers only where there is one way to read them. `1,234` and `1.234` mean different numbers in different countries, so the other values of the column decide:
+
+- If they show the separator, all values are read with it: next to `5.000.000` or `2,5`, `450.000` is 450000.
+- If nothing shows it, or two values disagree, the whole column stays text.
+- A column with other figures that are no plain number, such as dates and codes with leading zeros, stays text as a whole.
+
+Headings and words do not affect the numbers below them. Text that starts like a formula stays text.
 
 Report: `pages`, `tables`.
 
