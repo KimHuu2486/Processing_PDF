@@ -17,6 +17,7 @@ Phase 0 is complete. Phase 1 (foundation) and the component part of Phase 2 are 
 | `6fc0a9e` | Resources used only by removed pages are left out | 186 of 186 unit tests; the coordinator confirmed that a removed page's image is absent from the output |
 | `0a3d887` | E2E split per tool, seeded fixtures, PDF validation, privacy guard, parallel CI | E2E on the merged commit: Chromium 91, Firefox 39, mobile 39 pass, 2 skipped. WebKit 39 pass on the worker branch. Workflows have not run on GitHub |
 | `2e20c1f` | Platform: vi/en catalogs, tool manifests, per-job workers, Local-only Mode, seven tools ported, `@cantoo/pdf-lib` | 311 of 311 unit tests; E2E: Chromium 81, Firefox 43, mobile 44, WebKit 43 pass, skips only for tests that do not apply to a project |
+| `8fdbefa` | Backend core and tools 12, 13, 16, 54 | 218 of 218 backend tests on the host and in the image at 512 MB; smoke run at 0.1 CPU; out-of-memory, timeout and crash probes leave no processes or files; 311 of 311 frontend unit tests. Not run on Render |
 
 ## Branches
 
@@ -40,13 +41,12 @@ Orca Run `run_88250ce04100`. Each worker has its own worktree and branch `KimHuu
 | Task | Model | Branch | Owns |
 |---|---|---|---|
 | Design system components | Opus 5.6 | `v2-design-system` | `src/ui/` and its development gallery |
-| Backend core, repair, optimize, linearize, sanitize | Opus 5.6 | `v2-backend-core` | `backend/`, `docker-compose.yml`, `docs/API.md` |
 | Page structure and content operations: 02, 04-06, 08-10, 17, 39, 40, 42-45, 47, 48, 64-67, 69, 70 | Opus 5.6 | `v2-ops-pages` | New `*.op.ts` files and helpers in `src/pdf/` |
 | Rendering and conversion operations: 07, 11, 14, 18, 22-25, 27-29, 32, 33, 35, 63, 68 | Opus 5.6 | `v2-ops-render` | New `*.op.ts` files, `src/pdf/render.ts` |
 
 ## Releases
 
-- The removed-page leak fix went to `main` on its own as `8259390` (cherry-picks of `4ff5960` and `3f4493f`) with the owner's approval. Merge `main` into the integration branch before v2 is released.
+- The removed-page leak fix went to `main` on its own as `8259390` (cherry-picks of `4ff5960` and `3f4493f`) with the owner's approval. A split of a synthetic linked document on the public site left no data of the removed pages. Merge `main` into the integration branch before v2 is released.
 
 ## Open questions for the owner
 
@@ -58,18 +58,10 @@ Orca Run `run_88250ce04100`. Each worker has its own worktree and branch `KimHuu
 - Run E2E browser projects as separate commands on separate ports (see `TESTING.md`). Running all three together with three workers produced false Firefox failures.
 - Allowed models: `claude-opus-5-6` and `claude-sonnet-5-6` only.
 
-## Paused work
-
-Work is paused at the owner's request. On resuming:
-
-- Confirm that the GitHub Pages run `51233319992` for `8259390` succeeded and repeat the split leak check on the public site. Neither has been confirmed.
-- `v2-backend-core` is finished at `aca600f` but not merged. Its code has been read; its checks have not been rerun by the coordinator.
-- `v2-design-system`, `v2-ops-pages` and `v2-ops-render` were interrupted mid-task. Uncommitted work is in their worktrees. Tell each worker to continue.
-
 ## Next steps
 
 1. Merge the design system, then replace the old screens with the new shell and layouts; write `ARCHITECTURE.md`.
-2. Merge the backend core. Rewrite `src/platform/server.ts` for the job API (it still assumes one request per job) and add the upload consent dialog.
-3. Add Office, compression and conversion tools to the backend as separate modules.
+2. Rewrite `src/platform/server.ts` for the job API (it still assumes one request per job) and add the upload consent dialog.
+3. Add Office, compression and conversion tools to the backend as separate modules. First decide how to accept Office files with embedded workbooks, which the nested-archive check refuses, and keep a tool from reading the files of other jobs, since tools share the service's user.
 4. Build screens for the Phase 3 operations on the new layouts.
 5. Hardening: update Vite, Vitest and ESLint for the development-tool advisories reported by `npm audit`. Production dependencies report none.
