@@ -1,0 +1,54 @@
+# Render Blueprint: the web app as a static site and the backend as one free Docker service.
+# Nothing here costs money or deploys by itself. See docs/DEPLOYMENT.md.
+services:
+  - type: web
+    name: pdf-tools
+    runtime: static
+    buildCommand: npm ci && npm run build
+    staticPublishPath: ./dist
+    autoDeployTrigger: "off"
+    previews:
+      generation: "off"
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      # Address of the backend, such as https://pdf-tools-api.onrender.com. Empty: browser tools only.
+      - key: VITE_API_ORIGIN
+        sync: false
+    headers:
+      # The page brings its own Content Security Policy. This one adds what a page cannot say itself.
+      - path: /*
+        name: Content-Security-Policy
+        value: frame-ancestors 'self'
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: Referrer-Policy
+        value: no-referrer
+      - path: /*
+        name: Permissions-Policy
+        value: camera=(self), microphone=(), geolocation=()
+      # The names of these files change with their content.
+      - path: /assets/*
+        name: Cache-Control
+        value: public, max-age=31536000, immutable
+
+  - type: web
+    name: pdf-tools-api
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerContext: ./backend
+    dockerfilePath: ./backend/Dockerfile
+    healthCheckPath: /health
+    autoDeployTrigger: "off"
+    previews:
+      generation: "off"
+    envVars:
+      # Address of the web app, such as https://pdf-tools.onrender.com. Without it browsers refuse the answers.
+      - key: PDF_TOOLS_ALLOWED_ORIGINS
+        sync: false
+      # Proxies that add the address of the client. Check it after the first deployment.
+      - key: PDF_TOOLS_TRUSTED_PROXY_HOPS
+        value: "1"
