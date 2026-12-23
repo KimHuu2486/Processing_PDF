@@ -2,7 +2,7 @@
 import type { Page } from "@playwright/test";
 
 import { makePdf, makePng } from "../fixtures";
-import { pdfFile, pngFile, upload } from "./app";
+import { pdfFile, pngFile, upload, type UploadFile } from "./app";
 import { expect } from "./test";
 
 export interface Route {
@@ -17,6 +17,14 @@ export interface Route {
     actionEn: string;
     kind: "pdf" | "image";
     files: number;
+    /** Other files than PDF or images. */
+    file?: () => UploadFile;
+    /** Steps between opening the file and the main action. */
+    prepare?: (page: Page) => Promise<void>;
+    /** What the result offers; a PDF to download unless given. */
+    result?: "file" | "zip" | "none";
+    /** Heading of a result that has nothing to download. */
+    done?: RegExp;
   };
 }
 
@@ -33,7 +41,11 @@ export const routes: Route[] = [
 
 /** Uploads `files` files of `pages` pages whose names start with `stem`, and waits for the preview. */
 export async function load(page: Page, route: Route, { stem = "tai-lieu", files = route.loaded!.files, pages = 2 } = {}) {
-  if (route.loaded!.kind === "image") {
+  const { file, prepare } = route.loaded!;
+  if (file) {
+    const { name, ...content } = file();
+    await upload(page, { ...content, name: `${stem}${name.slice(name.lastIndexOf("."))}` });
+  } else if (route.loaded!.kind === "image") {
     await upload(page, pngFile(`${stem}.png`, makePng()));
     await expect(page.locator("img").first()).toBeVisible();
   } else {
@@ -41,6 +53,7 @@ export async function load(page: Page, route: Route, { stem = "tai-lieu", files 
     await upload(page, Array.from({ length: files }, (_, index) => pdfFile(`${stem}${index}.pdf`, buffer)));
     await expect(page.locator("canvas").first()).toBeVisible({ timeout: 20_000 });
   }
+  await prepare?.(page);
   await expect(actionButton(page, route)).toBeEnabled();
 }
 
@@ -57,7 +70,15 @@ export async function run(page: Page, route: Route) {
     await page.keyboard.press("Shift+ArrowDown");
   }
   await actionButton(page, route).click();
-  await expect(page.getByRole("link", { name: /^(Tải xuống|Download)$/ })).toBeVisible({ timeout: 20_000 });
+  await expect(resultControl(page, route)).toBeVisible({ timeout: 20_000 });
+}
+
+/** The main control of the result, in either language. */
+export function resultControl(page: Page, { loaded }: Route) {
+  const { result, done } = loaded!;
+  if (result === "none") return page.getByRole("heading", { name: done });
+  if (result === "zip") return page.getByRole("button", { name: /^(Tải tất cả \(ZIP\)|Download all \(ZIP\))$/ });
+  return page.getByRole("link", { name: /^(Tải xuống|Download)$/ });
 }
 
 export interface Look {

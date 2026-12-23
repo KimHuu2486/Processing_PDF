@@ -1,7 +1,7 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 
 import { fitsViewport, openTool } from "./support/app";
-import { load, routes, run, setLook, titleIn, type Look } from "./support/states";
+import { actionButton, load, resultControl, routes, run, setLook, titleIn, type Look } from "./support/states";
 import { expect, test } from "./support/test";
 
 const WIDTHS = [320, 360, 375, 390, 412, 430, 768, 1024, 1280, 1440, 1920];
@@ -12,12 +12,12 @@ async function resize(page: Page, width: number) {
   await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
 }
 
-async function expectLayout(page: Page, width: number, button: string, role: "button" | "link" = "button") {
+async function expectLayout(page: Page, width: number, control: Locator) {
   expect(await fitsViewport(page), `horizontal scroll at ${width}px`).toBe(true);
-  const box = await page.getByRole(role, { name: button, exact: true }).boundingBox();
-  expect(box, `"${button}" is not visible at ${width}px`).not.toBeNull();
-  expect(box!.x, `"${button}" is cut off at ${width}px`).toBeGreaterThanOrEqual(0);
-  expect(box!.x + box!.width, `"${button}" is cut off at ${width}px`).toBeLessThanOrEqual(width);
+  const box = await control.boundingBox();
+  expect(box, `${control} is not visible at ${width}px`).not.toBeNull();
+  expect(box!.x, `${control} is cut off at ${width}px`).toBeGreaterThanOrEqual(0);
+  expect(box!.x + box!.width, `${control} is cut off at ${width}px`).toBeLessThanOrEqual(width);
 }
 
 for (const route of routes) {
@@ -27,7 +27,7 @@ for (const route of routes) {
     await openTool(page, route.route, route.title);
     for (const width of WIDTHS) {
       await resize(page, width);
-      await expectLayout(page, width, route.picker);
+      await expectLayout(page, width, page.getByRole("button", { name: route.picker, exact: true }));
     }
   });
 
@@ -38,7 +38,7 @@ for (const route of routes) {
     await expect(page.getByText(LONG_NAME).first()).toBeVisible();
     for (const width of WIDTHS) {
       await resize(page, width);
-      await expectLayout(page, width, route.loaded!.action);
+      await expectLayout(page, width, actionButton(page, route));
     }
   });
 
@@ -50,12 +50,12 @@ for (const route of routes) {
     await load(page, route, { stem: LONG_NAME });
     for (const width of WIDTHS) {
       await resize(page, width);
-      await expectLayout(page, width, route.loaded!.actionEn);
+      await expectLayout(page, width, actionButton(page, route));
     }
     await run(page, route);
     for (const width of WIDTHS) {
       await resize(page, width);
-      await expectLayout(page, width, "Download", "link");
+      await expectLayout(page, width, resultControl(page, route));
     }
   });
 }

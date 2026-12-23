@@ -77,7 +77,7 @@ for (const route of routes.filter(({ loaded }) => loaded)) {
     await context.setOffline(true);
     await load(page, route);
     await run(page, route);
-    await expectPdfDownload(page);
+    if (!route.loaded!.result) await expectPdfDownload(page);
   });
 }
 

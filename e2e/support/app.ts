@@ -1,5 +1,5 @@
 // Page actions shared by the tool specs.
-import type { Download, Page } from "@playwright/test";
+import type { Download, Locator, Page } from "@playwright/test";
 
 import { makePng } from "../fixtures";
 import { expect } from "./test";
@@ -33,17 +33,22 @@ export async function upload(page: Page, files: UploadFile | UploadFile[]) {
   await page.locator('input[type="file"]').first().setInputFiles(files);
 }
 
+/** Bytes of what a link or button downloads. */
+export async function downloadBytes(page: Page, control: Locator): Promise<{ download: Download; bytes: Buffer }> {
+  await expect(control).toBeVisible({ timeout: 20_000 });
+  const downloadPromise = page.waitForEvent("download");
+  await control.click();
+  const download = await downloadPromise;
+  const chunks: Buffer[] = [];
+  for await (const chunk of await download.createReadStream()) chunks.push(Buffer.from(chunk));
+  return { download, bytes: Buffer.concat(chunks) };
+}
+
 /** Downloads the result and runs it through validatePdf before returning its bytes. */
 export async function expectPdfDownload(page: Page): Promise<{ download: Download; bytes: Buffer }> {
   const link = page.getByRole("link", { name: "Tải xuống", exact: true });
-  await expect(link).toBeVisible({ timeout: 20_000 });
-  const downloadPromise = page.waitForEvent("download");
-  await link.click();
-  const download = await downloadPromise;
+  const { download, bytes } = await downloadBytes(page, link);
   expect(download.suggestedFilename()).toMatch(/\.pdf$/i);
-  const chunks: Buffer[] = [];
-  for await (const chunk of await download.createReadStream()) chunks.push(Buffer.from(chunk));
-  const bytes = Buffer.concat(chunks);
   expect(bytes.subarray(0, 4).toString("ascii")).toBe("%PDF");
   await validatePdf(bytes);
   return { download, bytes };
