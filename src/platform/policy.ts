@@ -8,6 +8,14 @@ export interface UploadGrant {
   readonly [grantBrand]: true;
 }
 
+/** One answer of the user for a run of several uploads. Every upload still needs a grant of its own. */
+export interface UploadPermit {
+  /** Refuses files that the user did not agree to send. */
+  grant(files: readonly InputFile[]): UploadGrant;
+  /** Adds a file made out of one that the user agreed to send, such as the result of an earlier step. */
+  extend(source: Blob, made: Blob): void;
+}
+
 /**
  * The consent dialog promises that the server deletes files within this time. The server client
  * refuses a server that announces more.
@@ -16,6 +24,8 @@ export const MAX_KEPT_MINUTES = 10;
 
 export interface UploadRequest {
   readonly tool: Localized;
+  /** Names the tools that upload, when one question covers several of them. */
+  readonly steps?: readonly Localized[];
   readonly files: readonly InputFile[];
   /** The password of the file is sent with it. */
   readonly hasPassword?: boolean;
@@ -35,6 +45,8 @@ export interface PrivacyPolicy {
   setLocalOnly(enabled: boolean): "applied" | "reload-required";
   /** Asks the user. Rejects without asking in Local-only Mode. */
   requestUpload(request: UploadRequest): Promise<UploadGrant>;
+  /** The same question, asked once for a run that uploads its files one after the other. */
+  requestPermit(request: UploadRequest): Promise<UploadPermit>;
 }
 
 export interface PrivacyPolicyOptions {
@@ -51,6 +63,9 @@ interface GrantDetails {
   readonly revoked: AbortSignal;
 }
 const grants = new WeakMap<UploadGrant, GrantDetails>();
+
+const notApproved = () =>
+  new JobError("local-only", { diagnostic: "Upload contains a file the user did not approve" });
 
 export function createPrivacyPolicy({ confirmUpload, enforce }: PrivacyPolicyOptions): PrivacyPolicy {
   const revocation = new AbortController();
@@ -69,6 +84,19 @@ export function createPrivacyPolicy({ confirmUpload, enforce }: PrivacyPolicyOpt
     // Storage can be blocked; every upload still needs the user's consent.
   }
 
+  async function ask(request: UploadRequest) {
+    if (localOnly) throw new JobError("local-only");
+    const agreed = await confirmUpload(request);
+    if (localOnly) throw new JobError("local-only");
+    if (!agreed) throw new JobError("cancelled");
+  }
+
+  function issue(files: readonly InputFile[]): UploadGrant {
+    const grant = Object.freeze({}) as UploadGrant;
+    grants.set(grant, { blobs: new Set(files.map((file) => file.blob)), revoked: revocation.signal });
+    return grant;
+  }
+
   return {
     get localOnly() {
       return localOnly;
@@ -85,16 +113,22 @@ export function createPrivacyPolicy({ confirmUpload, enforce }: PrivacyPolicyOpt
       return enabled === localOnly ? "applied" : "reload-required";
     },
     async requestUpload(request) {
-      if (localOnly) throw new JobError("local-only");
-      const agreed = await confirmUpload(request);
-      if (localOnly) throw new JobError("local-only");
-      if (!agreed) throw new JobError("cancelled");
-      const grant = Object.freeze({}) as UploadGrant;
-      grants.set(grant, {
-        blobs: new Set(request.files.map((file) => file.blob)),
-        revoked: revocation.signal,
-      });
-      return grant;
+      await ask(request);
+      return issue(request.files);
+    },
+    async requestPermit(request) {
+      await ask(request);
+      const agreed = new WeakSet(request.files.map((file) => file.blob));
+      return {
+        grant(files) {
+          if (files.some((file) => !agreed.has(file.blob))) throw notApproved();
+          return issue(files);
+        },
+        extend(source, made) {
+          if (!agreed.has(source)) throw notApproved();
+          agreed.add(made);
+        },
+      };
     },
   };
 }
@@ -108,7 +142,7 @@ export function redeemUploadGrant(grant: UploadGrant, files: readonly InputFile[
   grants.delete(grant);
   if (!details || details.revoked.aborted) throw new JobError("local-only");
   if (files.some((file) => !details.blobs.has(file.blob))) {
-    throw new JobError("local-only", { diagnostic: "Upload contains a file the user did not approve" });
+    throw notApproved();
   }
   return details.revoked;
 }

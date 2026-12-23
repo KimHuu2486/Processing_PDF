@@ -38,7 +38,12 @@ function setup({ concurrency = 1, localOnly = false, isConfigured = true } = {})
     void request;
     return {} as never;
   });
-  const runOnServer = vi.fn(async () => output("server.pdf"));
+  const permit = { grant: vi.fn(() => ({}) as never), extend: vi.fn() };
+  const requestPermit = vi.fn(async () => permit);
+  const runOnServer = vi.fn(async (...context: unknown[]) => {
+    void context;
+    return output("server.pdf");
+  });
   const checkConnection = vi.fn();
   const runner = createJobRunner({
     createWorker: () => {
@@ -46,11 +51,11 @@ function setup({ concurrency = 1, localOnly = false, isConfigured = true } = {})
       workers.push(worker);
       return worker;
     },
-    policy: { localOnly, blocked: new AbortController().signal, requestUpload, setLocalOnly: () => "applied" },
+    policy: { localOnly, blocked: new AbortController().signal, requestUpload, requestPermit, setLocalOnly: () => "applied" },
     transport: { isConfigured, checkConnection, prewarm: () => () => {}, run: runOnServer as never },
     concurrency,
   });
-  return { runner, workers, requestUpload, runOnServer, checkConnection };
+  return { runner, workers, requestUpload, requestPermit, permit, runOnServer, checkConnection };
 }
 
 const settle = () => new Promise((resolve) => setTimeout(resolve));
@@ -231,6 +236,29 @@ describe("server and hybrid jobs", () => {
     });
     expect(runOnServer).toHaveBeenCalledOnce();
     expect(workers).toHaveLength(0);
+  });
+
+  it("asks nothing more for a job that has a permit, and lets it wait for its turn", async () => {
+    const { runner, requestUpload, permit, runOnServer } = setup();
+    await runner.start(server, { name: "a.pdf" }, { permit }).result;
+    expect(requestUpload).not.toHaveBeenCalled();
+    expect(permit.grant).toHaveBeenCalledWith([expect.objectContaining({ name: "a.pdf" })]);
+    expect(runOnServer.mock.calls[0].at(-1)).toMatchObject({ isPatient: true });
+  });
+
+  it("asks for a permit only when the server can be used", async () => {
+    const request = { tool: serverOperation.title, files: [] };
+    const ready = setup();
+    await expect(ready.runner.requestPermit(request)).resolves.toBe(ready.permit);
+    const blocked = setup({ localOnly: true });
+    await expect(blocked.runner.requestPermit(request)).rejects.toMatchObject({ code: "local-only" });
+    expect(blocked.requestPermit).not.toHaveBeenCalled();
+  });
+
+  it("knows which jobs upload their file", () => {
+    const { runner } = setup();
+    expect([local, server, hybrid].map((execution) => runner.willUpload(execution, { name: "a" }))).toEqual([false, true, true]);
+    expect(setup({ localOnly: true }).runner.willUpload(hybrid, { name: "a" })).toBe(false);
   });
 
   it("refuses server jobs in Local-only Mode without asking or sending", async () => {

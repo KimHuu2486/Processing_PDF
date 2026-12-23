@@ -40,7 +40,7 @@ export interface ServerTransport {
    * nothing in Local-only Mode. Returns a function that ends the attempts.
    */
   prewarm(): () => void;
-  /** Uploads the file once. It is never sent again without a new grant. */
+  /** Uploads the file once. It is sent again only when the server refused to take it and the job is patient. */
   run<I>(
     operation: ServerOperation<I>,
     input: I,
@@ -67,6 +67,8 @@ const REQUEST_TIMEOUT_MS = 20 * SECOND;
 /** Longer than the server's own limit, so that its answer comes first. */
 const UPLOAD_TIMEOUT_MS = 180 * SECOND;
 const FIRST_POLL_MS = SECOND;
+/** When the server does not say when it takes the next job. */
+const DEFAULT_TURN_SECONDS = 30;
 
 interface Capabilities {
   readonly retentionSeconds: number;
@@ -331,6 +333,27 @@ export function createServerTransport({ origin, blocked }: ServerTransportOption
     return { path: `/v1/jobs/${jobId}`, token };
   }
 
+  /**
+   * Hands the job in as soon as the server takes one more. The server refused the earlier attempts
+   * without keeping the file, so sending it again stays within the consent.
+   */
+  async function submitInTurn(tool: string, request: ServerRequest, signal: AbortSignal, context: OperationContext) {
+    for (;;) {
+      try {
+        return await submit(tool, request, signal, context);
+      } catch (error) {
+        const isFull = error instanceof Problem && (error.code === "rate-limited" || error.code === "queue-full");
+        if (!context.isPatient || !isFull) throw error;
+        const seconds = Math.max(1, error.options.retryAfter ?? DEFAULT_TURN_SECONDS);
+        const minutes = Math.max(1, Math.ceil(seconds / 60));
+        context.progress({ phase: "queued", fraction: null, message: coreMessage("core.job.server-turn", { minutes }) });
+        await pause(seconds * SECOND, signal);
+        // It may have fallen asleep during a long pause.
+        await waitUntilReady(signal, context);
+      }
+    }
+  }
+
   /** Deletes the job when the user cancels, blocks uploads or closes the page. */
   function removeOnExit({ path, token }: { path: string; token: string }, signal: AbortSignal) {
     let isOpen = true;
@@ -471,7 +494,7 @@ export function createServerTransport({ origin, blocked }: ServerTransportOption
           await waitUntilReady(signal, context);
           return check();
         });
-        const job = await submit(tool, request, signal, context);
+        const job = await submitInTurn(tool, request, signal, context);
         exit = removeOnExit(job, signal);
         const { bytes, pages, report } = await finish(job, limits, signal, context);
         const blob = await download(job, bytes, limits, signal, context);

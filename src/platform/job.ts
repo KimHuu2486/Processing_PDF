@@ -36,6 +36,8 @@ export interface OperationContext {
   readonly signal: AbortSignal;
   /** May be called as often as convenient; the platform throttles it. */
   progress(progress: Progress): void;
+  /** The job is one of many, so it waits when the server takes no more jobs for now. */
+  readonly isPatient?: boolean;
 }
 
 const PROCESSING_SHARE = 90;

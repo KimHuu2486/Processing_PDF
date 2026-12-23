@@ -69,6 +69,33 @@ describe("privacy policy", () => {
     expect(() => redeemUploadGrant(unused, files)).toThrow(expect.objectContaining({ code: "local-only" }));
   });
 
+  it("asks once for a run and then grants each of its files", async () => {
+    const files = [file("a.pdf"), file("b.pdf")];
+    const { policy, confirmUpload } = setup();
+    const permit = await policy.requestPermit({ tool, files });
+    for (const one of [...files, files[0]]) expect(() => redeemUploadGrant(permit.grant([one]), [one])).not.toThrow();
+    expect(confirmUpload).toHaveBeenCalledOnce();
+    expect(() => permit.grant([file("secret.pdf")])).toThrow(expect.objectContaining({ code: "local-only" }));
+  });
+
+  it("lets a run send only what it made out of files the user agreed to send", async () => {
+    const [source, made, other] = [file("a.pdf"), file("b.pdf"), file("c.pdf")];
+    const permit = await setup().policy.requestPermit({ tool, files: [source] });
+    expect(() => permit.grant([made])).toThrow();
+    permit.extend(source.blob, made.blob);
+    expect(() => redeemUploadGrant(permit.grant([made]), [made])).not.toThrow();
+    expect(() => permit.extend(other.blob, other.blob)).toThrow(expect.objectContaining({ code: "local-only" }));
+  });
+
+  it("ends the permit of a run when the user refuses or turns on Local-only Mode", async () => {
+    const files = [file("a.pdf")];
+    await expect(setup(async () => false).policy.requestPermit({ tool, files })).rejects.toMatchObject({ code: "cancelled" });
+    const { policy } = setup();
+    const permit = await policy.requestPermit({ tool, files });
+    policy.setLocalOnly(true);
+    expect(() => redeemUploadGrant(permit.grant(files), files)).toThrow(expect.objectContaining({ code: "local-only" }));
+  });
+
   it("remembers the choice and needs a reload to turn off", () => {
     const first = setup();
     first.policy.setLocalOnly(true);
