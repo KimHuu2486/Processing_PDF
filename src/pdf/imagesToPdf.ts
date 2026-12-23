@@ -9,6 +9,7 @@ import {
   getImageTransform,
   stripJpegMetadata,
 } from "./imageOrientation";
+import { toPdfImage } from "./convertImage";
 import type { ImagesToPdfInput } from "./imagesToPdfInput";
 import type { ImageInput } from "./types";
 
@@ -19,14 +20,17 @@ async function embedImage(
   document: PDFDocument,
   image: ImageInput,
 ): Promise<{ embedded: PDFImage; bytes: ArrayBuffer }> {
-  const bytes = await image.blob.arrayBuffer();
   try {
+    const { blob, mimeType } = await toPdfImage(image);
+    const bytes = await blob.arrayBuffer();
     const embedded =
-      image.mimeType === "image/png"
+      mimeType === "image/png"
         ? await document.embedPng(bytes)
         : await document.embedJpg(stripJpegMetadata(bytes));
     return { embedded, bytes };
   } catch (error) {
+    // Such as a browser without the needed features, or without memory.
+    if (error instanceof JobError) throw error;
     throw new JobError("unsupported-file", {
       message: coreMessage("core.input.image-unembeddable"),
       file: image.name,

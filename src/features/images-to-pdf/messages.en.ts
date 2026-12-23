@@ -6,6 +6,7 @@ const messages = {
   "images-to-pdf.drop-description": "You can add images several times, then reorder and rotate each one.",
   "images-to-pdf.order": "Image order",
   "images-to-pdf.submit": "Create PDF from images",
+  "images-to-pdf.first-frame": "Page {pages}: only the first frame of the animated image is included.",
 } as const satisfies Record<keyof typeof vi, string>;
 
 export default messages;

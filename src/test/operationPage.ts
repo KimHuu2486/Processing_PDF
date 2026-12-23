@@ -1,5 +1,6 @@
 /** Runs operations through the real runner and worker, for e2e/operations. */
 import type { OperationPage, PageFile } from "../../e2e/operations/protocol";
+import { svgToPng } from "../features/images-to-pdf/svgImage";
 import { JobError } from "../platform/errors";
 import { jobRunner } from "../platform/instance";
 import type { InputFile, OutputFile } from "../platform/job";
@@ -27,7 +28,10 @@ const operationPage: OperationPage = {
     const resolve = (value: unknown): unknown => {
       if (Array.isArray(value)) return value.map(resolve);
       if (typeof value !== "object" || value === null) return value;
-      if ("$file" in value) return inputs.get(value.$file as string);
+      if ("$file" in value) {
+        const { $file, ...fields } = value;
+        return { ...inputs.get($file as string), ...fields };
+      }
       return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, resolve(item)]));
     };
     const job = jobRunner.start({ kind: "local", local: { id, validate() {} } }, resolve(input), {
@@ -45,6 +49,10 @@ const operationPage: OperationPage = {
     }
   },
   cancel: () => cancel(),
+  async svgToPng(name) {
+    const { png, removedReferences } = await svgToPng(inputs.get(name)!.blob);
+    return { ...(await toPageFile({ name, mimeType: png.type, blob: png })), removedReferences };
+  },
 };
 
 (window as unknown as { operationPage: OperationPage }).operationPage = operationPage;
