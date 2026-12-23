@@ -20,6 +20,7 @@ Phase 0 is complete. Phase 1 (foundation) and the component part of Phase 2 are 
 | `8fdbefa` | Backend core and tools 12, 13, 16, 54 | 218 of 218 backend tests on the host and in the image at 512 MB; smoke run at 0.1 CPU; out-of-memory, timeout and crash probes leave no processes or files; 311 of 311 frontend unit tests. Not run on Render |
 | `6111c2f` | Design system in `src/ui`: tokens, primitives, shell, home, file list, page grid, layouts, development gallery | 524 of 524 unit tests, typecheck, lint, build. Gallery browser checks on Chromium only: desktop 16, mobile 15 pass. Not used by the app yet |
 | `a0706b4` | Operations without screens: 02, 04-06, 08-10, 17, 39, 40, 42-45, 47, 48, 64-67, 69, 70 | 690 of 690 unit tests, typecheck, lint, build. Rotated and cropped pages with watermark, header, numbering and n-up rendered and inspected. Not run in a browser yet |
+| `0fadf73` | Operations without screens: 07, 11, 14, 18, 22, 23, 27-29, 32, 33, 35, 63, 68, plus the SVG drawing helper for 25; local options for 24 in `research/html-to-pdf.md` | 851 of 851 unit tests; E2E without failures: Chromium 81, Firefox 43, mobile 44, WebKit 43; operation tests in browsers: Chromium 13, Firefox 12. PowerPoint files were not opened in PowerPoint or LibreOffice |
 
 ## Branches
 
@@ -44,7 +45,7 @@ Orca Run `run_88250ce04100`. Each worker has its own worktree and branch `KimHuu
 |---|---|---|---|
 | New shell, home and seven tools on the design system; `ARCHITECTURE.md` | Opus 5.6 | `v2-app-shell` | `src/app`, `src/components`, existing `Tool.tsx` files, `src/features/shared`, `e2e/` |
 | Office, conversion, PDF/A, deskew and compression tools: 11, 15, 19-21, 30, 31, 34, 36 | Opus 5.6 | `v2-backend-tools` | `backend/`, `docker-compose.yml`, `docs/API.md` |
-| Rendering and conversion operations: 07, 11, 14, 18, 22-25, 27-29, 32, 33, 35, 63, 68 | Opus 5.6 | `v2-ops-render` | New `*.op.ts` files, `src/pdf/render.ts` |
+| Security and form operations: 49-53, 56-61 | Opus 5.6 | `v2-ops-security` | New `*.op.ts` files in `protect`, `unlock`, `redact`, `fill-form`, `create-form`, `flatten`; helpers in `src/pdf/` |
 
 ## Releases
 
