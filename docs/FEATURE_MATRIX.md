@@ -2,7 +2,7 @@
 
 Tracks the 85 approved capabilities. `Tool` is the route that owns the capability (see `DESIGN_SYSTEM.md`).
 
-Totals: Verified 48, Implemented 28, In progress 9.
+Totals: Verified 46, Implemented 28, Partially supported 2, In progress 9.
 
 Statuses: **Pending**, **In progress**, **Partially supported** (works with a stated gap), **Implemented** (works, evidence incomplete), **Verified** (output checked with a reader independent of the library that wrote it: qpdf and poppler for PDF, veraPDF for PDF/A, LibreOffice for slides), **Blocked**.
 
@@ -60,8 +60,8 @@ Statuses: **Pending**, **In progress**, **Partially supported** (works with a st
 | 50 | Unlock PDF | Local | `unlock` | Verified | operation tests, E2E `unlock` | Needs the password |
 | 51 | Change Password | Local | `protect` | Verified | operation tests, E2E `protect` |  |
 | 52 | PDF Permissions | Local | `protect` | Verified | operation tests, E2E `protect` | Some apps ignore permissions |
-| 53 | Redact PDF | Local | `redact` | Verified | operation tests, E2E `redact`, search of all decoded objects | Pages with marked areas become images; attachments are dropped |
-| 54 | Sanitize PDF | Server | `sanitize` | Verified | backend tests, server E2E `tools` | Does not replace redaction; comments and typed form text stay |
+| 53 | Redact PDF | Local | `redact` | Partially supported | operation tests, E2E `redact`, search of all decoded objects | Known leak: fonts shared with kept pages can still spell removed text (LibreOffice exports). Must not be released before it is fixed. Pages with marked areas become images; attachments are dropped |
+| 54 | Sanitize PDF | Server | `sanitize` | Partially supported | backend tests, server E2E `tools` | Known defects: some hidden layers stay and become visible, and actions declared as another type stay. Must not be released before they are fixed. Does not replace redaction; comments and typed form text stay |
 | 55 | Sign PDF | Local | `sign` | Verified | operation tests, E2E `sign` | A picture, not a digital signature |
 | 56 | Fill PDF Forms | Local | `fill-form` | Verified | operation tests, E2E `fill-form` | XFA-only forms are refused; field scripts do not run |
 | 57 | Create PDF Forms | Local | `create-form` | Implemented | operation tests, E2E `create-form` | No text size setting; starting values only for text fields |

@@ -54,7 +54,7 @@ Orca Run `run_88250ce04100`. Each worker has its own worktree and branch `KimHuu
 |---|---|---|---|
 | Batch (71), workflows (72), check of 73, 75-83, 85 | Opus 5.6 | `v2-batch-workflow` | `src/features/workflows`, additions to `src/platform` and `src/features/shared` |
 | Edit (37), annotate (38), hyperlinks (46) | Opus 5.6 | `v2-edit-annotate` | `src/features/edit`, `src/features/annotate`, additions to the shared editor layer |
-| Independent review of security, privacy and redaction | Opus 5.6 | `v2-review-security` | `docs/research/security-review.md` only |
+| Fixes for redaction (53) and sanitize (54) leaks found by the independent review | Opus 5.6 | `v2-fix-leaks` | `src/pdf/redact*`, `src/pdf/coveredText*`, `src/features/redact`, sanitize and Office checks in `backend/app` |
 
 ## Releases
 
@@ -74,6 +74,6 @@ Orca Run `run_88250ce04100`. Each worker has its own worktree and branch `KimHuu
 
 1. Merge batch and workflows (71, 72) and the check of 73, 75-83 and 85, then editing, annotations and links (37, 38, 46).
 2. Merge `main` into the integration branch and add `e2e/operations` to CI.
-3. Independent reviews of security and redaction, with real scans and Office exports.
+3. Close the redaction and sanitize leaks before any release, then repeat the independent review. The first review stopped early: the frontend, dependencies, CI and resource exhaustion of the backend are not reviewed yet.
 4. Update Vite, Vitest and ESLint for the development-tool advisories reported by `npm audit`. Production dependencies report none.
 5. Finish `SECURITY.md`, `CLAUDE.md` and the README.
