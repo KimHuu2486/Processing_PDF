@@ -1,17 +1,10 @@
 import { loadPdf, savePdf } from "../../pdf/document";
 import { embedTextFont } from "../../pdf/textFont";
 import { validatePageRange } from "../../pdf/validation";
-import type { Locale } from "../../platform/messages";
 import { defineOperation } from "../../platform/operation";
-import { checkCharacters, drawEdgeTexts, fillTokens } from "./edgeText";
+import { fillTokens, formatDate } from "./edgeLayout";
+import { checkCharacters, drawEdgeTexts } from "./edgeText";
 import { type EdgeTexts, headerFooterOperation, message } from "./operation";
-
-function formatDate(date: string, locale: Locale): string {
-  const options: Intl.DateTimeFormatOptions =
-    locale === "vi" ? { day: "2-digit", month: "2-digit", year: "numeric" } : { dateStyle: "medium" };
-  // Midnight UTC shown in UTC: the day never shifts with the time zone.
-  return new Intl.DateTimeFormat(locale, { ...options, timeZone: "UTC" }).format(new Date(`${date}T00:00:00Z`));
-}
 
 export default defineOperation(headerFooterOperation, async (input, context) => {
   const { header, footer, startNumber, facingPages, fontSize, margin } = input;
