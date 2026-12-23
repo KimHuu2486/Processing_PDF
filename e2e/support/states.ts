@@ -1,8 +1,8 @@
 // Every route in its empty and loaded states, for layout and accessibility specs.
 import type { Page } from "@playwright/test";
 
-import { makePdf, makePng } from "../fixtures";
-import { pdfFile, pngFile, upload } from "./app";
+import { encryptedPdfs, formPdf, makePdf, makePng } from "../fixtures";
+import { pdfFile, pngFile, upload, type UploadFile } from "./app";
 import { expect } from "./test";
 
 export interface Route {
@@ -17,6 +17,12 @@ export interface Route {
     actionEn: string;
     kind: "pdf" | "image";
     files: number;
+    /** Another file than plain pages. */
+    file?: () => UploadFile | Promise<UploadFile>;
+    /** Steps between opening the file and the main action. */
+    prepare?: (page: Page) => Promise<void>;
+    /** Opens the result. */
+    password?: string;
   };
 }
 
@@ -29,11 +35,18 @@ export const routes: Route[] = [
   { route: "images-to-pdf", title: "Ảnh sang PDF", titleEn: "Images to PDF", picker: "Chọn ảnh", loaded: { action: "Tạo PDF", actionEn: "Create PDF", kind: "image", files: 1 } },
   { route: "scan-to-pdf", title: "Quét sang PDF", titleEn: "Scan to PDF", picker: "Chọn ảnh", loaded: { action: "Tạo PDF", actionEn: "Create PDF", kind: "image", files: 1 } },
   { route: "crop", title: "Cắt lề PDF", titleEn: "Crop PDF", picker: "Chọn tệp", loaded: { action: "Cắt lề", actionEn: "Crop", kind: "pdf", files: 1 } },
+  { route: "protect", title: "Đặt mật khẩu", titleEn: "Protect PDF", picker: "Chọn tệp", loaded: { action: "Đặt mật khẩu", actionEn: "Protect PDF", kind: "pdf", files: 1, file: async () => pdfFile("a.pdf", await makePdf(2)), prepare: (page) => page.getByLabel(/^(Mật khẩu mở tệp|Password to open the file)$/).fill("mat-khau"), password: "mat-khau" } },
+  { route: "unlock", title: "Gỡ mật khẩu", titleEn: "Unlock PDF", picker: "Chọn tệp", loaded: { action: "Gỡ mật khẩu", actionEn: "Remove password", kind: "pdf", files: 1, file: async () => pdfFile("a.pdf", (await encryptedPdfs()).userPassword.bytes), prepare: (page) => page.getByLabel(/^(Mật khẩu của tệp|Password of the file)$/).fill("mat-khau") } },
+  { route: "flatten", title: "Cố định nội dung", titleEn: "Flatten PDF", picker: "Chọn tệp", loaded: { action: "Cố định nội dung", actionEn: "Flatten PDF", kind: "pdf", files: 1, file: async () => pdfFile("a.pdf", (await formPdf()).bytes) } },
 ];
 
 /** Uploads `files` files of `pages` pages whose names start with `stem`, and waits for the preview. */
 export async function load(page: Page, route: Route, { stem = "tai-lieu", files = route.loaded!.files, pages = 2 } = {}) {
-  if (route.loaded!.kind === "image") {
+  const { file, prepare } = route.loaded!;
+  if (file) {
+    const { name, ...content } = await file();
+    await upload(page, { ...content, name: `${stem}${name.slice(name.lastIndexOf("."))}` });
+  } else if (route.loaded!.kind === "image") {
     await upload(page, pngFile(`${stem}.png`, makePng()));
     await expect(page.locator("img").first()).toBeVisible();
   } else {
@@ -41,6 +54,7 @@ export async function load(page: Page, route: Route, { stem = "tai-lieu", files 
     await upload(page, Array.from({ length: files }, (_, index) => pdfFile(`${stem}${index}.pdf`, buffer)));
     await expect(page.locator("canvas").first()).toBeVisible({ timeout: 20_000 });
   }
+  await prepare?.(page);
   await expect(actionButton(page, route)).toBeEnabled();
 }
 

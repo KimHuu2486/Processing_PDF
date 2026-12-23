@@ -11,10 +11,13 @@ import { currentAppearance } from "../../pdf/pageForms";
 import { resolve } from "../../pdf/pageResources";
 import { pruneObjects } from "../../pdf/pruneObjects";
 import { isSigned } from "../../pdf/signatures";
+import { preloadTextFont } from "../../pdf/textFont";
 import { invalidInput } from "../../pdf/validation";
 import type { Message } from "../../platform/messages";
 import { defineOperation } from "../../platform/operation";
 import { flattenOperation, message } from "./operation";
+
+preloadTextFont();
 
 const name = (value: string) => PDFName.of(value);
 /** Flattening would destroy what these hold or do. */
