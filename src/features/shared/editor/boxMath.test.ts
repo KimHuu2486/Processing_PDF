@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { boxAround, centeredBox, fitBox, moveBox, resizeBox } from "./boxMath";
+import { boxAround, centeredBox, fitBox, moveBox, resizeBox, findFreePlace } from "./boxMath";
 
 const page = { width: 600, height: 800 };
 const box = { x: 100, y: 200, width: 200, height: 50 };
@@ -46,5 +46,24 @@ describe("placing", () => {
 
   it("shrinks a box in proportion for a smaller page", () => {
     expect(fitBox({ x: 500, y: 700, width: 200, height: 50 }, { width: 100, height: 100 })).toEqual({ x: 0, y: 75, width: 100, height: 25 });
+  });
+});
+
+describe("findFreePlace", () => {
+  const paper = { width: 600, height: 800 };
+  const size = { width: 100, height: 40 };
+
+  it("starts in the middle and goes down past what is there", () => {
+    const first = findFreePlace(size, paper, []);
+    expect(first).toEqual({ x: 250, y: 380, ...size });
+    const second = findFreePlace(size, paper, [first]);
+    expect(second).toEqual({ x: 250, y: 428, ...size });
+    expect(findFreePlace(size, paper, [second, first]).y).toBe(476);
+    expect(findFreePlace(size, paper, [{ x: 0, y: 380, width: 200, height: 40 }])).toEqual(first);
+  });
+
+  it("stays on the page when there is no room", () => {
+    const box = findFreePlace(size, paper, [{ x: 0, y: 0, ...paper }]);
+    expect(box).toEqual({ x: 258, y: 388, ...size });
   });
 });

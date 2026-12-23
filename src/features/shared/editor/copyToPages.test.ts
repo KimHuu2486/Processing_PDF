@@ -18,4 +18,14 @@ describe("copyToPages", () => {
     ]);
     expect(new Set(["a", ...copies.map(({ id }) => id)]).size).toBe(3);
   });
+
+  it("leaves out pages that have the same place taken", async () => {
+    const document = { numPages: 3, getPage: async () => ({ getViewport: () => ({ width: 600, height: 800 }) }) } as unknown as PDFDocumentProxy;
+    const box = { x: 100, y: 700, width: 200, height: 50 };
+    const copies = await copyToPages(document, { id: "a", pageIndex: 0, box }, [
+      { id: "b", pageIndex: 1, box },
+      { id: "c", pageIndex: 2, box: { ...box, x: 300 } },
+    ]);
+    expect(copies.map(({ pageIndex }) => pageIndex)).toEqual([2]);
+  });
 });

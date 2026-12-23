@@ -16,6 +16,8 @@ export interface DialogProps {
   footer?: ReactNode;
   /** `sheet` keeps the sheet up to 1024, for settings that become a side panel there. */
   kind?: "dialog" | "sheet";
+  /** Fills the screen below 768, for work that needs room, such as drawing. */
+  isTall?: boolean;
   /** `alertdialog` for a question that must be answered before going on. */
   role?: "dialog" | "alertdialog";
 }
@@ -28,6 +30,7 @@ export function Dialog({
   children,
   footer,
   kind = "dialog",
+  isTall = false,
   role,
 }: DialogProps) {
   const strings = useStrings();
@@ -41,11 +44,12 @@ export function Dialog({
       <Modal
         className={cn(
           sheetStyles,
-          "max-h-[85%] w-full",
+          "w-full",
+          isTall ? "max-md:h-full max-md:rounded-none md:max-h-[85%]" : "max-h-[85%]",
           kind === "dialog" ? "md:max-w-120 md:rounded-lg" : "md:max-w-160",
         )}
       >
-        <AriaDialog role={role} className="flex min-h-0 flex-col">
+        <AriaDialog role={role} className="flex min-h-0 flex-1 flex-col">
           <header className="flex items-start gap-2 pt-2 pr-2 pl-4 md:pl-6">
             <Heading slot="title" className="min-w-0 flex-1 py-2.5 text-lg font-semibold text-balance">
               {title}
@@ -54,7 +58,7 @@ export function Dialog({
           </header>
           <div
             className={cn(
-              "min-h-0 overflow-y-auto overscroll-contain px-4 pt-2 pb-4 md:px-6",
+              "min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-2 pb-4 md:px-6",
               !footer && "pb-[max(1.5rem,env(safe-area-inset-bottom))]",
             )}
           >

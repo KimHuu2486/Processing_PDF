@@ -10,6 +10,9 @@ export interface EditorObject {
   readonly box: Box;
 }
 
+/** Also for a union: the fields of any of its members. */
+type Patch<T> = T extends unknown ? Partial<Omit<T, "id">> : never;
+
 const NONE: readonly never[] = [];
 
 /** The first page on which two states differ. */
@@ -45,7 +48,7 @@ export function useEditorObjects<T extends EditorObject>() {
       setSelectedId(added[added.length - 1].id);
     },
     /** Changes in a row with the same `group` are undone together. */
-    change(id: string, patch: Partial<Omit<T, "id">>, group?: string) {
+    change(id: string, patch: Patch<T>, group?: string) {
       history.change(objects.map((object) => (object.id === id ? { ...object, ...patch } : object)), group);
     },
     remove(id: string) {

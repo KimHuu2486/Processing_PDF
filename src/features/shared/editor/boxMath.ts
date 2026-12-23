@@ -81,3 +81,19 @@ export function centeredBox(center: Point, size: Size, page: Size): Box {
   const [width, height] = [size.width * scale, size.height * scale];
   return moveBox({ x: center.x - width / 2, y: center.y - height / 2, width, height }, 0, 0, page);
 }
+
+const GAP = 8;
+
+/** The middle of the page, or the first place below it that covers none of `taken`. */
+export function findFreePlace(size: Size, page: Size, taken: readonly Box[]): Box {
+  const middle = centeredBox({ x: page.width / 2, y: page.height / 2 }, size, page);
+  const covers = (box: Box) => (other: Box) =>
+    box.x < other.x + other.width && other.x < box.x + box.width && box.y < other.y + other.height && other.y < box.y + box.height;
+  let box = middle;
+  for (let other = taken.find(covers(box)); other; other = taken.find(covers(box))) {
+    box = { ...box, y: other.y + other.height + GAP };
+    // The lower half is full. Beside the last one it can at least be seen and moved.
+    if (box.y + box.height > page.height) return moveBox(middle, GAP * (taken.length % 10), GAP * (taken.length % 10), page);
+  }
+  return box;
+}
