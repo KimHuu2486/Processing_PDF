@@ -1,7 +1,7 @@
 """Checks a running service from outside and prints timings.
 
-python -m tests.smoke http://127.0.0.1:18300           the four tools
-python -m tests.smoke http://127.0.0.1:18301 --probes  failures, needs tests.serve
+python -m tests.smoke http://127.0.0.1:18310           every tool
+python -m tests.smoke http://127.0.0.1:18311 --probes  failures, needs tests.serve
 """
 
 import json
@@ -12,6 +12,7 @@ from typing import Any
 
 import httpx
 
+from tests import office_samples, page_samples
 from tests.samples import make_pdf
 
 
@@ -29,8 +30,10 @@ class Client:
                 time.sleep(0.1)
         raise SystemExit("the service did not start")
 
-    def submit(self, tool: str, data: bytes, options: dict[str, Any]) -> tuple[str, dict[str, str]]:
-        files = {"file": ("in.pdf", data)}
+    def submit(
+        self, tool: str, data: bytes, options: dict[str, Any], extension: str = "pdf"
+    ) -> tuple[str, dict[str, str]]:
+        files = {"file": (f"in.{extension}", data)}
         response = self.http.post(
             f"/v1/jobs/{tool}", files=files, data={"options": json.dumps(options)}
         )
@@ -49,7 +52,26 @@ class Client:
 def check_tools(client: Client) -> None:
     data = make_pdf(100, repeat=150, compress_streams=False)
     print(f"input: {len(data) / 1e6:.1f} MB, 100 pages")
-    for tool in ("repair", "optimize", "linearize", "sanitize"):
+    page = page_samples.Page().text(72, 60, "Heading", 24).lines(72, 100, *["Some text."] * 5)
+    small = page_samples.draw(page.grid(72, 200, [["Item", "Price"], ["Pen", "12"]]))
+    jobs: list[tuple[str, bytes, dict[str, Any], str]] = [
+        ("repair", data, {}, "pdf"),
+        ("optimize", data, {}, "pdf"),
+        ("linearize", data, {}, "pdf"),
+        ("sanitize", data, {}, "pdf"),
+        ("compress", small, {}, "pdf"),
+        ("deskew", small, {}, "pdf"),
+        ("pdf-to-word", small, {}, "pdf"),
+        ("pdf-to-excel", small, {}, "pdf"),
+        ("pdf-to-html", small, {}, "pdf"),
+        ("pdf-to-pdfa", small, {"asPictures": True}, "pdf"),
+        ("word-to-pdf", office_samples.word(office_samples.VIETNAMESE), {}, "docx"),
+        ("excel-to-pdf", office_samples.excel([["a", 1], ["b", 2]]), {}, "xlsx"),
+        ("powerpoint-to-pdf", office_samples.powerpoint("Title"), {}, "pptx"),
+    ]
+    offered = {tool["id"] for tool in client.http.get("/v1/capabilities").json()["tools"]}
+    assert offered == {tool for tool, *_ in jobs}
+    for tool, content, options, extension in jobs:
         delays: list[float] = []
         done = threading.Event()
 
@@ -61,7 +83,7 @@ def check_tools(client: Client) -> None:
 
         thread = threading.Thread(target=ping)
         started = time.monotonic()
-        url, headers = client.submit(tool, data, {})
+        url, headers = client.submit(tool, content, options, extension)
         thread.start()
         body = client.finish(url, headers)
         seconds = time.monotonic() - started
