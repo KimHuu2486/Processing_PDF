@@ -18,6 +18,7 @@ const tool: ToolManifest = {
   },
   icon: FileText,
   accept: ["text/plain", "text/markdown", ".txt", ".md", ".markdown"],
+  multiple: true,
   load: () => import("./Tool"),
 };
 
