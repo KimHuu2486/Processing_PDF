@@ -4,7 +4,7 @@ Resume point for the PDF Tools v2 expansion.
 
 ## Current phase
 
-Phase 0: repository audit and design.
+Phase 0 is finishing (backend and licensing reports outstanding). Phase 1 foundation work has started on the frontend.
 
 ## Branches
 
@@ -19,19 +19,25 @@ Phase 0: repository audit and design.
 | Lint | Pass |
 | Unit tests | 90 of 90 pass (19 files) |
 | Production build | Pass; largest chunk 860 kB (`toolUtils`) |
-| E2E | Not yet run: Playwright browsers were missing |
+| E2E | 57 pass, 3 skipped (Chromium, Firefox and mobile on the host; WebKit in the Playwright container) |
 
 ## Active workers
 
-Orca Run `run_88250ce04100`. Audit workers share the integration workspace, do not change production source and do not commit.
+Orca Run `run_88250ce04100`.
 
-| Task | Model | Owns |
-|---|---|---|
-| P0-A Frontend architecture audit | Opus 5.6 | `docs/research/frontend-audit.md` |
-| P0-B Design and UX direction | Opus 5.6 | `docs/research/design-direction.md` |
-| P0-C Backend and Render feasibility | Opus 5.6 | `docs/research/backend-feasibility.md` |
-| P0-D Libraries and licensing | Opus 5.6 | `docs/research/library-licensing.md` |
-| P0-E Baseline tests and QA plan | Sonnet 5.6 | `docs/research/qa-baseline.md` |
+| Task | Model | Branch or report | Owns |
+|---|---|---|---|
+| P0-C Backend and Render feasibility | Opus 5.6 | `docs/research/backend-feasibility.md` | Report only |
+| P0-D Libraries and licensing | Opus 5.6 | `docs/research/library-licensing.md` | Report only |
+| P1 Frontend platform and tool port | Opus 5.6 | `KimHuu2486/v2-platform` | `src/` except page copying, `index.html` |
+| P1 Removed-page leak fix | Opus 5.6 | `KimHuu2486/v2-page-copy` | `src/pdf/pageCopy.ts`, its call sites in `src/pdf/engine.ts` |
+| P1 Test infrastructure and CI | Sonnet 5.6 | `KimHuu2486/v2-test-infra` | `e2e/`, `playwright.config.ts`, Vite `base`, `.github/`, `docs/TESTING.md` |
+
+Finished: P0-A frontend audit, P0-B design direction, P0-E QA baseline.
+
+## Known defects in the released app
+
+- Split and organize can leave removed pages inside the output when a kept page links to them. Reproduced on `ba0d82b`; the fix is in progress and is written to apply to `main` on its own.
 
 ## Constraints
 
@@ -40,6 +46,6 @@ Orca Run `run_88250ce04100`. Audit workers share the integration workspace, do n
 
 ## Next steps
 
-1. Review and reconcile the five reports.
-2. Write `ARCHITECTURE.md`, `DESIGN_SYSTEM.md`, `FEATURE_MATRIX.md` and `DECISIONS.md`.
-3. Establish shared contracts on the integration branch, then start Phase 1 workers in separate worktrees.
+1. Review and merge the page-copy fix, then the test infrastructure, then the platform branch.
+2. Reconcile the backend and licensing reports; write `ARCHITECTURE.md` and `DEPENDENCIES.md`.
+3. Start the backend core worker and the design system and app shell worker.
