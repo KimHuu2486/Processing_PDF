@@ -8,12 +8,10 @@ import { type CoveredText, type DisplayedBox, readCoveredText, readOutsideText }
 import { loadPdf, savePdf } from "../../pdf/document";
 import { boxesOverlap, drawnObjects, type PageDrawing } from "../../pdf/drawnObjects";
 import { annotationsOf, flattenAnnotations, keepAnnotations } from "../../pdf/flattenAnnotations";
-import type { PdfBox } from "../../pdf/geometry";
 import { alternativeTexts, blankTexts, fieldTexts, textsIn } from "../../pdf/hiddenText";
 import { clearDetails } from "../../pdf/metadata";
 import { copySelectedPages } from "../../pdf/pageCopy";
-import { frameOf, transformBox } from "../../pdf/pageFrame";
-import { resolve } from "../../pdf/pageResources";
+import { displayedToPage } from "../../pdf/pageFrame";
 import { pruneObjects } from "../../pdf/pruneObjects";
 import { type RemovedText, removedText } from "../../pdf/quotedText";
 import { addImagePage, type PageImage, renderCovered } from "../../pdf/rasterPage";
@@ -29,16 +27,6 @@ import { areaError, message, REDACT_DPI, type RedactArea, redactOperation } from
 const PAYLOAD_KINDS = new Set(["FileAttachment", "RichMedia", "3D", "Movie", "Sound", "Screen", "Widget"]);
 /** Entries of a kept page that a reader does not need to show it. */
 const EXTRA_PAGE_KEYS = ["Metadata", "PieceInfo", "Thumb", "LastModified", "AA", "AF", "PresSteps", "VP", "Dur", "Trans", "Tabs", "OutputIntents"];
-
-/** From displayed points to the coordinates of the page's content. */
-function toPageBox(page: PDFPage, { x, y, width, height }: DisplayedBox): PdfBox {
-  const unit = resolve(page.doc.context, page.node.get(PDFName.of("UserUnit")));
-  const scale = unit instanceof PDFNumber && unit.asNumber() > 0 ? unit.asNumber() : 1;
-  const frame = frameOf(page);
-  return transformBox(frame.toPdf, {
-    x: x / scale, y: frame.height - (y + height) / scale, width: width / scale, height: height / scale,
-  });
-}
 
 function groupAreas(areas: readonly RedactArea[], sizes: readonly PageSize[]): Map<number, DisplayedBox[]> {
   const boxes = new Map<number, DisplayedBox[]>();
@@ -56,7 +44,7 @@ function collectRemoved(document: PDFDocument, boxes: ReadonlyMap<number, Displa
   const withoutText: number[] = [];
   for (const [index, pageBoxes] of boxes) {
     const page = document.getPage(index);
-    const areas = pageBoxes.map((box) => toPageBox(page, box));
+    const areas = pageBoxes.map((box) => displayedToPage(page, box));
     const extra = annotationsOf(page).flatMap(({ dict, kind }) => {
       const rect = dict.lookup(PDFName.of("Rect"));
       const numbers = rect && "asArray" in rect ? (rect as { asArray(): unknown[] }).asArray().map((value) => (value instanceof PDFNumber ? value.asNumber() : NaN)) : [];
@@ -93,7 +81,7 @@ function findCarriers(
     return drawing;
   };
   const marked = [...boxes].map(([index, pageBoxes]) => {
-    const areas = pageBoxes.map((box) => toPageBox(document.getPage(index), box));
+    const areas = pageBoxes.map((box) => displayedToPage(document.getPage(index), box));
     const { contents, objects } = drawingOf(index);
     const touched = [...objects].filter(([, { boxes: places }]) =>
       places.some((place) => !place || areas.some((area) => boxesOverlap(area, place))));
