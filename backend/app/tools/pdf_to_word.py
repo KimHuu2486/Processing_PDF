@@ -139,7 +139,7 @@ TOOL = Tool(
     accepts=(PDF,),
     output=Output("document.docx", DOCX.media_type),
     run=run,
-    limits=ToolLimits(max_pages=20, timeout_seconds=180, cpu_seconds=120),
+    limits=ToolLimits(max_pages=30, timeout_seconds=240, cpu_seconds=120),
     accepts_password=True,
     network_isolation="preferred",
 )

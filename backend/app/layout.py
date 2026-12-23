@@ -7,7 +7,7 @@ positions and sizes. Never import this in the API process.
 import re
 import statistics
 import unicodedata
-from collections.abc import Iterator, Sequence
+from collections.abc import Callable, Iterator, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from typing import Any, Protocol
@@ -186,16 +186,14 @@ def _read(page: Any, number: int, with_tables: bool, with_rules: bool) -> PageLa
         )  # fmt: skip
 
     layout.unreadable = sum(bool(_UNREADABLE.match(char["text"])) for char in page.chars)
-    readable = page.filter(
-        lambda item: item["object_type"] != "char" or not _UNREADABLE.match(item["text"])
-    )
+    readable = page.filter(_wanted())
     if with_tables:
         for table in readable.find_tables():
             rows = [[_clean(cell or "") for cell in row] for row in table.extract()]
             if len(rows) > 1 and len(rows[0]) > 1 and any(any(row) for row in rows):
                 box = dict(zip(("x0", "top", "x1", "bottom"), table.bbox, strict=True))
                 layout.tables.append(Table(*place(box), rows))
-    words = readable.dedupe_chars().extract_words(
+    words = readable.extract_words(
         x_tolerance_ratio=0.15, extra_attrs=["fontname", "size", "non_stroking_color"]
     )
     layout.lines = [
@@ -211,6 +209,30 @@ def _read(page: Any, number: int, with_tables: bool, with_rules: bool) -> PageLa
             if _paint(item)[0]
         ]
     return layout
+
+
+def _wanted() -> Callable[[dict[str, Any]], bool]:
+    """Skip characters without a meaning and second copies, which look like bold text.
+
+    ``dedupe_chars`` of pdfplumber does the latter in quadratic time.
+    """
+    seen: dict[tuple[Any, ...], list[tuple[float, float]]] = {}
+
+    def test(item: dict[str, Any]) -> bool:
+        if item["object_type"] != "char":
+            return True
+        if _UNREADABLE.match(item["text"]):
+            return False
+        x, y = float(item["x0"]), float(item["top"])
+        kind = (item["text"], item["fontname"], item["size"])
+        column, row = int(x), int(y)
+        for near in ((*kind, column + i, row + j) for i in (-1, 0, 1) for j in (-1, 0, 1)):
+            if any(abs(x - a) <= 1 and abs(y - b) <= 1 for a, b in seen.get(near, ())):
+                return False
+        seen.setdefault((*kind, column, row), []).append((x, y))
+        return True
+
+    return test
 
 
 def _clean(text: str) -> str:

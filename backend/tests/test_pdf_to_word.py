@@ -139,8 +139,8 @@ def test_protected_input() -> None:
 
 
 def test_page_limit() -> None:
-    outcome = run_tool("pdf-to-word", draw(*[Page().text(9, 9, "x")] * 21))[0]
-    assert (outcome.error, outcome.details) == ("too-many-pages", {"pages": 21, "maxPages": 20})
+    outcome = run_tool("pdf-to-word", draw(*[Page().text(9, 9, "x")] * 31))[0]
+    assert (outcome.error, outcome.details) == ("too-many-pages", {"pages": 31, "maxPages": 30})
 
 
 def test_the_file_refers_to_nothing_outside() -> None:
