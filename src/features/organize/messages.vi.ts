@@ -8,10 +8,17 @@ const messages = {
   "organize.done": "Đã tạo tệp {count} trang",
   "organize.progress": "Đang sắp xếp trang {current}/{total}",
   "organize.error.last-page": "Cần giữ lại ít nhất một trang.",
-  "organize.insert-progress": "Đang chèn trang trắng {current}/{total}",
-  "organize.reverse-progress": "Đang đảo ngược trang {current}/{total}",
-  "organize.error.insert": "Chọn vị trí và số trang trắng cần chèn, từ 1 đến 1000 trang.",
-  "organize.error.paper-size": "Khổ giấy phải từ 3 đến 14400 pt mỗi chiều.",
+  "organize.error.too-many-blank": "Chỉ chèn được tối đa {max} trang trắng.",
+  "organize.insert": "Chèn",
+  "organize.insert-title": "Chèn trang trắng",
+  "organize.insert-count": "Số trang trắng",
+  "organize.insert-after": "Chèn vào sau trang",
+  "organize.insert-help": "Nhập 0 để chèn vào đầu tệp. Trang trắng có cùng khổ với trang đứng trước.",
+  "organize.insert-confirm": "Chèn trang trắng",
+  "organize.inserted": "Đã chèn {count} trang trắng.",
+  "organize.blank": "trắng",
+  "organize.reverse": "Đảo ngược thứ tự",
+  "organize.reversed": "Đã đảo ngược thứ tự trang.",
 } as const;
 
 export default messages;

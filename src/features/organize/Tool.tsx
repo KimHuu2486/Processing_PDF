@@ -1,82 +1,73 @@
-import { CheckCheck, ListChecks, MoveRight, RotateCw, Trash2, Undo, X } from "lucide-react";
-import { useCallback, useMemo, useState } from "react";
+import { ArrowDownUp, FilePlus, MoveRight, RotateCw, Trash2, Undo } from "lucide-react";
+import { useMemo, useState } from "react";
 
 import { suffixedFileName } from "../../pdf/naming";
 import type { PageRotation } from "../../pdf/types";
 import { useI18n } from "../../platform/i18n";
 import type { Execution } from "../../platform/runner";
-import { FileName } from "../../ui/files/FileName";
-import { PageGridLayout } from "../../ui/layouts/PageGridLayout";
-import { ToolHeader } from "../../ui/layouts/ToolHeader";
 import { MoveDialog } from "../../ui/pages/MoveDialog";
-import { PageGrid } from "../../ui/pages/PageGrid";
 import { moveBlock } from "../../ui/pages/pageGridMath";
 import type { SelectionAction } from "../../ui/pages/SelectionBar";
-import { SelectPagesDialog } from "../../ui/pages/SelectPagesDialog";
 import type { StatusLineProps } from "../../ui/primitives/StatusLine";
 import { useStrings } from "../../ui/uiContext";
-import { CaughtDrops } from "../shared/CaughtDrops";
 import { toInputFile } from "../shared/inputFile";
-import { JobAction } from "../shared/JobAction";
-import { OutputNameField } from "../shared/OutputNameField";
-import { StartOverDialog } from "../shared/StartOverDialog";
-import { ToolFiles } from "../shared/ToolFiles";
-import { ToolPage } from "../shared/ToolPage";
+import { PageGridScreen } from "../shared/PageGridScreen";
+import { routeOption } from "../shared/routeParam";
 import { useHistory } from "../shared/useHistory";
-import { useMainFocus } from "../shared/useMainFocus";
 import { useOutputName } from "../shared/useOutputName";
-import { usePdfDocument } from "../shared/usePdfDocument";
-import { usePdfSource } from "../shared/usePdfSource";
-import { useFullScreenMenu, useToolHeader } from "../shared/useToolHeader";
+import { usePageGrid } from "../shared/usePageGrid";
 import { useToolJob } from "../shared/useToolJob";
-import { organizeOperation, type OrganizeInput, type OrganizeMessages } from "./operation";
-import { PageThumbnail } from "./PageThumbnail";
+import { InsertDialog } from "./InsertDialog";
+import { MAX_BLANK_PAGES, organizeOperation, type OrganizeInput, type OrganizeMessages } from "./operation";
 import tool from "./tool";
 
 const execution: Execution<OrganizeInput> = { kind: "local", local: organizeOperation };
 
 interface Page {
   id: string;
+  /** For a blank page, the page whose size it has. */
   pageIndex: number;
   rotation: PageRotation;
+  isBlank?: boolean;
 }
 
 const makePages = (count: number): readonly Page[] =>
   Array.from({ length: count }, (_, pageIndex) => ({ id: `page-${pageIndex}`, pageIndex, rotation: 0 }));
 
 export default function OrganizeTool() {
-  const { t, text } = useI18n<OrganizeMessages>();
+  const { t } = useI18n<OrganizeMessages>();
   const strings = useStrings();
   const history = useHistory<readonly Page[]>([]);
   const pages = history.present;
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const [status, setStatus] = useState<StatusLineProps>();
-  const [dialog, setDialog] = useState<"move" | "select" | "start-over" | null>(null);
-  const [aspects, setAspects] = useState<Readonly<Record<number, number>>>({});
-  const { source, admission, close } = usePdfSource(({ pageCount }) => {
-    history.reset(makePages(pageCount));
+  const [dialog, setDialog] = useState<"move" | "insert" | null>(null);
+  const input = usePageGrid(({ pageCount }) => {
+    const opened = makePages(pageCount);
+    history.reset(opened);
     setSelected(new Set());
     setStatus(undefined);
-    setAspects({});
+    const action = routeOption("action", ["none", "insert", "reverse"]);
+    if (action === "insert") setDialog("insert");
+    if (action === "reverse") history.change([...opened].reverse());
   });
-  const preview = usePdfDocument(source?.file ?? null);
+  const { source } = input;
   const name = useOutputName(suffixedFileName(source?.file.name ?? "", "_organized"));
   const isEdited =
     source !== null &&
     (pages.length !== source.pageCount ||
-      pages.some(({ pageIndex, rotation }, index) => pageIndex !== index || rotation !== 0));
+      pages.some(({ pageIndex, rotation, isBlank }, index) => isBlank || pageIndex !== index || rotation !== 0));
   const job = useToolJob(execution, { changes: [pages, name.fileName], hasEdits: isEdited });
   const isLocked = job.isProcessing;
-  useMainFocus(source);
 
-  const learnAspect = useCallback(
-    (pageIndex: number, aspect: number) =>
-      setAspects((known) => (known[pageIndex] === aspect ? known : { ...known, [pageIndex]: aspect })),
-    [],
-  );
-  const gridPages = useMemo(
-    () => pages.map((page) => ({ ...page, original: page.pageIndex + 1, aspect: aspects[page.pageIndex] })),
-    [pages, aspects],
+  const screenPages = useMemo(
+    () =>
+      pages.map((page) => ({
+        ...page,
+        original: page.isBlank ? undefined : page.pageIndex + 1,
+        note: page.isBlank ? t("organize.blank") : undefined,
+      })),
+    [pages, t],
   );
   const ids = pages.filter(({ id }) => selected.has(id)).map(({ id }) => id);
 
@@ -92,6 +83,7 @@ export default function OrganizeTool() {
     history.undo();
   }
 
+  const done = (text: string) => setStatus({ text, action: { label: strings.undo, onAction: undo } });
   const move = (moved: readonly string[], index: number) => change(moveBlock(pages, new Set(moved), index));
 
   const rotate = (turned: readonly string[]) =>
@@ -105,20 +97,39 @@ export default function OrganizeTool() {
 
   function remove(removed: readonly string[]) {
     if (isLocked) return;
-    if (removed.length === pages.length) {
+    const kept = pages.filter(({ id }) => !removed.includes(id));
+    if (kept.every(({ isBlank }) => isBlank)) {
       setStatus({ tone: "error", text: t("organize.error.last-page") });
       return;
     }
-    change(pages.filter(({ id }) => !removed.includes(id)));
+    change(kept);
     setSelected(new Set());
-    setStatus({
-      text: t("organize.deleted", { count: removed.length }),
-      action: { label: strings.undo, onAction: undo },
-    });
+    done(t("organize.deleted", { count: removed.length }));
+  }
+
+  function insert(count: number, after: number) {
+    if (pages.filter(({ isBlank }) => isBlank).length + count > MAX_BLANK_PAGES) {
+      setStatus({ tone: "error", text: t("organize.error.too-many-blank", { max: MAX_BLANK_PAGES }) });
+      return;
+    }
+    const { pageIndex, rotation } = pages[Math.max(0, after - 1)];
+    const blank = Array.from({ length: count }, (): Page => ({
+      id: `blank-${crypto.randomUUID()}`,
+      pageIndex,
+      rotation,
+      isBlank: true,
+    }));
+    change([...pages.slice(0, after), ...blank, ...pages.slice(after)]);
+    done(t("organize.inserted", { count }));
+  }
+
+  function reverse() {
+    change([...pages].reverse());
+    done(t("organize.reversed"));
   }
 
   function startOver() {
-    close();
+    input.close();
     history.reset([]);
     setSelected(new Set());
     setStatus(undefined);
@@ -126,56 +137,17 @@ export default function OrganizeTool() {
     job.reset();
   }
 
-  const header = useToolHeader(tool);
-  const menu = useFullScreenMenu(
-    [
-      {
-        id: "pages",
-        items: [
-          {
-            id: "restore",
-            label: t("organize.restore"),
-            icon: Undo,
-            isDisabled: !isEdited || isLocked,
-            onAction: () => source && change(makePages(source.pageCount)),
-          },
-        ],
-      },
-    ],
-    () => (job.isUnsaved ? setDialog("start-over") : startOver()),
-  );
-
-  if (!source) {
-    return (
-      <ToolPage tool={tool} isEmpty action={null}>
-        <ToolFiles tool={tool} admission={admission} onFiles={admission.addFiles} hasFiles={false} />
-      </ToolPage>
-    );
-  }
-
+  const insertAction: SelectionAction = {
+    id: "insert",
+    label: t("organize.insert"),
+    icon: FilePlus,
+    isDisabled: isLocked,
+    onAction: () => setDialog("insert"),
+  };
   const actions: SelectionAction[] =
     ids.length === 0
-      ? [
-          {
-            id: "select",
-            label: strings.pages.selectPages,
-            icon: ListChecks,
-            onAction: () => setDialog("select"),
-          },
-          {
-            id: "all",
-            label: strings.pages.selectAll,
-            icon: CheckCheck,
-            onAction: () => setSelected(new Set(pages.map(({ id }) => id))),
-          },
-        ]
+      ? [insertAction]
       : [
-          {
-            id: "clear",
-            label: strings.pages.clear(ids.length),
-            icon: X,
-            onAction: () => setSelected(new Set()),
-          },
           {
             id: "move",
             label: t("organize.move"),
@@ -190,6 +162,7 @@ export default function OrganizeTool() {
             isDisabled: isLocked,
             onAction: () => rotate(ids),
           },
+          insertAction,
           {
             id: "delete",
             label: t("organize.delete"),
@@ -201,70 +174,63 @@ export default function OrganizeTool() {
         ];
 
   const closeDialog = () => setDialog(null);
+  const lastSelected = pages.findIndex(({ id }) => id === ids.at(-1));
   return (
     <>
-      <CaughtDrops />
-      <PageGridLayout
-        header={
-          <ToolHeader
-            {...header}
-            menu={menu}
-            history={{
-              canUndo: history.canUndo && !isLocked,
-              canRedo: history.canRedo && !isLocked,
-              onUndo: undo,
-              onRedo: () => {
-                setStatus(undefined);
-                history.redo();
+      <PageGridScreen
+        tool={tool}
+        input={input}
+        pages={screenPages}
+        selected={selected}
+        onSelectedChange={setSelected}
+        onMove={move}
+        onRotate={rotate}
+        onDelete={remove}
+        actions={actions}
+        history={{
+          canUndo: history.canUndo && !isLocked,
+          canRedo: history.canRedo && !isLocked,
+          onUndo: undo,
+          onRedo: () => {
+            setStatus(undefined);
+            history.redo();
+          },
+        }}
+        menu={[
+          {
+            id: "pages",
+            items: [
+              {
+                id: "reverse",
+                label: t("organize.reverse"),
+                icon: ArrowDownUp,
+                isDisabled: pages.length < 2 || isLocked,
+                onAction: reverse,
               },
-            }}
-          />
+              {
+                id: "restore",
+                label: t("organize.restore"),
+                icon: Undo,
+                isDisabled: !isEdited || isLocked,
+                onAction: () => source && change(makePages(source.pageCount)),
+              },
+            ],
+          },
+        ]}
+        name={name}
+        job={job}
+        label={t("organize.submit")}
+        status={status}
+        onRun={() =>
+          source &&
+          job.run({
+            file: toInputFile(source),
+            pages: pages.map(({ pageIndex, rotation, isBlank }) => ({ pageIndex, rotation, isBlank })),
+            outputName: name.fileName,
+          })
         }
-        summary={
-          <span className="flex min-w-0 gap-3">
-            <FileName name={source.file.name} />
-            <span className="shrink-0 tabular-nums">{strings.rangeCount(pages.length)}</span>
-          </span>
-        }
-        grid={
-          <PageGrid
-            pages={gridPages}
-            selected={selected}
-            onSelectedChange={setSelected}
-            onMove={move}
-            onRotate={rotate}
-            onDelete={remove}
-            renderPage={({ pageIndex }, { width }) =>
-              preview.document && (
-                <PageThumbnail
-                  document={preview.document}
-                  pageIndex={pageIndex}
-                  width={width}
-                  onAspect={learnAspect}
-                />
-              )
-            }
-          />
-        }
-        selectionActions={actions}
-        settings={<OutputNameField name={name} isDisabled={isLocked} />}
-        action={
-          <JobAction
-            tool={tool}
-            job={job}
-            label={t("organize.submit")}
-            status={status ?? (preview.error ? { tone: "error", text: text(preview.error) } : undefined)}
-            onRun={() =>
-              job.run({
-                file: toInputFile(source),
-                pages: pages.map(({ pageIndex, rotation }) => ({ pageIndex, rotation })),
-                outputName: name.fileName,
-              })
-            }
-            doneTitle={t("organize.done", { count: pages.length })}
-            onStartOver={startOver}
-          />
-        }
+        doneTitle={t("organize.done", { count: pages.length })}
+        onStartOver={startOver}
       />
       <MoveDialog
         isOpen={dialog === "move"}
@@ -272,16 +238,12 @@ export default function OrganizeTool() {
         pageCount={pages.length}
         onMove={(after) => move(ids, after)}
       />
-      <SelectPagesDialog
-        isOpen={dialog === "select"}
+      <InsertDialog
+        isOpen={dialog === "insert"}
         onOpenChange={closeDialog}
         pageCount={pages.length}
-        onSelect={(numbers) => setSelected(new Set(numbers.map((number) => pages[number - 1].id)))}
-      />
-      <StartOverDialog
-        isOpen={dialog === "start-over"}
-        onOpenChange={closeDialog}
-        onConfirm={startOver}
+        suggested={lastSelected < 0 ? pages.length : lastSelected + 1}
+        onInsert={insert}
       />
     </>
   );

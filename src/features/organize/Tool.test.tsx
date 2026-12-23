@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -94,5 +94,48 @@ describe("OrganizeTool", () => {
     await userEvent.click(await screen.findByRole("menuitem", { name: "Mở tệp khác" }));
     await userEvent.click(await screen.findByRole("button", { name: "Bắt đầu lại" }));
     expect(await screen.findByRole("button", { name: "Chọn tệp" })).toBeVisible();
+  });
+
+  it("inserts blank pages after the selected page and removes them again", async () => {
+    await open();
+    await userEvent.click(tile(2));
+    await press("Chèn");
+    const dialog = await screen.findByRole("dialog", { name: "Chèn trang trắng" });
+    expect(within(dialog).getByRole("spinbutton", { name: "Chèn vào sau trang" })).toHaveValue("2");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Tăng Số trang trắng" }));
+    await userEvent.click(within(dialog).getByRole("button", { name: "Chèn trang trắng" }));
+    expect(screen.getAllByRole("option", { name: /trắng$/ })).toHaveLength(2);
+    await press("Lưu PDF");
+    expect(job.run.mock.calls[0][0].pages).toMatchObject([
+      { pageIndex: 0 },
+      { pageIndex: 1 },
+      { pageIndex: 1, isBlank: true },
+      { pageIndex: 1, isBlank: true },
+      { pageIndex: 2 },
+      { pageIndex: 3 },
+    ]);
+    const [, inMessage] = screen.getAllByRole("button", { name: "Hoàn tác" });
+    await userEvent.click(inMessage);
+    expect(screen.getAllByRole("option")).toHaveLength(4);
+  });
+
+  it("does not leave a file with blank pages only", async () => {
+    await open();
+    await press("Chèn");
+    await userEvent.click(
+      within(await screen.findByRole("dialog")).getByRole("button", { name: "Chèn trang trắng" }),
+    );
+    for (const position of [1, 2, 3, 4]) await userEvent.click(tile(position));
+    await press("Xóa");
+    expect(screen.getByRole("alert")).toHaveTextContent("Cần giữ lại ít nhất một trang.");
+  });
+
+  it("reverses the order, which can be undone", async () => {
+    await open();
+    await press("Thao tác khác");
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Đảo ngược thứ tự" }));
+    expect(screen.getByText("Đã đảo ngược thứ tự trang.")).toBeInTheDocument();
+    await press("Lưu PDF");
+    expect(pagesSent()).toEqual([[3, 0], [2, 0], [1, 0], [0, 0]]);
   });
 });
