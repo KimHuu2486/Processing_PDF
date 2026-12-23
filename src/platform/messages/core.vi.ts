@@ -246,7 +246,7 @@ const messages = {
   "core.privacy.mode.reload": "Tải lại trang để tắt hẳn.",
   "core.privacy.mode.reload-action": "Tải lại",
   "core.privacy.stored.title": "Những gì được lưu trong trình duyệt",
-  "core.privacy.stored.text": "Ngôn ngữ, giao diện sáng hoặc tối, lựa chọn ở trên, các công cụ bạn ghim và dùng gần đây. Tên tệp và nội dung tệp không được lưu. Xóa dữ liệu trang web trong trình duyệt sẽ xóa hết các mục này.",
+  "core.privacy.stored.text": "Ngôn ngữ, giao diện sáng hoặc tối, lựa chọn ở trên, các công cụ bạn ghim và dùng gần đây. Hình chữ ký chỉ được lưu khi bạn chọn lưu, và xóa được trong công cụ Ký PDF. Tên tệp và nội dung tệp không được lưu. Xóa dữ liệu trang web trong trình duyệt sẽ xóa hết các mục này.",
   "core.privacy.tracking.title": "Theo dõi",
   "core.privacy.tracking.text": "PDF Tools không có quảng cáo hay công cụ theo dõi, và không dùng cookie. Dịch vụ lưu trữ trang web có thể ghi lại địa chỉ mạng của lượt truy cập, như với mọi trang web.",
   "core.privacy.hidden-tool": "Công cụ này cần tải tệp lên, nên đang bị ẩn vì bạn chọn chỉ xử lý trên máy này.",

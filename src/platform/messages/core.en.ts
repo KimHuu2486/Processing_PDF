@@ -248,7 +248,7 @@ const messages = {
   "core.privacy.mode.reload": "Reload the page to turn this off completely.",
   "core.privacy.mode.reload-action": "Reload",
   "core.privacy.stored.title": "What is stored in your browser",
-  "core.privacy.stored.text": "The language, the light or dark theme, the choice above, and the tools you pinned or used recently. File names and contents are not stored. Clearing the site data in your browser removes all of it.",
+  "core.privacy.stored.text": "The language, the light or dark theme, the choice above, and the tools you pinned or used recently. Images of signatures are stored only if you choose to, and can be deleted in Sign PDF. File names and contents are not stored. Clearing the site data in your browser removes all of it.",
   "core.privacy.tracking.title": "Tracking",
   "core.privacy.tracking.text": "PDF Tools has no ads or trackers and uses no cookies. The service that hosts the site may log the network address of visits, as with any website.",
   "core.privacy.hidden-tool": "This tool needs to upload files, so it is hidden because you chose to process on this device only.",

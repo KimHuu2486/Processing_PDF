@@ -1,6 +1,5 @@
 const messages = {
   "sign.note": "Đây là hình chữ ký, không phải chữ ký số.",
-  "sign.tool.select": "Chọn",
   "sign.tool.signature": "Chữ ký",
   "sign.tool.initials": "Ký tắt",
   "sign.tool.date": "Ngày",
@@ -21,6 +20,7 @@ const messages = {
 
   "sign.text": "Nội dung",
   "sign.new-text": "Chữ",
+  "sign.font-size": "Cỡ chữ (điểm)",
   "sign.color": "Màu mực",
   "sign.color.black": "Đen",
   "sign.color.blue": "Xanh",
@@ -50,6 +50,9 @@ const messages = {
   "sign.dialog.missing-image": "Chọn ảnh trước.",
   "sign.dialog.bad-image": "Không đọc được ảnh này. Hãy chọn ảnh JPG hoặc PNG khác.",
   "sign.dialog.empty-image": "Không thấy nét chữ nào trong ảnh. Hãy tắt Bỏ nền giấy hoặc chọn ảnh rõ hơn.",
+  "sign.dialog.failed": "Không tạo được chữ ký. Hãy thử lại hoặc chọn cách khác.",
+  "sign.reuse.title": "Đã tạo cho tệp này",
+  "sign.reuse.use": "Dùng lại chữ ký {number}",
   "sign.saved.title": "Chữ ký đã lưu trên máy này",
   "sign.saved.use": "Dùng chữ ký đã lưu {number}",
   "sign.saved.delete": "Xóa chữ ký đã lưu {number}",

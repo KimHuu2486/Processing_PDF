@@ -7,8 +7,11 @@ import { operationRef } from "../../platform/operation";
 export type SignMessages = typeof import("./messages.vi").default;
 export const message = messagesOf<SignMessages>();
 
-/** Height of a line of text, and of its baseline below the top, as shares of the text size. */
-export const TEXT_LINE = { height: 1.35, baseline: 1 } as const;
+/**
+ * Height of a line of text, and of its baseline below the top, as shares of the text size.
+ * Browsers put the baseline of this font at the same height, so the preview matches.
+ */
+export const TEXT_LINE = { height: 1.35, baseline: 1.0425 } as const;
 
 interface MarkPlace {
   /** Zero-based. */

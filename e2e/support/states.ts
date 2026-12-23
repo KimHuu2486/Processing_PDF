@@ -41,7 +41,17 @@ export const routes: Route[] = [
   { route: "unlock", title: "Gỡ mật khẩu", titleEn: "Unlock PDF", picker: "Chọn tệp", loaded: { action: "Gỡ mật khẩu", actionEn: "Remove password", kind: "pdf", files: 1, file: async () => pdfFile("a.pdf", (await encryptedPdfs()).userPassword.bytes), prepare: (page) => page.getByLabel(/^(Mật khẩu của tệp|Password of the file)$/).fill("mat-khau") } },
   { route: "flatten", title: "Cố định nội dung", titleEn: "Flatten PDF", picker: "Chọn tệp", loaded: { action: "Cố định nội dung", actionEn: "Flatten PDF", kind: "pdf", files: 1, file: async () => pdfFile("a.pdf", (await formPdf()).bytes) } },
   { route: "redact", title: "Che và xóa nội dung", titleEn: "Redact PDF", picker: "Chọn tệp", loaded: { action: "Xóa vĩnh viễn 1 vùng", actionEn: "Permanently remove 1 area", kind: "pdf", files: 1, prepare: (page) => drawOnPage(page), confirm: /^(Xóa vĩnh viễn|Permanently remove)$/ } },
+  { route: "sign", title: "Ký PDF", titleEn: "Sign PDF", picker: "Chọn tệp", loaded: { action: "Ký PDF", actionEn: "Sign PDF", kind: "pdf", files: 1, prepare: typeSignature } },
 ];
+
+/** Places a typed signature in the middle of the page. */
+async function typeSignature(page: Page) {
+  await page.getByRole("radio", { name: /^(Chữ ký|Signature)$/ }).click();
+  await page.getByRole("dialog").locator("label").filter({ hasText: /^(Gõ|Type)$/ }).click();
+  await page.getByRole("textbox", { name: /^(Họ tên|Full name)$/ }).fill("Trần Thị Ánh");
+  await page.getByRole("button", { name: /^(Đặt lên trang|Place on page)$/ }).click();
+  await expect(page.locator("[data-object]")).toBeVisible();
+}
 
 /** Draws a box in the middle of the page on screen, in shares of its size. */
 export async function drawOnPage(page: Page, [left, top, right, bottom] = [0.2, 0.05, 0.7, 0.15]) {

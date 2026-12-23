@@ -2,7 +2,6 @@ import type vi from "./messages.vi";
 
 const messages = {
   "sign.note": "This is an image of a signature, not a digital signature.",
-  "sign.tool.select": "Select",
   "sign.tool.signature": "Signature",
   "sign.tool.initials": "Initials",
   "sign.tool.date": "Date",
@@ -23,6 +22,7 @@ const messages = {
 
   "sign.text": "Content",
   "sign.new-text": "Text",
+  "sign.font-size": "Text size (points)",
   "sign.color": "Ink color",
   "sign.color.black": "Black",
   "sign.color.blue": "Blue",
@@ -52,6 +52,9 @@ const messages = {
   "sign.dialog.missing-image": "Choose a picture first.",
   "sign.dialog.bad-image": "This picture could not be read. Choose another JPG or PNG.",
   "sign.dialog.empty-image": "No writing was found in the picture. Turn off removing the paper background, or choose a clearer picture.",
+  "sign.dialog.failed": "The signature could not be made. Try again or choose another way.",
+  "sign.reuse.title": "Made for this file",
+  "sign.reuse.use": "Use signature {number} again",
   "sign.saved.title": "Signatures saved on this device",
   "sign.saved.use": "Use saved signature {number}",
   "sign.saved.delete": "Delete saved signature {number}",
