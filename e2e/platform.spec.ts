@@ -78,7 +78,7 @@ for (const route of routes.filter(({ loaded }) => loaded)) {
     await load(page, route);
     await run(page, route);
     if (route.route === "split") await expectZipDownload(page);
-    else if (!route.loaded!.result && !route.loaded!.hasNoResult) await expectPdfDownload(page);
+    else if (!route.loaded!.result && !route.loaded!.hasNoResult) await expectPdfDownload(page, route.loaded);
   });
 }
 

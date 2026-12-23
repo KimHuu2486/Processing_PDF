@@ -67,21 +67,24 @@ test("every tool works without a network, although none was opened before", asyn
   await store(page);
   await site.goOffline();
   const tools = routes.filter(({ loaded }) => loaded);
+  const runAll = async (queue: typeof tools) => {
+    const tab = await context.newPage();
+    for (let route = queue.shift(); route; route = queue.shift()) {
+      const current = route;
+      await test.step(current.route, async () => {
+        await tab.goto("about:blank");
+        await tab.goto(`./#/${current.route}`);
+        await load(tab, current);
+        await run(tab, current);
+      });
+    }
+  };
+  // Firefox gives the mouse to one tab during a drag, and clicks in other tabs are lost.
+  const needsMouse = ({ route }: (typeof tools)[number]) => route === "redact";
   // Two tabs at a time.
-  const queue = [...tools];
-  await Promise.all(
-    [0, 1].map(async () => {
-      const tab = await context.newPage();
-      for (let route = queue.shift(); route; route = queue.shift()) {
-        await test.step(route.route, async () => {
-          await tab.goto("about:blank");
-          await tab.goto(`./#/${route!.route}`);
-          await load(tab, route!);
-          await run(tab, route!);
-        });
-      }
-    }),
-  );
+  const queue = tools.filter((route) => !needsMouse(route));
+  await Promise.all([runAll(queue), runAll(queue)]);
+  await runAll(tools.filter(needsMouse));
 });
 
 test("only files of the app are stored, and other requests are left alone", async ({ page, site }) => {

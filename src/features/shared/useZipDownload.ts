@@ -4,19 +4,10 @@ import { suffixedFileName } from "../../pdf/naming";
 import { jobRunner } from "../../platform/instance";
 import type { Execution, JobHandle } from "../../platform/runner";
 import type { ResultFile } from "../../platform/useJob";
+import { saveFile } from "./saveFile";
 import { zipOperation, type ZipInput } from "./zip";
 
 const execution: Execution<ZipInput> = { kind: "local", local: zipOperation };
-/** Safari reads the URL after the click, so it stays valid for a while. */
-const URL_LIFETIME_MS = 60_000;
-
-function save(name: string, blob: Blob) {
-  const link = document.createElement("a");
-  link.href = URL.createObjectURL(blob);
-  link.download = name;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(link.href), URL_LIFETIME_MS);
-}
 
 /** Packs the files into one ZIP and downloads it. Only runs when the user asks. */
 export function useZipDownload(files: readonly ResultFile[], onSaved: () => void, zipName?: string) {
@@ -43,7 +34,7 @@ export function useZipDownload(files: readonly ResultFile[], onSaved: () => void
         if (active.current !== job) return;
         active.current = null;
         setStatus("idle");
-        save(zip.name, zip.blob);
+        saveFile(zip.name, zip.blob);
         onSaved();
       },
       (error: unknown) => {

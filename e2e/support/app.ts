@@ -59,12 +59,15 @@ export async function expectZipDownload(page: Page): Promise<Record<string, stri
 export const textOf = ({ pages }: PdfReport) => pages.map((text) => text.trim());
 
 /** Downloads the result and runs it through validatePdf before returning its bytes and text. */
-export async function expectPdfDownload(page: Page): Promise<{ download: Download; bytes: Buffer; pages: string[] }> {
+export async function expectPdfDownload(
+  page: Page,
+  { password }: { password?: string } = {},
+): Promise<{ download: Download; bytes: Buffer; pages: string[] }> {
   const link = page.getByRole("link", { name: "Tải xuống", exact: true });
   const { download, bytes } = await downloadBytes(page, link);
   expect(download.suggestedFilename()).toMatch(/\.pdf$/i);
   expect(bytes.subarray(0, 4).toString("ascii")).toBe("%PDF");
-  return { download, bytes, pages: textOf(await validatePdf(bytes)) };
+  return { download, bytes, pages: textOf(await validatePdf(bytes, { password })) };
 }
 
 /** Runs an action of a file row, which narrow screens keep in the menu of the row. */

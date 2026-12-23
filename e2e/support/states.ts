@@ -1,7 +1,9 @@
 // Every route in its empty and loaded states, for layout and accessibility specs.
 import type { Page } from "@playwright/test";
 
-import { attachmentPdf, makePdf, makePng, metadataPdf, navigationPdf, textInputs, textPdf } from "../fixtures";
+import {
+  attachmentPdf, encryptedPdfs, formPdf, makePdf, makePng, metadataPdf, navigationPdf, textInputs, textPdf,
+} from "../fixtures";
 import { holdPrinting, pdfFile, pngFile, upload, type UploadFile } from "./app";
 import { expect } from "./test";
 
@@ -24,6 +26,10 @@ export interface Route {
     before?: (page: Page) => Promise<void>;
     /** Steps between opening the file and the main action. */
     prepare?: (page: Page) => Promise<void>;
+    /** Button of the question that the action asks first. */
+    confirm?: RegExp;
+    /** Opens the result. */
+    password?: string;
     /** What the result offers; a PDF to download unless given. */
     result?: "file" | "zip" | "none";
     /** Heading of a result that has nothing to download. */
@@ -75,6 +81,17 @@ export const routes: Route[] = [
   { route: "compare", title: "So sánh PDF", titleEn: "Compare PDFs", picker: "Chọn các tệp", loaded: { action: "So sánh", actionEn: "Compare", kind: "pdf", files: 2, file: async () => pdfFile("a.pdf", (await textPdf({ seed: 1 })).bytes), prepare: addSecondVersion, result: "zip" } },
   { route: "page-numbers?several", title: "Số trang và đầu, chân trang", titleEn: "Page numbers, header and footer", picker: "Chọn các tệp", loaded: { action: "Thêm số trang", actionEn: "Add page numbers", kind: "pdf", files: 3, result: "zip" } },
   { route: "workflows", title: "Quy trình", titleEn: "Workflows", picker: "Thêm bước", loaded: { action: "Chạy quy trình", actionEn: "Run workflow", kind: "pdf", files: 2, before: addSteps, result: "zip" } },
+  { route: "protect", title: "Đặt mật khẩu", titleEn: "Protect PDF", picker: "Chọn các tệp", loaded: { action: "Đặt mật khẩu", actionEn: "Protect PDF", kind: "pdf", files: 1, file: async () => pdfFile("a.pdf", await makePdf(2)), prepare: (page) => page.getByLabel(/^(Mật khẩu mở tệp|Password to open the file)$/).fill("mat-khau"), password: "mat-khau" } },
+  { route: "unlock", title: "Gỡ mật khẩu", titleEn: "Unlock PDF", picker: "Chọn các tệp", loaded: { action: "Gỡ mật khẩu", actionEn: "Remove password", kind: "pdf", files: 1, file: async () => pdfFile("a.pdf", (await encryptedPdfs()).userPassword.bytes), prepare: (page) => page.getByLabel(/^(Mật khẩu của tệp|Password of the file)$/).fill("mat-khau") } },
+  { route: "flatten", title: "Cố định nội dung", titleEn: "Flatten PDF", picker: "Chọn các tệp", loaded: { action: "Cố định nội dung", actionEn: "Flatten PDF", kind: "pdf", files: 1, file: async () => pdfFile("a.pdf", (await formPdf()).bytes) } },
+  { route: "redact", title: "Che và xóa nội dung", titleEn: "Redact PDF", picker: "Chọn tệp", loaded: { action: "Xóa vĩnh viễn 1 vùng", actionEn: "Permanently remove 1 area", kind: "pdf", files: 1, prepare: (page) => drawOnPage(page), confirm: /^(Xóa vĩnh viễn|Permanently remove)$/ } },
+  { route: "sign", title: "Ký PDF", titleEn: "Sign PDF", picker: "Chọn tệp", loaded: { action: "Ký PDF", actionEn: "Sign PDF", kind: "pdf", files: 1, prepare: typeSignature } },
+  { route: "fill-form", title: "Điền biểu mẫu", titleEn: "Fill form", picker: "Chọn tệp", loaded: { action: "Lưu biểu mẫu", actionEn: "Save form", kind: "pdf", files: 1, file: async () => pdfFile("a.pdf", (await formPdf()).bytes), prepare: async (page) => {
+    await expect(page.locator("canvas").first()).toBeVisible();
+    // A box on wide screens, and on narrow ones a button that also opens the large control.
+    await page.locator("[data-field$=dongY]").click();
+  } } },
+  { route: "create-form", title: "Tạo biểu mẫu", titleEn: "Create form", picker: "Chọn tệp", loaded: { action: "Tạo biểu mẫu", actionEn: "Create form", kind: "pdf", files: 1, prepare: (page) => page.getByRole("radio", { name: /^(Ô chữ|Text box)$/ }).click() } },
 ];
 
 async function addSteps(page: Page) {
@@ -95,6 +112,27 @@ export async function addStep(page: Page, name: string | RegExp) {
     await page.keyboard.press("Escape");
   }
   await expect(sheet).toBeHidden();
+}
+
+/** Places a typed signature in the middle of the page. */
+async function typeSignature(page: Page) {
+  await page.getByRole("radio", { name: /^(Chữ ký|Signature)$/ }).click();
+  await page.getByRole("dialog").locator("label").filter({ hasText: /^(Gõ|Type)$/ }).click();
+  await page.getByRole("textbox", { name: /^(Họ tên|Full name)$/ }).fill("Trần Thị Ánh");
+  await page.getByRole("button", { name: /^(Đặt lên trang|Place on page)$/ }).click();
+  await expect(page.locator("[data-object]")).toBeVisible();
+}
+
+/** Draws a box in the middle of the page on screen, in shares of its size. */
+export async function drawOnPage(page: Page, [left, top, right, bottom] = [0.2, 0.05, 0.7, 0.15]) {
+  const layer = page.locator("[data-page-objects]");
+  // A page can be taller than its canvas. Firefox would centre it, with its top out of sight.
+  await layer.evaluate((element) => element.scrollIntoView({ block: "start" }));
+  const box = (await layer.boundingBox())!;
+  await page.mouse.move(box.x + box.width * left, box.y + box.height * top);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width * right, box.y + box.height * bottom, { steps: 4 });
+  await page.mouse.up();
 }
 
 async function addAttachment(page: Page) {
@@ -142,6 +180,8 @@ export function actionButton(page: Page, { loaded }: Route) {
 export async function run(page: Page, route: Route) {
   if (route.loaded!.hasNoResult) return;
   await actionButton(page, route).click();
+  const { confirm } = route.loaded!;
+  if (confirm) await page.getByRole("alertdialog").getByRole("button", { name: confirm }).click();
   await expect(resultControl(page, route)).toBeVisible({ timeout: 20_000 });
 }
 

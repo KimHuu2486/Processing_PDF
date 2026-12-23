@@ -15,6 +15,9 @@ export function useHistory<T>(initial: T) {
     present: history.present,
     canUndo: history.past.length > 0,
     canRedo: history.future.length > 0,
+    /** What undo and redo would bring back, to show the user where the change is. */
+    previous: history.past.at(-1),
+    next: history.future.at(0),
     /** Changes in a row with the same `group`, such as typing in one field, are undone together. */
     change: (next: T, group?: string) =>
       setHistory((old) => {

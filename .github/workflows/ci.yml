@@ -158,6 +158,60 @@ jobs:
           path: playwright-report
           retention-days: 14
 
+  # The PDF operations in real browsers, without the screens.
+  e2e-operations:
+    runs-on: ubuntu-latest
+    container:
+      image: mcr.microsoft.com/playwright:v1.62.0-noble
+      options: --init --ipc=host
+    env:
+      HOME: /root
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install PDF tools
+        run: apt-get update && apt-get install -y --no-install-recommends qpdf poppler-utils
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Operation tests
+        run: npx playwright test -c e2e/operations
+
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Setup Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+
+      - name: Install dependencies
+        working-directory: backend
+        run: |
+          python -m venv .venv
+          .venv/bin/pip install --require-hashes --only-binary :all: -r requirements.txt -r requirements-dev.txt
+
+      - name: Format, lint and types
+        working-directory: backend
+        run: .venv/bin/ruff format --check . && .venv/bin/ruff check . && .venv/bin/mypy
+
+      # In the image, with the memory of the smallest hosting plan.
+      - name: Tests, smoke run and failure probes
+        working-directory: backend
+        run: ./container-tests.sh
+
   e2e-report:
     needs: e2e
     if: ${{ !cancelled() }}

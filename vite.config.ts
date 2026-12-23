@@ -79,6 +79,7 @@ const appFiles = new Map([
   ["theme-bootstrap.js", "src/ui/theme/theme-bootstrap.js"],
   ["licenses/IBM-Plex-Sans-OFL.txt", "src/ui/fonts/IBM-Plex-Sans-OFL.txt"],
   ["licenses/Be-Vietnam-Pro-OFL.txt", "src/pdf/fonts/OFL.txt"],
+  ["licenses/Dancing-Script-OFL.txt", "src/features/sign/fonts/OFL.txt"],
 ]);
 
 export default defineConfig({

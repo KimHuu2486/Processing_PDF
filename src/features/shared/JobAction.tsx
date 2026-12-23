@@ -30,6 +30,8 @@ export interface JobActionProps {
   remedy?: ToolAction;
   /** For hybrid tools: does the job in the browser when the server is slow to start or fails. */
   onUseBrowser?: () => void;
+  /** False if no other tool can open the result, for example because it has a password. */
+  hasNext?: boolean;
   /** Empties the tool. */
   onStartOver: () => void;
 }
@@ -46,6 +48,7 @@ export function JobAction({
   note,
   remedy,
   onUseBrowser,
+  hasNext = true,
   onStartOver,
 }: JobActionProps) {
   const { t, text, locale } = useI18n();
@@ -134,7 +137,7 @@ export function JobAction({
             })),
         next: {
           label: t(isSingle ? "core.result.next" : "core.result.next-many"),
-          items: nextTools(tool.id, files),
+          items: hasNext ? nextTools(tool.id, files) : [],
         },
         startOver,
       };

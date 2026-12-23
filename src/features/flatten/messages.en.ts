@@ -1,10 +1,18 @@
 import type vi from "./messages.vi";
 
 const messages = {
+  "flatten.what": "What to flatten",
+  "flatten.both": "Fields and notes",
+  "flatten.fields": "Fields only",
+  "flatten.annotations": "Notes only",
+  "flatten.note": "Fields and notes can no longer be filled in or changed in the new file. Keep the original.",
+  "flatten.submit": "Flatten PDF",
+  "flatten.done": "Content flattened",
+
   "flatten.progress": "Processing page {page} of {total}",
-  "flatten.error.nothing-chosen": "Choose to flatten form fields, notes or both.",
-  "flatten.error.nothing-found": "This file has nothing of the chosen kind to flatten.",
-  "flatten.error.xfa": "This form uses the XFA format, which this app does not support. Open it in Adobe Acrobat and print it to a regular PDF.",
+  "flatten.error.nothing-chosen": "Choose fields, notes or both.",
+  "flatten.error.nothing-found": "This file has no fields or notes of the chosen kind.",
+  "flatten.error.xfa": "This kind of form only opens in Adobe Acrobat. Open the file there and print it to a regular PDF.",
   "flatten.error.damaged-page": "The content of page {page} could not be read, so the file cannot be flattened.",
   "flatten.warning.undrawn-notes": "Some notes on page {pages} store no drawing and were left as they are.",
   "flatten.warning.undrawn-fields": "Some form fields on page {pages} have characters that cannot be shown, so text may be missing. Please check them.",

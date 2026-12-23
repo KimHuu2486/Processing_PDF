@@ -18,6 +18,17 @@ export interface ReadFormInput {
   readonly file: InputFile;
 }
 
+/** Where a page shows a field, in points from the top left corner of the page as displayed. */
+export interface ReportedPlace {
+  readonly pageIndex: number;
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+  /** The option that this box stands for, if the field has several boxes to choose from. */
+  readonly option?: string;
+}
+
 export interface ReportedField {
   readonly name: string;
   /** The hint that the form shows, if any. */
@@ -36,6 +47,8 @@ export interface ReportedField {
   readonly isCalculated: boolean;
   /** Zero-based pages that show it. */
   readonly pages: readonly number[];
+  /** Without hidden ones. */
+  readonly places: readonly ReportedPlace[];
 }
 
 /** Content of the JSON file that `read-form` returns. */

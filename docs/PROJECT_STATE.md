@@ -4,7 +4,7 @@ Resume point for the PDF Tools v2 expansion.
 
 ## Current phase
 
-Phase 0 is complete. Phase 1 (foundation) and the component part of Phase 2 are in progress.
+Phases 0 and 1 are complete. 37, 38, 46, 71 and 72 are being built, and the shared features 75, 76, 78 and 83 are being checked. All other capabilities have a screen; see `FEATURE_MATRIX.md`.
 
 ## Integration milestones
 
@@ -24,10 +24,12 @@ Phase 0 is complete. Phase 1 (foundation) and the component part of Phase 2 are 
 | `da0c876` | Operations without screens: 49-53, 56-61 | 1045 unit tests at the merge. An independently built document with ten hidden copies of a marked text showed that notes and bookmarks could keep a copy; fixed with a regression test, and the repeated search of all decoded objects finds nothing |
 | `f2ebe89` | New shell, home, search, privacy page, Local-only switch, and the seven existing tools on the design system; `ARCHITECTURE.md` | 1118 unit tests; E2E without failures: Chromium 159, mobile 113, Firefox 74, WebKit 74. Screens inspected on phone and desktop sizes in both themes |
 | `138df43` | Backend tools without screens: 11, 15, 19-21, 30, 31, 34, 36 | Host: 400 pass, 31 skipped because they need the image. Image at 512 MB: 431 pass; smoke run at 0.1 CPU and probes pass. Vietnamese Word and Excel files converted through the API: text, styles, lists and tables correct. Charts were missing in the PDF; fixed in the next row |
-| `27c3cfb` | Charts in Office conversions, refusal of disguised embedded objects, number columns in PDF to Excel | Branch before the last fix: host 461 pass, image 506 pass, smoke and probes pass. The coordinator's workbook now shows its chart. The coordinator found that a part declared as UTF-7 with spaces around the equals sign skipped the checks; fixed with a regression test and confirmed refused in the image |
+| `27c3cfb` | Charts in Office conversions, refusal of disguised embedded objects, number columns in PDF to Excel | Branch before the last fix: host 461 pass, image 506 pass, smoke and probes pass. The coordinator's workbook now shows its chart. The coordinator found that a part declared as UTF-7 with spaces around the equals sign skipped the checks; fixed with a regression test and confirmed refused in the image. On `d9080e4` all parts were repeated in the image at 512 MB: 510 pass, smoke run at 0.1 CPU and failure probes pass |
 | `c1f38ea` | Screens: 02, 04-10, 39, 40, 42-45, 65-67 | 1152 unit tests; E2E without failures: Chromium 308, mobile 229, Firefox 135, WebKit 135, operations 19 on Chromium. The coordinator rendered a watermark and a two-per-sheet result from the app, with landscape and rotated pages: as in the preview. Open: the background mode of `watermark` once showed the crash screen in an earlier mobile run, cause unknown, not seen again in 150 opens |
 | `d86e5ae` | Screens: 11 (browser part), 14, 17, 18, 22-25, 27-29, 32, 33, 35, 47, 48, 63, 64, 68-70 | 1238 unit tests; E2E without failures: Chromium 465, mobile 353, Firefox 202, WebKit 202, operations 19 on Chromium. The coordinator opened a PowerPoint result in LibreOffice and compared a compressed file with its source: no pixel differs at 60 dpi. Not tested: the real print dialog for 24, Microsoft PowerPoint |
 | `c275685` | Viewer (62), installable and offline (74) | 1321 unit tests; E2E without failures: Chromium 504, mobile 388, Firefox 231, WebKit 231 (one of them rerun, because the container was read-only), operations 19 on Chromium. With the server switched off after one visit, the coordinator used a tool that had never been opened. Not tested: a real phone, a real installation, real print dialogs |
+| `01ea3f9` | Job API client, consent, server screens: 11 (server part), 12, 13, 15, 16, 19-21, 30, 31, 34, 36, 54; `render.yaml`, `DEPLOYMENT.md` | Unit tests pass (1436; seven needed a completed stub after the merge). With the real backend container and the service worker active: 91 pass. E2E without failures: Chromium 506, mobile 390, Firefox 233, WebKit 233. The coordinator converted a Word file through the interface: no upload before the consent. Not tested: Render itself, the number of proxies there, the new CI job |
+| `1277aa4` | Screens: 49-53, 55-61, and the shared editor layer | 1564 unit tests; E2E without failures: Chromium 612, mobile 474, Firefox 283, WebKit 282, operations 19 on Chromium; with the real backend container 91. The coordinator redacted a word through the interface in a document with hidden copies: no trace in any decoded object. The crash screen once seen in the background mode of `watermark` did not return in 177 openings under load and 40 repeated offline tests; its cause is unknown. Not tested: real phones, Safari on a device |
 
 ## Branches
 
@@ -50,8 +52,9 @@ Orca Run `run_88250ce04100`. Each worker has its own worktree and branch `KimHuu
 
 | Task | Model | Branch | Owns |
 |---|---|---|---|
-| Job API client, consent, screens: 12, 15, 19-21, 30, 31, 34, 36, 54; `render.yaml`, `DEPLOYMENT.md` | Opus 5.6 | `v2-server-connect` | `src/platform`, those tool folders |
-| Screens: 49-53, 55-61, shared editor layer | Opus 5.6 | `v2-screens-secure` | Those tool folders, `src/features/shared/editor` |
+| Batch (71), workflows (72), check of 73, 75-83, 85 | Opus 5.6 | `v2-batch-workflow` | `src/features/workflows`, additions to `src/platform` and `src/features/shared` |
+| Edit (37), annotate (38), hyperlinks (46) | Opus 5.6 | `v2-edit-annotate` | `src/features/edit`, `src/features/annotate`, additions to the shared editor layer |
+| Fixes for redaction (53) and sanitize (54) leaks found by the independent review | Opus 5.6 | `v2-fix-leaks` | `src/pdf/redact*`, `src/pdf/coveredText*`, `src/features/redact`, sanitize and Office checks in `backend/app` |
 
 ## Releases
 
@@ -69,8 +72,8 @@ Orca Run `run_88250ce04100`. Each worker has its own worktree and branch `KimHuu
 
 ## Next steps
 
-1. Build 37, 38, 46 and 62, which have no operations yet, on the shared editor layer.
-2. Rewrite `src/platform/server.ts` for the job API (it still assumes one request per job) and add the upload consent dialog.
-3. Add Office, compression and conversion tools to the backend as separate modules. First decide how to accept Office files with embedded workbooks, which the nested-archive check refuses, and keep a tool from reading the files of other jobs, since tools share the service's user.
-4. Build screens for the Phase 3 operations on the new layouts.
-5. Hardening: update Vite, Vitest and ESLint for the development-tool advisories reported by `npm audit`. Production dependencies report none.
+1. Merge batch and workflows (71, 72) and the check of 73, 75-83 and 85, then editing, annotations and links (37, 38, 46).
+2. Merge `main` into the integration branch and add `e2e/operations` to CI.
+3. Close the redaction and sanitize leaks before any release, then repeat the independent review. The first review stopped early: the frontend, dependencies, CI and resource exhaustion of the backend are not reviewed yet.
+4. Update Vite, Vitest and ESLint for the development-tool advisories reported by `npm audit`. Production dependencies report none.
+5. Finish `SECURITY.md`, `CLAUDE.md` and the README.
