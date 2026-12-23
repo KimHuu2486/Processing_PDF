@@ -13,8 +13,8 @@ const tool: ToolManifest = {
     en: "Turn pages to grayscale or invert colors",
   },
   aliases: {
-    vi: ["trắng đen", "thang xám", "đảo màu", "âm bản"],
-    en: ["grayscale", "black and white", "invert", "negative"],
+    vi: ["trắng đen", "thang xám", "đảo màu", "âm bản", "hàng loạt"],
+    en: ["grayscale", "black and white", "invert", "negative", "batch"],
   },
   icon: Contrast,
   accept: ["application/pdf", ".pdf"],

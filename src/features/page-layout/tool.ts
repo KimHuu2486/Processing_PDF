@@ -13,8 +13,8 @@ const tool: ToolManifest = {
     en: "Several pages per sheet, booklets, split pages",
   },
   aliases: {
-    vi: ["2 trang 1 tờ", "in sách", "cắt đôi trang"],
-    en: ["n-up", "2 up", "booklet", "imposition", "split in half"],
+    vi: ["2 trang 1 tờ", "in sách", "cắt đôi trang", "hàng loạt"],
+    en: ["n-up", "2 up", "booklet", "imposition", "split in half", "batch"],
   },
   icon: BookOpen,
   accept: ["application/pdf", ".pdf"],

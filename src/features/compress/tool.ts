@@ -14,8 +14,8 @@ const tool: ToolManifest = {
     en: "Make a file smaller to send or store",
   },
   aliases: {
-    vi: ["nén pdf", "giảm mb", "làm nhẹ tệp"],
-    en: ["reduce size", "shrink", "optimize"],
+    vi: ["nén pdf", "giảm mb", "làm nhẹ tệp", "hàng loạt"],
+    en: ["reduce size", "shrink", "optimize", "batch"],
   },
   icon: FileArchive,
   accept: ["application/pdf", ".pdf"],

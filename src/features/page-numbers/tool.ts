@@ -14,8 +14,8 @@ const tool: ToolManifest = {
     en: "Add page numbers, dates or text at page edges",
   },
   aliases: {
-    vi: ["đánh số trang", "header", "footer", "tiêu đề trang"],
-    en: ["numbering", "header", "footer"],
+    vi: ["đánh số trang", "header", "footer", "tiêu đề trang", "hàng loạt"],
+    en: ["numbering", "header", "footer", "batch"],
   },
   icon: ListOrdered,
   accept: ["application/pdf", ".pdf"],

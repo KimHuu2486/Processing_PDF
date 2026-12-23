@@ -13,8 +13,8 @@ const tool: ToolManifest = {
     en: "Convert TXT or Markdown files to PDF",
   },
   aliases: {
-    vi: ["txt sang pdf", "markdown sang pdf", "dán chữ"],
-    en: ["txt", "md", "markdown", "plain text"],
+    vi: ["txt sang pdf", "markdown sang pdf", "dán chữ", "hàng loạt"],
+    en: ["txt", "md", "markdown", "plain text", "batch"],
   },
   icon: FileText,
   accept: ["text/plain", "text/markdown", ".txt", ".md", ".markdown"],

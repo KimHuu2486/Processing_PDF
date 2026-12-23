@@ -14,8 +14,8 @@ const tool: ToolManifest = {
     en: "Divide one file into several smaller files",
   },
   aliases: {
-    vi: ["chia pdf", "cắt pdf", "tách trang chẵn lẻ"],
-    en: ["separate", "divide", "page ranges", "odd even"],
+    vi: ["chia pdf", "cắt pdf", "tách trang chẵn lẻ", "hàng loạt"],
+    en: ["separate", "divide", "page ranges", "odd even", "batch"],
   },
   icon: Scissors,
   accept: ["application/pdf", ".pdf"],

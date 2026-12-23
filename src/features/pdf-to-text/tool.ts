@@ -13,8 +13,8 @@ const tool: ToolManifest = {
     en: "Save the text in a PDF as a TXT file",
   },
   aliases: {
-    vi: ["trích chữ", "lấy chữ", "sao chép văn bản", "pdf sang txt"],
-    en: ["txt", "extract text", "copy text"],
+    vi: ["trích chữ", "lấy chữ", "sao chép văn bản", "pdf sang txt", "hàng loạt"],
+    en: ["txt", "extract text", "copy text", "batch"],
   },
   icon: FileType,
   accept: ["application/pdf", ".pdf"],

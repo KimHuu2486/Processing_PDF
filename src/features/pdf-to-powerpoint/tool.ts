@@ -13,8 +13,8 @@ const tool: ToolManifest = {
     en: "Place each page as an image on its own slide",
   },
   aliases: {
-    vi: ["pdf sang pptx", "pdf sang slide", "trình chiếu"],
-    en: ["pptx", "slides", "presentation"],
+    vi: ["pdf sang pptx", "pdf sang slide", "trình chiếu", "hàng loạt"],
+    en: ["pptx", "slides", "presentation", "batch"],
   },
   icon: Presentation,
   accept: ["application/pdf", ".pdf"],
