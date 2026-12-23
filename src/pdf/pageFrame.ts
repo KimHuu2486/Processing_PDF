@@ -80,12 +80,14 @@ export function frameOf(page: PDFPage): PageFrame {
   return frameOfBox(visibleBox(page), normalizeRotation(page.getRotation().angle));
 }
 
-/** From points from the top left of the displayed page, as screens use them, to the coordinates of its content. */
-export function displayedToPage(page: PDFPage, { x, y, width, height }: PdfBox): PdfBox {
+/** From points from the top left of the displayed page, as screens use them, to the frame of the page. */
+export function displayedToFrame(page: PDFPage, { x, y, width, height }: PdfBox): PdfBox {
   const unit = page.node.lookup(PDFName.of("UserUnit"));
   const scale = unit instanceof PDFNumber && unit.asNumber() > 0 ? unit.asNumber() : 1;
-  const frame = frameOf(page);
-  return transformBox(frame.toPdf, {
-    x: x / scale, y: frame.height - (y + height) / scale, width: width / scale, height: height / scale,
-  });
+  return { x: x / scale, y: frameOf(page).height - (y + height) / scale, width: width / scale, height: height / scale };
+}
+
+/** From points from the top left of the displayed page to the coordinates of its content. */
+export function displayedToPage(page: PDFPage, box: PdfBox): PdfBox {
+  return transformBox(frameOf(page).toPdf, displayedToFrame(page, box));
 }
