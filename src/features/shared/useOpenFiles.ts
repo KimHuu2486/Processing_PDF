@@ -1,5 +1,6 @@
 import { useState } from "react";
 
+import { moveItem } from "./moveItem";
 import { useFileAdmission } from "./useFileAdmission";
 
 export interface OpenedFile {
@@ -44,6 +45,7 @@ export function useOpenFiles<T extends OpenedFile>({ kind, parse, onSource }: Op
     /** Undefined for several files, whose pages have nothing in common. */
     pageCount: items.length > 1 ? undefined : source?.pageCount,
     admission,
+    move: (from: number, to: number) => show(moveItem(items, from, to)),
     remove: (id: string) => show(items.filter((item) => item.id !== id)),
     close() {
       admission.reset();

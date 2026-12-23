@@ -6,6 +6,7 @@ import { PdfRowThumbnail } from "./PdfRowThumbnail";
 import { ToolFiles } from "./ToolFiles";
 import type { FileAdmissionState } from "./useFileAdmission";
 import type { OpenFiles } from "./useOpenFiles";
+import type { BatchView } from "./useBatch";
 import type { StepJob } from "./useStepJob";
 
 export interface StepFilesProps {
@@ -13,7 +14,9 @@ export interface StepFilesProps {
   files: Pick<OpenFiles, "items" | "isSeveral" | "remove"> & {
     admission: FileAdmissionState & { addFiles: (files: File[]) => Promise<void> };
   };
-  work: StepJob;
+  work: { batch: BatchView; isLocked: boolean; job?: Pick<StepJob["job"], "isProcessing"> };
+  /** The order of the files matters. */
+  onMove?: (from: number, to: number) => void;
   /** Empties the tool, when its last file is removed. */
   onStartOver: () => void;
   /** The tool has a setting that names pages, which several files cannot share. */
@@ -25,7 +28,7 @@ export interface StepFilesProps {
 }
 
 /** The open files of a tool that takes one or several, and the way to add more. */
-export function StepFiles({ tool, files, work, onStartOver, hasPages = false, isDisabled = false, types }: StepFilesProps) {
+export function StepFiles({ tool, files, work, onStartOver, hasPages = false, isDisabled = false, types, onMove }: StepFilesProps) {
   const { t, locale } = useI18n();
   const { items, admission, isSeveral } = files;
   return (
@@ -42,7 +45,8 @@ export function StepFiles({ tool, files, work, onStartOver, hasPages = false, is
             };
           })}
           batch={work.batch}
-          isDisabled={work.job.isProcessing || isDisabled || admission.isBusy}
+          isDisabled={work.job?.isProcessing || isDisabled || admission.isBusy}
+          onMove={onMove}
           onRemove={(id) => (items.length === 1 ? onStartOver() : files.remove(id))}
         />
       )}
@@ -54,7 +58,7 @@ export function StepFiles({ tool, files, work, onStartOver, hasPages = false, is
         isDisabled={work.isLocked || isDisabled}
         types={types}
       />
-      {isSeveral && (
+      {isSeveral && !onMove && (
         <p className="text-sm text-text-2">
           {t(hasPages ? "core.batch.all-pages" : "core.batch.for-all", { count: items.length })}
         </p>

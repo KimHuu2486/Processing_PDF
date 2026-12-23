@@ -17,7 +17,7 @@ describe("toolsFor", () => {
   });
 
   it("offers several files only to tools that take several, and never drops one", () => {
-    expect(ids([pdf(), pdf("b.pdf")])).toEqual(["merge"]);
+    expect(ids([pdf(), pdf("b.pdf")])).toEqual(["merge", "split"]);
     expect(ids([pdf(), png])).toEqual([]);
     expect(ids([])).toEqual([]);
   });

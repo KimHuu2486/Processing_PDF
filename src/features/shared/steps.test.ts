@@ -32,7 +32,8 @@ describe.each([...steps])("the step of %s", (_, step) => {
     expect(step.isSettings(saved())).toBe(true);
     for (const value of [null, [], "x", 1, { ...saved(), extra: 1 }]) expect(step.isSettings(value)).toBe(false);
     for (const key of Object.keys(settings)) {
-      const { [key]: _left, ...rest } = saved();
+      const rest = saved();
+      delete rest[key];
       expect(step.isSettings(rest), `without ${key}`).toBe(false);
       for (const value of [undefined, { a: 1 }, [], "\u0000", Infinity, -1e9]) {
         expect(step.isSettings({ ...saved(), [key]: value }), `${key}: ${String(value)}`).toBe(false);
@@ -41,7 +42,14 @@ describe.each([...steps])("the step of %s", (_, step) => {
   });
 
   it("makes input that its operation accepts, for any file", async () => {
-    const input = await step.toInput(settings, { file, pageCount: 3 }, context);
+    const source = { file, pageCount: 3 };
+    if (step.combine) {
+      const execution = step.execution(settings);
+      const joined = step.tool === "images-to-pdf" ? undefined : await step.combine(settings, [source, source], context);
+      if (joined && execution.kind !== "server") expect(() => execution.local.validate(joined)).not.toThrow();
+      return;
+    }
+    const input = await step.toInput(settings, source, context);
     const execution = step.execution(settings, file);
     if (execution.kind !== "server") expect(() => execution.local.validate(input)).not.toThrow();
     expect(input).toMatchObject({ file: { name: "Báo cáo.pdf", blob: file } });

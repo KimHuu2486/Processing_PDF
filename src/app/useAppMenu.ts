@@ -1,4 +1,4 @@
-import { Download, LayoutGrid, ShieldCheck } from "lucide-react";
+import { Download, LayoutGrid, ShieldCheck, Workflow } from "lucide-react";
 
 import { installPrompt, useCanInstall } from "../offline/instance";
 import { setLocale, useI18n } from "../platform/i18n";
@@ -21,6 +21,7 @@ export function useAppMenu(): MenuSectionData[] {
       id: "app",
       items: [
         { id: "tools", label: t("core.menu.tools"), icon: LayoutGrid, href: "#/" },
+        { id: "workflows", label: t("core.menu.workflows"), icon: Workflow, href: "#/workflows" },
         { id: "privacy", label: t("core.menu.privacy"), icon: ShieldCheck, href: "#/privacy" },
         ...(canInstall
           ? [{ id: "install", label: t("core.menu.install"), icon: Download, onAction: installPrompt.show }]

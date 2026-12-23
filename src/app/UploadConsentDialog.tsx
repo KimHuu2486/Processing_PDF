@@ -33,6 +33,9 @@ export function UploadConsentDialog() {
       {shown && (
         <div className="grid gap-3">
           <p>{t("core.consent.text", { tool: localized(shown.tool), count: shown.files.length })}</p>
+          {shown.steps && (
+            <p>{t("core.consent.steps", { steps: shown.steps.map(localized).join(", ") })}</p>
+          )}
           <ul className="grid max-h-40 gap-1 overflow-y-auto overscroll-contain text-text-2">
             {shown.files.map(({ name, blob }, index) => (
               <li key={index} className="flex min-w-0 gap-3">

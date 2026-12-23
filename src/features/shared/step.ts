@@ -55,6 +55,8 @@ export interface ToolStep<S, I = never, C extends Catalog = Catalog> {
   readonly needsServer?: (settings: S) => boolean;
   /** Checks a file for this step. Left out for a step that takes any PDF that opens here. */
   readonly open?: (file: File, signal?: AbortSignal) => Promise<ServerSource>;
+  /** Makes one result of all files, in their order. Such a step cannot take files one by one. */
+  readonly combine?: (settings: S, files: readonly StepFile[], context: StepContext) => I | Promise<I>;
   /** What the operation adds to the name, and the type of its result. */
   readonly output: (settings: S) => { readonly suffix: string; readonly extension: string };
   /** What is missing or does not fit together, apart from fields that hold unusable text. */

@@ -14,11 +14,13 @@ export interface BatchFilesProps {
   items: readonly { id: string; name: string; detail: string; thumbnail?: ReactNode }[];
   batch: BatchView;
   onRemove: (id: string) => void;
+  /** Leave out when the order does not matter. */
+  onMove?: (from: number, to: number) => void;
   isDisabled?: boolean;
 }
 
 /** The open files of a tool. While and after a run, every row says how its file is doing. */
-export function BatchFiles({ items, batch, onRemove, isDisabled }: BatchFilesProps) {
+export function BatchFiles({ items, batch, onRemove, onMove, isDisabled }: BatchFilesProps) {
   const words = useI18n();
   const { t, text, locale } = words;
 
@@ -61,6 +63,7 @@ export function BatchFiles({ items, batch, onRemove, isDisabled }: BatchFilesPro
             : undefined,
         };
       })}
+      onMove={batch.isRunning ? undefined : onMove}
       onRemove={batch.isRunning ? undefined : onRemove}
       isDisabled={isDisabled}
     />

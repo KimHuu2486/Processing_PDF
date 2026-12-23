@@ -10,9 +10,9 @@ export interface FileRejection {
   reason: "type" | "size" | "count";
 }
 
-function matches(file: File, accept: readonly string[]) {
-  const name = file.name.toLowerCase();
-  const type = file.type.toLowerCase();
+export function matchesType(fileName: string, mimeType: string, accept: readonly string[]): boolean {
+  const name = fileName.toLowerCase();
+  const type = mimeType.toLowerCase();
   return accept.some((entry) => {
     const rule = entry.toLowerCase();
     if (rule.startsWith(".")) return name.endsWith(rule);
@@ -25,7 +25,7 @@ export function sortFiles(files: readonly File[], { accept = [], maxBytes, multi
   const accepted: File[] = [];
   const rejected: FileRejection[] = [];
   for (const file of files) {
-    if (accept.length > 0 && !matches(file, accept)) rejected.push({ file, reason: "type" });
+    if (accept.length > 0 && !matchesType(file.name, file.type, accept)) rejected.push({ file, reason: "type" });
     else if (maxBytes !== undefined && file.size > maxBytes) rejected.push({ file, reason: "size" });
     else if (!multiple && accepted.length === 1) rejected.push({ file, reason: "count" });
     else accepted.push(file);
