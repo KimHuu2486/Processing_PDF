@@ -58,7 +58,7 @@ Bundle sizes are minified + gzip from a single-library Vite build [M].
 | [Be Vietnam Pro](https://github.com/google/fonts/tree/main/ofl/bevietnampro) | Google Fonts main | OFL-1.1 | 133 KB TTF | **Adopt**; ship `OFL.txt` |
 | [Noto Sans](https://github.com/notofonts/latin-greek-cyrillic) | main | OFL-1.1 | 622 KB TTF | Server fallback only |
 
-PWA choice: a hand-written service worker still needs a generated list of hashed assets, base-path handling and cache versioning. vite-plugin-pwa supplies these at build time, at the cost of a large dev-only Workbox tree. Not tested here under the GitHub Pages base path.
+PWA choice: a hand-written service worker still needs a generated list of hashed assets, base-path handling and cache versioning. vite-plugin-pwa supplies these at build time, at the cost of a large dev-only Workbox tree. Not used: see D19 in [DECISIONS.md](DECISIONS.md).
 
 ### What AGPL means here
 

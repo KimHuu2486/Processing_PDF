@@ -17,6 +17,7 @@ Reasons for the main choices are in [DECISIONS.md](DECISIONS.md).
 | `src/ui` | Design system: tokens, primitives, layouts, file list, page grid. Knows nothing about tools, jobs or catalogs | `src/lib` |
 | `src/platform` | Messages, tool registry, job runner, worker host, privacy policy, server client | `src/lib` |
 | `src/pdf` | PDF helpers shared by operations | `src/platform` types and messages |
+| `src/offline` | Service worker, its build step, update and install state | `src/platform` types |
 | `src/app` | Routes, header and footer, homepage, privacy page, preferences, dialogs of the whole app | `src/ui`, `src/platform` |
 | `src/features/shared` | Pieces that every tool screen uses | all of the above |
 | `src/features/<id>` | One tool | all of the above, but no other tool |
@@ -52,6 +53,7 @@ own page frame:
 | Simple | Files, a few settings, one result | `ToolPage` |
 | Page grid | Selecting or ordering pages | `PageGridLayout` |
 | Editor | Working on the page itself | `EditorLayout` |
+| Viewer | Reading a document, without a job or result | `ViewerScreen` in `src/features/viewer` |
 
 Every tool without a file uses `ToolPage`.
 
@@ -64,6 +66,30 @@ Every tool without a file uses `ToolPage`.
 `messages.en.ts`. TypeScript and tests require the same keys and placeholders in both.
 `theme-bootstrap.js` sets the theme before the first paint. It is a separate file because the Content
 Security Policy allows no inline script.
+
+### Offline use and updates
+
+`buildPlugin.ts` writes `sw.js` after the build, with the path and SHA-256 of every file in `dist`.
+
+| Stored | Files | Compressed size |
+|---|---|---|
+| During the installation, all or nothing | The page, all code, styles, fonts, icons | About 2.1 MB |
+| Right after it, continued at the next start if interrupted | Decoders, CMaps and fonts of PDF.js | About 1.9 MB |
+
+- The worker answers only `GET` requests for these files below its own path. Everything else, such as
+  requests to the processing server, never passes through it. User files and results are not stored.
+- A file is stored only if its hash belongs to the build, so a deployment in progress cannot mix two
+  builds. Files that did not change are taken from the previous build.
+- A new version waits until all tabs are closed, or until the user accepts it in the line under the
+  header. That line does not appear beside a tool. Accepting reloads only that tab.
+- Files of the previous build stay while another tab is open, because that tab still loads code from it.
+- Cache names contain the path of the app, because all GitHub Pages projects of a user share an origin.
+
+**To remove the service worker,** build with `VITE_SERVICE_WORKER=off` and deploy to the same address.
+The `sw.js` of that build replaces the old worker like any update, deletes the stored files and
+unregisters itself. Do not just delete `sw.js`: browsers with the old worker would keep the old version.
+Keep this build online for as long as visitors may still have the old worker. On one device, clearing
+the site data has the same effect.
 
 ## Backend
 
@@ -85,13 +111,14 @@ implement the job interface of the backend, so the two are not connected.
 5. The result is a `Blob` with an object URL, which is released when the result is replaced or the
    tool closes.
 
-Files and results exist only in the memory of the tab. `localStorage` has the language, the theme,
+Files and results exist only in the memory of the tab. The cache storage has only files of the app.
+`localStorage` has the language, the theme,
 Local-only mode, and the ids of pinned and recent tools.
 
 ## Privacy boundary
 
-- `src/platform/server.ts` is the only module that may use the network. ESLint rejects network APIs
-  everywhere else.
+- `src/platform/server.ts` is the only module that may use the network, apart from the service worker,
+  which loads files of the app. ESLint rejects network APIs everywhere else.
 - It needs an `UploadGrant`, which only the privacy policy creates. A grant is valid once and only for
   the files the user agreed to in the consent dialog.
 - The Content Security Policy in `index.html` allows connections to the app's own origin. A build with
