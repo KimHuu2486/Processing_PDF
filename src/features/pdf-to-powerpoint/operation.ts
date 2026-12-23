@@ -4,7 +4,8 @@ import type { InputFile } from "../../platform/job";
 import { messagesOf } from "../../platform/messages";
 import { operationRef } from "../../platform/operation";
 
-export const message = messagesOf<typeof import("./messages.vi").default>();
+export type PdfToPowerPointMessages = typeof import("./messages.vi").default;
+export const message = messagesOf<PdfToPowerPointMessages>();
 
 /** Sharp on a full-screen projector without making files needlessly large. */
 export const DEFAULT_SLIDE_DPI = 150;

@@ -7,7 +7,9 @@ import { expect, test } from "./support/test";
 
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
-const violations = async (page: Page) => (await new AxeBuilder({ page }).withTags(TAGS).analyze()).violations;
+/** A sandboxed frame shows the user's own file and runs no scripts, axe included, so it is left out. */
+const violations = async (page: Page) =>
+  (await new AxeBuilder({ page }).withTags(TAGS).exclude("iframe[sandbox]").analyze()).violations;
 
 const LOOKS: Look[] = [
   { theme: "light", locale: "vi" },

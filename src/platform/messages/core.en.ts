@@ -33,7 +33,7 @@ const messages = {
   "core.input.pdf-corrupt": "This PDF is damaged and cannot be opened.",
   "core.input.pdf-unreadable": "This browser could not read the PDF. Reload the page or update the browser.",
   "core.input.empty-image-file": "This image file is empty.",
-  "core.input.not-image": "The file does not contain a JPG or PNG image.",
+  "core.input.not-image": "The content of this file is not a JPG, PNG, WebP or BMP image.",
   "core.input.image-corrupt": "The image could not be read. The file may be damaged.",
   "core.input.image-undecodable": "The image could not be read. The file may be damaged, or this browser cannot open this kind of image.",
   "core.input.image-unembeddable": "The image could not be read. The file may be damaged.",
@@ -119,6 +119,8 @@ const messages = {
 
 
   "core.preview.page": "Preview of page {page}",
+  "core.preview.choose-page": "Preview page",
+  "core.preview.unchanged": "This page does not change.",
   "core.preview.page-failed": "This page could not be shown",
 
   "core.images.retake": "Retake",
@@ -126,6 +128,13 @@ const messages = {
   "core.images.summary": "{count, plural, one {# image} other {# images}}, {size}",
 
   "core.tool.output-name": "File name",
+  "core.tool.pages": "Pages to change",
+  "core.tool.all-pages": "Leave empty for all pages.",
+  "core.tool.check-fields": "Check the marked fields.",
+  "core.paper.label": "Paper size",
+  "core.paper.custom": "Other size",
+  "core.paper.width": "Width (mm)",
+  "core.paper.height": "Height (mm)",
   "core.tool.pages-and-size": "{count, plural, one {# page} other {# pages}}, {size}",
 
 
@@ -200,6 +209,7 @@ const messages = {
   "core.ui.files.drag-cancelled": "Cancelled. {name} is back in its place.",
   "core.ui.grid.label": "Pages",
   "core.ui.grid.instructions": "Use the arrow keys to move between pages, Space to select, Shift and an arrow to select several, Alt and an arrow to move pages.",
+  "core.ui.grid.select-instructions": "Use the arrow keys to move between pages, Space to select, Shift and an arrow to select several.",
   "core.ui.grid.page": "Page {position} of {count}",
   "core.ui.grid.page-moved": "Page {position} of {count}, originally page {original}",
   "core.ui.grid.original": "was {page}",
@@ -252,6 +262,9 @@ const messages = {
   "core.input.add-image": "Add images",
   "core.images.view": "View image",
   "core.tool.open-another": "Open another file",
+  "core.tool.pages-used": "Pages",
+  "core.tool.pages-used-all": "Leave empty to use every page.",
+  "core.tool.pages-check": "Check the Pages field under More options.",
 
   "core.category.organize": "Organize pages",
   "core.category.optimize": "Optimize and fix",
@@ -274,7 +287,7 @@ const messages = {
   "core.open.button": "Open file",
   "core.open.title": "Choose what to do with this file",
   "core.open.title-many": "{count, plural, one {Choose what to do with this file} other {Choose what to do with these # files}}",
-  "core.open.none": "No tool can open this file. Choose a PDF, JPG or PNG file.",
+  "core.open.none": "No tool can open this file. Choose a PDF, an image, a text file or an HTML file.",
   "core.open.none-many": "No tool can open these files together. Choose files of the same type.",
 
   "core.leave.title": "Leave this tool?",

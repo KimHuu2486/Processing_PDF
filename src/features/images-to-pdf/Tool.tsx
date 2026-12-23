@@ -3,7 +3,8 @@ import { suffixedFileName } from "../../pdf/naming";
 import { useI18n } from "../../platform/i18n";
 import type { Execution } from "../../platform/runner";
 import { formatBytes } from "../../ui/lib/format";
-import { releaseSelectedImage, selectImage, toImageInput } from "../shared/imageItems";
+import { StatusLine } from "../../ui/primitives/StatusLine";
+import { releaseSelectedImage, toImageInput } from "../shared/imageItems";
 import { ImageList } from "../shared/ImageList";
 import { JobAction } from "../shared/JobAction";
 import { OutputNameField } from "../shared/OutputNameField";
@@ -14,6 +15,7 @@ import { useImageItems } from "../shared/useImageItems";
 import { useOutputName } from "../shared/useOutputName";
 import { useToolJob } from "../shared/useToolJob";
 import { imagesToPdfOperation } from "./operation";
+import { isSvg, selectImageOrSvg } from "./selectImageOrSvg";
 import tool from "./tool";
 
 type ImagesToPdfMessages = typeof import("./messages.vi").default;
@@ -28,12 +30,13 @@ export default function ImagesToPdfTool() {
   const job = useToolJob(execution, { changes: [items, name.fileName], hasEdits: images.isEdited });
   const admission = useFileAdmission({
     kind: "image",
-    parse: selectImage,
+    parse: selectImageOrSvg,
     release: releaseSelectedImage,
     existing: items,
     onAccepted: images.add,
   });
   const isEmpty = items.length === 0;
+  const partial = items.filter(({ isPartial }) => isPartial);
 
   function startOver() {
     admission.reset();
@@ -69,12 +72,22 @@ export default function ImagesToPdfTool() {
           onFiles={admission.addFiles}
           hasFiles={!isEmpty}
           isDisabled={job.isProcessing}
+          types={t("images-to-pdf.types")}
         />
+        {partial.length > 0 && (
+          <StatusLine
+            tone="warning"
+            text={t("images-to-pdf.svg-partial", { names: partial.map(({ file }) => file.name).join(", ") })}
+          />
+        )}
       </div>
       {!isEmpty && (
         <>
           <OutputNameField name={name} isDisabled={job.isProcessing} />
-          <p className="text-sm text-text-2">{t("images-to-pdf.help")}</p>
+          <p className="text-sm text-text-2">
+            {t("images-to-pdf.help")}
+            {items.some(({ file }) => isSvg(file)) && ` ${t("images-to-pdf.svg-help")}`}
+          </p>
         </>
       )}
     </ToolPage>

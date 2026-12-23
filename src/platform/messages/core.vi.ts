@@ -31,7 +31,7 @@ const messages = {
   "core.input.pdf-corrupt": "Tệp PDF bị hỏng nên không mở được.",
   "core.input.pdf-unreadable": "Trình duyệt này không đọc được tệp PDF. Hãy tải lại trang hoặc cập nhật trình duyệt.",
   "core.input.empty-image-file": "Tệp ảnh này trống.",
-  "core.input.not-image": "Nội dung tệp không phải ảnh JPG hoặc PNG.",
+  "core.input.not-image": "Nội dung tệp không phải ảnh JPG, PNG, WebP hoặc BMP.",
   "core.input.image-corrupt": "Không đọc được ảnh. Tệp có thể bị hỏng.",
   "core.input.image-undecodable": "Không đọc được ảnh. Tệp có thể bị hỏng hoặc trình duyệt không mở được loại ảnh này.",
   "core.input.image-unembeddable": "Không đọc được ảnh. Tệp có thể bị hỏng.",
@@ -117,6 +117,8 @@ const messages = {
 
 
   "core.preview.page": "Xem trước trang {page}",
+  "core.preview.choose-page": "Xem trước trang",
+  "core.preview.unchanged": "Trang này không thay đổi.",
   "core.preview.page-failed": "Không hiển thị được trang này",
 
   "core.images.retake": "Chụp lại",
@@ -124,6 +126,13 @@ const messages = {
   "core.images.summary": "{count} ảnh, {size}",
 
   "core.tool.output-name": "Tên tệp",
+  "core.tool.pages": "Trang áp dụng",
+  "core.tool.all-pages": "Để trống để áp dụng cho mọi trang.",
+  "core.tool.check-fields": "Kiểm tra lại các ô được đánh dấu.",
+  "core.paper.label": "Khổ giấy",
+  "core.paper.custom": "Kích thước khác",
+  "core.paper.width": "Chiều rộng (mm)",
+  "core.paper.height": "Chiều cao (mm)",
   "core.tool.pages-and-size": "{count} trang, {size}",
 
 
@@ -198,6 +207,7 @@ const messages = {
   "core.ui.files.drag-cancelled": "Đã hủy. {name} về vị trí cũ.",
   "core.ui.grid.label": "Các trang",
   "core.ui.grid.instructions": "Phím mũi tên để đi giữa các trang, phím cách để chọn, Shift và mũi tên để chọn nhiều trang, Alt và mũi tên để di chuyển trang.",
+  "core.ui.grid.select-instructions": "Phím mũi tên để đi giữa các trang, phím cách để chọn, Shift và mũi tên để chọn nhiều trang.",
   "core.ui.grid.page": "Trang {position} trên {count}",
   "core.ui.grid.page-moved": "Trang {position} trên {count}, gốc là trang {original}",
   "core.ui.grid.original": "gốc {page}",
@@ -250,6 +260,9 @@ const messages = {
   "core.input.add-image": "Thêm ảnh",
   "core.images.view": "Xem ảnh",
   "core.tool.open-another": "Mở tệp khác",
+  "core.tool.pages-used": "Trang",
+  "core.tool.pages-used-all": "Để trống để dùng tất cả các trang.",
+  "core.tool.pages-check": "Kiểm tra lại ô Trang trong Thêm tùy chọn.",
 
   "core.category.organize": "Sắp xếp trang",
   "core.category.optimize": "Tối ưu và sửa",
@@ -272,7 +285,7 @@ const messages = {
   "core.open.button": "Mở tệp",
   "core.open.title": "Chọn việc cần làm với tệp này",
   "core.open.title-many": "Chọn việc cần làm với {count} tệp này",
-  "core.open.none": "Không có công cụ nào mở được tệp này. Hãy chọn tệp PDF, JPG hoặc PNG.",
+  "core.open.none": "Không có công cụ nào mở được tệp này. Hãy chọn tệp PDF, ảnh, văn bản hoặc HTML.",
   "core.open.none-many": "Không có công cụ nào mở được cùng lúc các tệp này. Hãy chọn các tệp cùng loại.",
 
   "core.leave.title": "Rời công cụ này?",

@@ -1,4 +1,7 @@
+import * as fontkit from "@cantoo/fontkit";
 import type { PDFDocument, PDFFont, PDFPage, PDFPageDrawTextOptions } from "@cantoo/pdf-lib";
+
+import dataUrl from "./fonts/BeVietnamPro-Regular.ttf?inline";
 
 /** Be Vietnam Pro, embedded in one document. */
 export interface TextFont {
@@ -12,16 +15,13 @@ export interface TextFont {
 
 /**
  * Embeds the font for text that a tool writes into a PDF. The font and its
- * engine load on first use, as chunks of the app rather than a separate fetch.
+ * engine load together with the operation that needs them, so that a tool
+ * which is open keeps working offline.
  *
  * Do not pass `features` to embedFont: fontkit then replaces digits with
  * superscripts, which text extraction does not reveal.
  */
 export async function embedTextFont(document: PDFDocument): Promise<TextFont> {
-  const [fontkit, { default: dataUrl }] = await Promise.all([
-    import("@cantoo/fontkit"),
-    import("./fonts/BeVietnamPro-Regular.ttf?inline"),
-  ]);
   document.registerFontkit(fontkit);
   const bytes = Uint8Array.from(atob(dataUrl.slice(dataUrl.indexOf(",") + 1)), (character) =>
     character.charCodeAt(0),

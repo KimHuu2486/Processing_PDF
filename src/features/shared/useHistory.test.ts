@@ -27,4 +27,18 @@ describe("useHistory", () => {
     act(() => result.current.change("a"));
     expect(result.current).toMatchObject({ present: "a", canUndo: false });
   });
+
+  it("undoes changes of one group together", () => {
+    const { result } = renderHook(() => useHistory("a"));
+    act(() => result.current.change("ab", "title"));
+    act(() => result.current.change("abc", "title"));
+    act(() => result.current.change("x", "page"));
+    act(() => result.current.undo());
+    expect(result.current.present).toBe("abc");
+    act(() => result.current.change("abcd", "title"));
+    act(() => result.current.undo());
+    expect(result.current.present).toBe("abc");
+    act(() => result.current.undo());
+    expect(result.current).toMatchObject({ present: "a", canUndo: false });
+  });
 });

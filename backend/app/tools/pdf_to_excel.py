@@ -12,7 +12,7 @@ def run(ctx: ToolContext) -> dict[str, Any]:
     from openpyxl.utils import get_column_letter
 
     from app import layout
-    from app.numbers import read_number
+    from app.numbers import read_column
 
     ctx.stage("processing")
     book = openpyxl.Workbook()
@@ -22,6 +22,7 @@ def run(ctx: ToolContext) -> dict[str, Any]:
         for index in range(pages):
             for count, table in enumerate(layout.read_page(pdf, index).tables, 1):
                 sheet = book.create_sheet(f"Page {index + 1} Table {count}")
+                numbers = [read_column(list(texts)) for texts in zip(*table.rows, strict=True)]
                 widths = [8] * len(table.rows[0])
                 for row, texts in enumerate(table.rows, 1):
                     for column, text in enumerate(texts, 1):
@@ -31,7 +32,7 @@ def run(ctx: ToolContext) -> dict[str, Any]:
                             widths[column - 1], *(len(line) + 2 for line in text.split("\n"))
                         )
                         cell = sheet.cell(row, column)
-                        if number := read_number(text):
+                        if number := numbers[column - 1][row - 1]:
                             cell.value, cell.number_format = number.value, number.format
                         else:
                             _write_text(cell, text)

@@ -5,14 +5,15 @@ import { takeFiles, toolsFor, sendFilesTo } from "./openFiles";
 
 const pdf = (name = "a.pdf") => new File(["x"], name, { type: "application/pdf" });
 const png = new File(["x"], "a.png", { type: "image/png" });
-const ids = (files: File[]) => toolsFor(tools, files).map((tool) => tool.id);
+/** A fixed set, so that a new tool does not change what these tests expect. */
+const known = tools.filter(({ id }) => ["merge", "split", "crop", "images-to-pdf"].includes(id));
+const ids = (files: File[]) => toolsFor(known, files).map((tool) => tool.id);
 
 describe("toolsFor", () => {
   it("matches one file by type or extension", () => {
-    expect(ids([pdf()])).toEqual(expect.arrayContaining(["merge", "split", "organize", "crop"]));
-    expect(ids([pdf()])).not.toContain("images-to-pdf");
+    expect(ids([pdf()])).toEqual(["merge", "split", "crop"]);
     expect(ids([new File(["x"], "A.PDF")])).toContain("split");
-    expect(ids([png])).toEqual(["images-to-pdf", "scan-to-pdf"]);
+    expect(ids([png])).toEqual(["images-to-pdf"]);
   });
 
   it("offers several files only to tools that take several, and never drops one", () => {

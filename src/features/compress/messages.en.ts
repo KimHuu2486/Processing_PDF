@@ -1,6 +1,19 @@
 import type vi from "./messages.vi";
 
 const messages = {
+  "compress.submit": "Compress PDF",
+  "compress.done": "Reduced from {before} to {after}, {saving} less",
+  "compress.unchanged": "The file could not be made smaller",
+  "compress.level": "Compression",
+  "compress.level.lossless": "Same quality",
+  "compress.level.light": "Light",
+  "compress.level.balanced": "Medium",
+  "compress.level.strong": "Strong",
+  "compress.help.lossless": "Images do not change, and the file usually gets only a little smaller.",
+  "compress.help.light": "Images look almost the same and still print well.",
+  "compress.help.balanced": "Images are clear on screen and in everyday prints.",
+  "compress.help.strong": "The smallest file. Images look soft when you zoom in.",
+  "compress.help": "Text and drawings always stay sharp. A file that is mostly text gets only a little smaller.",
   "compress.reading": "Reading the file",
   "compress.images": "Reducing image {image} of {total}",
   "compress.packing": "Compressing data",

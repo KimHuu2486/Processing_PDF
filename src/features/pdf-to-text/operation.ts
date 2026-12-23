@@ -4,7 +4,8 @@ import type { InputFile } from "../../platform/job";
 import { messagesOf } from "../../platform/messages";
 import { operationRef } from "../../platform/operation";
 
-export const message = messagesOf<typeof import("./messages.vi").default>();
+export type PdfToTextMessages = typeof import("./messages.vi").default;
+export const message = messagesOf<PdfToTextMessages>();
 
 export const PAGE_SEPARATORS = ["form-feed", "blank-line", "rule"] as const;
 

@@ -3,7 +3,8 @@ import type { InputFile } from "../../platform/job";
 import { messagesOf } from "../../platform/messages";
 import { operationRef } from "../../platform/operation";
 
-export const message = messagesOf<typeof import("./messages.vi").default>();
+export type CompareMessages = typeof import("./messages.vi").default;
+export const message = messagesOf<CompareMessages>();
 
 export const DEFAULT_TOLERANCE = 24;
 export const DEFAULT_COMPARE_DPI = 96;

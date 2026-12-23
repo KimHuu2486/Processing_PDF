@@ -30,6 +30,17 @@ test("gộp PDF theo đúng thứ tự đã chọn", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Gộp PDF", exact: true })).toBeVisible();
 });
 
+test("alternates the pages of two scans, the second one read from its end", async ({ page }) => {
+  await openTool(page, "merge", "Gộp PDF");
+  await upload(page, [pdfFile("truoc.pdf", await makePdf(3)), pdfFile("sau.pdf", await makePdf(2))]);
+  await expect(page.getByText(/^2 tệp, 5 trang/)).toBeVisible();
+  await page.locator("label").filter({ hasText: "Xen kẽ trang" }).click();
+  await page.locator("label").filter({ hasText: "sau.pdf" }).click();
+  await page.getByRole("button", { name: "Gộp PDF", exact: true }).click();
+  const { pages } = await expectPdfDownload(page);
+  expect(pages).toEqual([1, 2, 2, 1, 3].map((number) => `Trang thu ${number}`));
+});
+
 test("tên, metadata và bytes tài liệu không rời trình duyệt khi offline", async ({
   context,
   page,
