@@ -21,7 +21,7 @@ async function locked(page: Page, name: string, password: string) {
   return pdfFile(name, bytes);
 }
 
-test("one new password locks every file, and limits of a file are not dropped silently", async ({ page }) => {
+test("one new password locks every file", async ({ page }) => {
   await openTool(page, "protect", "Đặt mật khẩu");
   await upload(page, [pdfFile("a.pdf", await makePdf(1)), pdfFile("b.pdf", await makePdf(2))]);
   await field(page, "Mật khẩu mở tệp").fill("chung-1");
