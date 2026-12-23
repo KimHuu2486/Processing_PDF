@@ -4,7 +4,7 @@ export function abortable<T>(promise: Promise<T>, signal?: AbortSignal): Promise
   return new Promise((resolve, reject) => {
     const abort = () => {
       signal.removeEventListener("abort", abort);
-      reject(signal.reason ?? new DOMException("Đã hủy đọc tệp.", "AbortError"));
+      reject(signal.reason ?? new DOMException("Aborted", "AbortError"));
     };
     promise.then((value) => {
       signal.removeEventListener("abort", abort);

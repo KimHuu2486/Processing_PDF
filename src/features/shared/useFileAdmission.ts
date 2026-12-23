@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import { LARGE_FILE_BYTES, LARGE_PAGE_COUNT } from "../../pdf/validation";
-import { abortable } from "./abortable";
+import { abortable } from "../../lib/abortable";
 
 type InputItem = { file: File; pageCount?: number };
 export type FileIssue = { name: string; message: string };

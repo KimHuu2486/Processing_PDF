@@ -1,7 +1,7 @@
 import type { PDFDocumentLoadingTask, PDFDocumentProxy } from "pdfjs-dist";
 
 import { getDocument } from "./pdfJs";
-import { abortable } from "./abortable";
+import { abortable } from "../../lib/abortable";
 
 type QueuedLoad = { run: () => void };
 const queue: QueuedLoad[] = [];
