@@ -1,6 +1,7 @@
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import type { ReactNode } from "react";
 
+import { cn } from "../../lib/cn";
 import { useI18n } from "../../platform/i18n";
 import { useElementSize } from "../../ui/lib/useElementSize";
 import { NumberField } from "../../ui/primitives/NumberField";
@@ -25,7 +26,11 @@ export function PreviewPaper({ size, children }: PreviewPaperProps) {
   const width = Math.floor(Math.min(space.width, MAX_WIDTH, MAX_HEIGHT * aspect));
   return (
     <div ref={measure} className="flex min-w-0 justify-center">
-      <div className="relative overflow-hidden bg-white ring-1 ring-border" style={{ width, aspectRatio: aspect }}>
+      {/* Paper is white in both themes, so marks on it keep the blue of the light one. */}
+      <div
+        className="relative overflow-hidden bg-white ring-1 ring-border [--select:#1f5fbf]"
+        style={{ width, aspectRatio: aspect }}
+      >
         {width > 0 && children(width)}
       </div>
     </div>
@@ -53,9 +58,11 @@ export interface PlacedPageProps {
 export function PlacedPage({ document, page, size, placement, width, isTransparent }: PlacedPageProps) {
   const share = (value: number, whole: number) => `${(100 * value) / whole}%`;
   const pageWidth = placement.scale * size.width;
+  const isSmaller = pageWidth < placement.width - 1 || placement.scale * size.height < placement.height - 1;
   return (
     <div
-      className="absolute"
+      // The edge of the old page shows the margins and gaps around it.
+      className={cn("absolute", isSmaller && "outline-1 outline-black/25 outline-dashed")}
       style={{
         left: share(placement.left, placement.width),
         bottom: share(placement.bottom, placement.height),
@@ -94,8 +101,8 @@ export interface PagePreviewProps {
   onPageChange: (page: number) => void;
   /** Said below the page number, such as "This page does not change". */
   help?: string;
-  /** New paper around the page. */
-  place?: (size: PageSize) => PagePlacement;
+  /** New paper around the page. Null keeps the page as it is. */
+  place?: (size: PageSize) => PagePlacement | null;
   /** SVG over or under the page, in points from its top left. */
   over?: (size: PageSize) => ReactNode;
   under?: (size: PageSize) => ReactNode;
