@@ -1,0 +1,149 @@
+# Architecture
+
+PDF Tools is a static web app that processes files in the browser. A separate backend covers jobs
+that a browser cannot do well. The app works without it, and no tool uses it yet.
+
+| Part | Code | Deployed as |
+|---|---|---|
+| Frontend | `src/`, built with Vite | Static files, at any base path |
+| Backend | `backend/`, FastAPI | One container, optional |
+
+Reasons for the main choices are in [DECISIONS.md](DECISIONS.md).
+
+## Frontend
+
+| Folder | Content | May import |
+|---|---|---|
+| `src/ui` | Design system: tokens, primitives, layouts, file list, page grid. Knows nothing about tools, jobs or catalogs | `src/lib` |
+| `src/platform` | Messages, tool registry, job runner, worker host, privacy policy, server client | `src/lib` |
+| `src/pdf` | PDF helpers shared by operations | `src/platform` types and messages |
+| `src/app` | Routes, header and footer, homepage, privacy page, preferences, dialogs of the whole app | `src/ui`, `src/platform` |
+| `src/features/shared` | Pieces that every tool screen uses | all of the above |
+| `src/features/<id>` | One tool | all of the above, but no other tool |
+
+### Tools
+
+A tool is a folder. `registry.ts` finds `tool.ts` and the message catalogs, `operations.ts` finds
+`*.op.ts`; there is no list to edit. The folder name is the route (`#/merge`) and never changes after
+a release. The manifest is part of the first download, so it must not import a PDF engine. The screen,
+its messages and the engines load when the tool opens.
+
+### Jobs
+
+```
+Tool.tsx ─ useToolJob ─ useJob ─ jobRunner ─┬─ worker: <id>.op.ts ─ src/pdf
+                                            └─ privacy policy ─ server.ts
+```
+
+- `operation.ts` names an operation and validates its input without loading an engine. `<id>.op.ts`
+  does the work.
+- Each job has its own worker, so cancelling ends the work at once. An open tool keeps one worker
+  prepared, which is why it still works offline.
+- An operation gets files as `Blob` references and returns files, warnings and progress. Errors are a
+  `JobError` with a code. Texts cross these borders as message keys, never as display text.
+
+### Screens
+
+`App` shows the homepage, a tool, the privacy page or "not found" for the hash route. A tool brings its
+own page frame:
+
+| Layout | For | Frame |
+|---|---|---|
+| Simple | Files, a few settings, one result | `ToolPage` |
+| Page grid | Selecting or ordering pages | `PageGridLayout` |
+| Editor | Working on the page itself | `EditorLayout` |
+
+Every tool without a file uses `ToolPage`.
+
+`openFiles.ts` hands files from the homepage or a finished tool to the next one in memory.
+`holdRoute` and `useToolJob` ask before edits or a result that was not downloaded are lost.
+
+### Text and themes
+
+`src/platform/messages` has the shared texts; each tool has its own `messages.vi.ts` and
+`messages.en.ts`. TypeScript and tests require the same keys and placeholders in both.
+`theme-bootstrap.js` sets the theme before the first paint. It is a separate file because the Content
+Security Policy allows no inline script.
+
+## Backend
+
+One process with its state in memory and no database. A job is uploaded, runs in a child process
+without network access, is polled, downloaded and deleted. One job runs at a time.
+
+- Interface: [API.md](API.md)
+- Settings, sandbox and adding a tool: [backend/README.md](../backend/README.md)
+
+`src/platform/server.ts` sends one request and expects the result in its response. It does not
+implement the job interface of the backend, so the two are not connected.
+
+## Data flow
+
+1. The user picks, drops or pastes files, or another screen sends them.
+2. `useFileAdmission` checks type, size and content one file at a time and asks before large input.
+3. The screen keeps `File` objects and settings in component state. Previews are drawn with PDF.js.
+4. The job runs in a worker. Several results are packed into a ZIP by another worker job.
+5. The result is a `Blob` with an object URL, which is released when the result is replaced or the
+   tool closes.
+
+Files and results exist only in the memory of the tab. `localStorage` has the language, the theme,
+Local-only mode, and the ids of pinned and recent tools.
+
+## Privacy boundary
+
+- `src/platform/server.ts` is the only module that may use the network. ESLint rejects network APIs
+  everywhere else.
+- It needs an `UploadGrant`, which only the privacy policy creates. A grant is valid once and only for
+  the files the user agreed to in the consent dialog.
+- The Content Security Policy in `index.html` allows connections to the app's own origin. A build with
+  `VITE_API_ORIGIN` also allows that origin.
+- Local-only mode refuses grants, cancels running uploads, hides tools that need the server, and adds
+  a stricter Content Security Policy to the page. Browsers cannot lift a policy, so turning the mode
+  off needs a reload.
+- Each E2E test fails if the page requests anything except app files.
+
+## Add a tool screen
+
+The example is a tool with the id `rotate`.
+
+1. **Manifest.** Create `src/features/rotate/tool.ts`. Take id, names, descriptions, aliases and
+   category from [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) section 1. Set `multiple` if it takes several
+   files.
+2. **Operation.** Create `operation.ts` (input type, validation) and `rotate.op.ts` (the work), with
+   `rotate.op.test.ts` next to it.
+3. **Messages.** Create `messages.vi.ts` and `messages.en.ts` with keys that start with `rotate.`. Use
+   the existing `core.` keys for common actions.
+4. **Screen.** Create `Tool.tsx` from the example with the same layout:
+
+   | Layout | Example |
+   |---|---|
+   | Simple, one PDF | `split` |
+   | Simple, several files in order | `merge` |
+   | Simple, images | `images-to-pdf` |
+   | Page grid | `organize` |
+   | Editor | `crop` |
+
+5. **Tests.** Add `Tool.test.tsx`, `e2e/rotate.spec.ts`, and the route in `e2e/support/states.ts`,
+   which adds it to the accessibility, width and offline checks.
+
+Parts of `src/features/shared` to use:
+
+| Part | Purpose |
+|---|---|
+| `usePdfSource`, `useFileAdmission` | Opening one PDF, or several files |
+| `ToolFiles` | File picker, reading progress, rejected files, files sent from another screen |
+| `SourceFile`, `ImageList` | The opened PDF, or a list of images |
+| `useToolJob`, `JobAction` | Running, cancelling, errors, result, ZIP of several files, next tool |
+| `useOutputName`, `OutputNameField` | Suggested and edited file name |
+| `useFieldChecks` | Stops a job while a number field has text that was not accepted |
+| `useHistory` | Undo and redo |
+| `useToolHeader`, `useFullScreenMenu` | Title, pin and menu of grid and editor screens |
+
+Rules that are easy to miss:
+
+- Pass everything the result depends on to `useToolJob` as `changes`. A finished result disappears
+  when one of them changes.
+- Set `hasEdits` when the user would have to repeat work, such as reordering or drawing.
+- Keep the main button enabled. Say what is missing with `missing`.
+- Show lengths in millimetres and convert them with `units.ts`. Font sizes stay in points.
+- In component tests, render with `renderUi` and replace `useJob`, `pdfInput` and the previews.
+- Look at the screen at 360 and 1280 pixels, in both themes and both languages.

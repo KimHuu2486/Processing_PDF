@@ -38,7 +38,7 @@ your browser. Documents are processed client-side and never leave your device.*
 |---|---|
 | **Gộp PDF / Merge PDF** | Kết hợp nhiều tài liệu theo thứ tự đã chọn. / *Combine multiple documents in your chosen order.* |
 | **Tách PDF / Split PDF** | Trích một khoảng trang liên tục thành file mới. / *Extract a continuous page range into a new file.* |
-| **Sắp xếp PDF / Organize PDF** | Đổi thứ tự, xoay hoặc xóa trang. / *Reorder, rotate, or remove pages.* |
+| **Sắp xếp trang / Organize pages** | Đổi thứ tự, xoay hoặc xóa trang. / *Reorder, rotate, or remove pages.* |
 | **Đánh số trang / Page Numbers** | Chọn phạm vi, vị trí và cỡ chữ. / *Choose the range, position, and font size.* |
 | **Ảnh sang PDF / Images to PDF** | Ghép và sắp xếp ảnh JPG hoặc PNG thành PDF. / *Arrange JPG or PNG images into a PDF.* |
 | **Quét sang PDF / Scan to PDF** | Chụp bằng camera hoặc dùng ảnh có sẵn. / *Capture with a camera or use existing images.* |
@@ -48,8 +48,10 @@ your browser. Documents are processed client-side and never leave your device.*
 
 - PDF và ảnh chỉ được đọc vào bộ nhớ của tab hiện tại.<br>
   *PDFs and images are read only into the current tab's memory.*
-- Không có database, analytics, local storage hay API xử lý tài liệu.<br>
-  *No database, analytics, local storage, or document-processing API is used.*
+- Không có database, analytics hay API xử lý tài liệu. Trình duyệt chỉ lưu ngôn ngữ, giao diện,
+  chế độ chỉ xử lý trên máy và các công cụ đã ghim hoặc dùng gần đây.<br>
+  *No database, analytics, or document-processing API is used. The browser stores only the
+  language, theme, local-only mode, and pinned or recent tools.*
 - Metadata EXIF/XMP/IPTC và comment của JPEG được loại bỏ trước khi nhúng; EXIF
   orientation vẫn được áp dụng để hiển thị đúng chiều.<br>
   *JPEG EXIF/XMP/IPTC metadata and comments are removed before embedding, while
