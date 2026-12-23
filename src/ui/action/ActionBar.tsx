@@ -28,6 +28,12 @@ export interface DownloadAction {
   fileName: string;
 }
 interface ResultFields {
+  /** What was done, when that needs more than the title. One line each. */
+  facts?: readonly string[];
+  /** A limit of the result, or how the server copy was handled. */
+  note?: string;
+  /** What was lost or changed on the way. One line each. */
+  warnings?: readonly string[];
   /** A link to a file, or an action that makes the file first. */
   download?: DownloadAction | ToolAction;
   /** Each file on its own, when the main download is a ZIP. */
@@ -50,12 +56,6 @@ export type ActionBarState =
       kind: "done";
       title: string;
       detail?: string;
-      /** What was done, when that needs more than the title. One line each. */
-      facts?: readonly string[];
-      /** A limit of the result, or how the server copy was handled. */
-      note?: string;
-      /** What was lost or changed on the way. One line each. */
-      warnings?: readonly string[];
       deleteFromServer?: ToolAction;
     } & ResultFields)
   | ({
@@ -222,22 +222,26 @@ function ResultActions({ download, files, next, startOver, children }: ResultFie
   );
 }
 
-function Done({ state, focusRef }: { state: Of<"done">; focusRef: FocusRef }) {
+function ResultDetails({
+  facts,
+  warnings,
+  note,
+  deleteFromServer,
+}: Pick<ResultFields, "facts" | "warnings" | "note"> & { deleteFromServer?: ToolAction }) {
   return (
-    <div className="grid gap-4">
-      <ResultHeading tone="success" title={state.title} detail={state.detail} focusRef={focusRef} />
-      {state.facts && state.facts.length > 0 && (
+    <>
+      {facts && facts.length > 0 && (
         <ul className="grid max-h-48 list-disc gap-1 overflow-y-auto overscroll-contain pl-8 text-sm">
-          {state.facts.map((fact) => (
+          {facts.map((fact) => (
             <li key={fact} className="wrap-anywhere">
               {fact}
             </li>
           ))}
         </ul>
       )}
-      {state.warnings && state.warnings.length > 0 && (
+      {warnings && warnings.length > 0 && (
         <ul className="grid max-h-48 gap-2 overflow-y-auto overscroll-contain text-sm">
-          {state.warnings.map((warning) => (
+          {warnings.map((warning) => (
             <li key={warning} className="flex min-w-0 gap-2">
               <Icon icon={TriangleAlert} className="text-warning" />
               <span className="min-w-0 wrap-anywhere">{warning}</span>
@@ -245,21 +249,30 @@ function Done({ state, focusRef }: { state: Of<"done">; focusRef: FocusRef }) {
           ))}
         </ul>
       )}
-      {(state.note || state.deleteFromServer) && (
+      {(note || deleteFromServer) && (
         <div className="flex flex-wrap items-center gap-x-2 text-sm text-text-2">
-          {state.note}
-          {state.deleteFromServer && (
+          {note}
+          {deleteFromServer && (
             <Button
               variant="quiet"
               tone="danger"
               className="px-2 text-sm"
-              onPress={state.deleteFromServer.onAction}
+              onPress={deleteFromServer.onAction}
             >
-              {state.deleteFromServer.label}
+              {deleteFromServer.label}
             </Button>
           )}
         </div>
       )}
+    </>
+  );
+}
+
+function Done({ state, focusRef }: { state: Of<"done">; focusRef: FocusRef }) {
+  return (
+    <div className="grid gap-4">
+      <ResultHeading tone="success" title={state.title} detail={state.detail} focusRef={focusRef} />
+      <ResultDetails {...state} />
       <ResultActions
         download={state.download}
         files={state.files}
@@ -282,6 +295,7 @@ function Partial({ state, focusRef }: { state: Of<"partial">; focusRef: FocusRef
           </li>
         ))}
       </ul>
+      <ResultDetails {...state} />
       <ResultActions
         download={state.download}
         files={state.files}
