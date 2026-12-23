@@ -1,9 +1,9 @@
 import { useI18n } from "../platform/i18n";
-import { tools } from "../platform/registry";
 import { FileName } from "../ui/files/FileName";
 import { formatBytes } from "../ui/lib/format";
 import { Button } from "../ui/primitives/Button";
 import { Dialog } from "../ui/primitives/Dialog";
+import { useAvailableTools } from "./localOnly";
 import { sendFilesTo, toolsFor } from "./openFiles";
 
 export interface OpenFilesDialogProps {
@@ -15,6 +15,7 @@ export interface OpenFilesDialogProps {
 /** Asks what to do with files that were opened before a tool was chosen. */
 export function OpenFilesDialog({ files, onClose }: OpenFilesDialogProps) {
   const { t, locale, localized } = useI18n();
+  const tools = useAvailableTools();
   const isOne = files.length === 1;
   const matches = toolsFor(tools, files);
   return (

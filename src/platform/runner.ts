@@ -157,7 +157,7 @@ export function createJobRunner({
   async function runOnServer<I>(server: ServerOperation<I>, input: I, context: OperationContext) {
     if (policy.localOnly) throw new JobError("local-only");
     const { files } = server.toForm(input);
-    const grant = await abortable(policy.requestUpload({ tool: server.title, files }), context.signal);
+    const grant = await abortable(policy.requestUpload({ tool: server.title, files, signal: context.signal }), context.signal);
     return transport.run(server, input, grant, context);
   }
 

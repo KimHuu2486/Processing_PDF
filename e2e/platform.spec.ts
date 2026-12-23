@@ -3,7 +3,8 @@ import type { Page } from "@playwright/test";
 import { makeCjkPdf, makeJpxPdf } from "../src/test/pdfFixtures";
 import { makePdf } from "./fixtures";
 import { MOUNTS } from "./support/mounts";
-import { openTool, pdfFile, upload } from "./support/app";
+import { expectPdfDownload, openTool, pdfFile, upload } from "./support/app";
+import { load, routes, run } from "./support/states";
 import { expect, test } from "./support/test";
 import { touchDrag } from "./support/touch";
 
@@ -66,4 +67,45 @@ test("a swipe over the crop frame scrolls the page behind it", async ({ page, is
   const middle = { x: Math.round(box.x + box.width / 2), y: Math.round(box.y + box.height - 20) };
   await touchDrag(page, middle, { x: middle.x, y: middle.y - 200 });
   await expect.poll(() => canvasArea.evaluate((element) => element.scrollTop)).toBeGreaterThan(100);
+});
+
+for (const route of routes.filter(({ loaded }) => loaded)) {
+  test(`${route.route} works offline once it is open`, async ({ page, context, browserName }) => {
+    test.skip(browserName !== "chromium", "Chromium is enough to show that nothing is fetched later");
+    await openTool(page, route.route, route.title);
+    await page.waitForLoadState("networkidle");
+    await context.setOffline(true);
+    await load(page, route);
+    await run(page, route);
+    await expectPdfDownload(page);
+  });
+}
+
+test("the language switch keeps the open file and its edits on full-screen tools", async ({ page }) => {
+  await openTool(page, "organize", "Sắp xếp trang");
+  await upload(page, pdfFile("trang.pdf", await makePdf(3)));
+  await page.getByRole("option").first().click();
+  await page.getByRole("button", { name: "Xoay", exact: true }).click();
+  await page.getByRole("button", { name: "Thao tác khác" }).click();
+  await page.getByRole("menuitemradio", { name: "English" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Organize pages" })).toBeVisible();
+  await expect(page.getByRole("option", { selected: true })).toHaveCount(1);
+  await expect(page.getByRole("option")).toHaveCount(3);
+  await expect(page.getByRole("button", { name: "Undo" })).toBeEnabled();
+});
+
+test("local-only mode is enforced by the browser and survives a reload", async ({ page }) => {
+  await openTool(page, "privacy", "Quyền riêng tư");
+  await page.locator("label").filter({ hasText: "Chỉ xử lý trên máy này" }).click();
+  const isOn = page.getByRole("switch", { name: /Chỉ xử lý trên máy này/ });
+  const policy = page.locator('meta[http-equiv="Content-Security-Policy"][content="connect-src \'self\'"]');
+  await expect(isOn).toBeChecked();
+  await expect(policy).toHaveCount(1);
+  await page.reload();
+  await expect(isOn).toBeChecked();
+  await expect(policy).toHaveCount(1);
+  await page.locator("label").filter({ hasText: "Chỉ xử lý trên máy này" }).click();
+  await page.getByRole("button", { name: "Tải lại" }).click();
+  await expect(isOn).not.toBeChecked();
+  await expect(policy).toHaveCount(0);
 });

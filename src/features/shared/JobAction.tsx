@@ -1,10 +1,10 @@
 import { useState } from "react";
 
+import { useAvailableTools } from "../../app/localOnly";
 import { sendFilesTo, toolsFor } from "../../app/openFiles";
 import { useI18n } from "../../platform/i18n";
 import { toPercent, type Progress } from "../../platform/job";
 import { coreMessage, type Message } from "../../platform/messages";
-import { tools } from "../../platform/registry";
 import type { ToolManifest } from "../../platform/tool";
 import { ActionBar, type ActionBarState } from "../../ui/action/ActionBar";
 import { formatBytes } from "../../ui/lib/format";
@@ -52,6 +52,7 @@ export function JobAction({
   onStartOver,
 }: JobActionProps) {
   const { t, text, locale, localized } = useI18n();
+  const tools = useAvailableTools();
   const [isAsking, setAsking] = useState(false);
   const zip = useZipDownload(job.files, job.markSaved);
 

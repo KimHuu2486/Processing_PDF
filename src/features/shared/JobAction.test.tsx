@@ -15,7 +15,7 @@ import { useToolJob } from "./useToolJob";
 let job = idleJob();
 const zip = vi.hoisted(() => ({ start: vi.fn(), prepare: vi.fn(() => () => {}) }));
 vi.mock("../../platform/useJob", () => ({ useJob: () => job }));
-vi.mock("../../platform/instance", () => ({ jobRunner: zip }));
+vi.mock("../../platform/instance", () => ({ privacyPolicy: { localOnly: false }, jobRunner: zip }));
 vi.mock("../../app/useHashRoute", async (original) => ({
   ...(await original<typeof import("../../app/useHashRoute")>()),
   holdRoute: vi.fn(() => release),

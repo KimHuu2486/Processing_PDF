@@ -225,6 +225,7 @@ describe("server and hybrid jobs", () => {
     expect(requestUpload).toHaveBeenCalledWith({
       tool: serverOperation.title,
       files: [expect.objectContaining({ name: "a.pdf" })],
+      signal: expect.any(AbortSignal),
     });
     expect(runOnServer).toHaveBeenCalledOnce();
     expect(workers).toHaveLength(0);

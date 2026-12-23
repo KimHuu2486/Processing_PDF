@@ -11,6 +11,8 @@ export interface UploadGrant {
 export interface UploadRequest {
   readonly tool: Localized;
   readonly files: readonly InputFile[];
+  /** Aborts when the job is cancelled, which also withdraws the question. */
+  readonly signal?: AbortSignal;
 }
 
 export interface PrivacyPolicy {

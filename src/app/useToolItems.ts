@@ -1,13 +1,14 @@
 import { useMemo } from "react";
 
 import { useI18n } from "../platform/i18n";
-import { tools } from "../platform/registry";
 import type { ToolItem } from "../ui/tools";
+import { useAvailableTools } from "./localOnly";
 import { useToolList } from "./preferences";
 
-/** The registered tools as the homepage and search show them. */
+/** The available tools as the homepage and search show them. */
 export function useToolItems(): readonly ToolItem[] {
   const { localized } = useI18n();
+  const tools = useAvailableTools();
   const pinned = useToolList("pinned");
   return useMemo(
     () =>
@@ -21,6 +22,6 @@ export function useToolItems(): readonly ToolItem[] {
         execution,
         pinned: pinned.includes(id),
       })),
-    [localized, pinned],
+    [localized, pinned, tools],
   );
 }
