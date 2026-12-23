@@ -52,7 +52,10 @@ async function copied(page: Page) {
       { once: true },
     );
   });
-  await page.keyboard.press("Control+c");
+  // Headless WebKit ignores the keys on every page, but not the command behind them.
+  const isWebKit = page.context().browser()!.browserType().name() === "webkit";
+  if (isWebKit) await page.evaluate(() => document.execCommand("copy"));
+  else await page.keyboard.press("Control+c");
   await expect(page.locator("body[data-copied]")).toHaveCount(1);
   return page.evaluate(() => document.body.dataset.copied!);
 }
