@@ -80,14 +80,31 @@ export function frameOf(page: PDFPage): PageFrame {
   return frameOfBox(visibleBox(page), normalizeRotation(page.getRotation().angle));
 }
 
+/** Points per unit of the page. */
+function unitOf(page: PDFPage): number {
+  const unit = page.node.lookup(PDFName.of("UserUnit"));
+  return unit instanceof PDFNumber && unit.asNumber() > 0 ? unit.asNumber() : 1;
+}
+
 /** From points from the top left of the displayed page, as screens use them, to the frame of the page. */
 export function displayedToFrame(page: PDFPage, { x, y, width, height }: PdfBox): PdfBox {
-  const unit = page.node.lookup(PDFName.of("UserUnit"));
-  const scale = unit instanceof PDFNumber && unit.asNumber() > 0 ? unit.asNumber() : 1;
+  const scale = unitOf(page);
   return { x: x / scale, y: frameOf(page).height - (y + height) / scale, width: width / scale, height: height / scale };
 }
 
 /** From points from the top left of the displayed page to the coordinates of its content. */
 export function displayedToPage(page: PDFPage, box: PdfBox): PdfBox {
   return transformBox(frameOf(page).toPdf, displayedToFrame(page, box));
+}
+
+/** The opposite of `displayedToPage`. */
+export function pageToDisplayed(page: PDFPage, box: PdfBox): PdfBox {
+  const frame = frameOf(page);
+  const [a, b, c, d, e, f] = frame.toPdf;
+  // The matrix only turns and moves, so its transpose turns back.
+  const inFrame = transformBox([a, c, b, d, -(a * e + b * f), -(c * e + d * f)], box);
+  const scale = unitOf(page);
+  return {
+    x: inFrame.x * scale, y: (frame.height - inFrame.y - inFrame.height) * scale, width: inFrame.width * scale, height: inFrame.height * scale,
+  };
 }

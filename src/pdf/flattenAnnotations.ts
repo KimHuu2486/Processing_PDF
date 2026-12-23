@@ -35,7 +35,7 @@ export function keepAnnotations(page: PDFPage, test: (annotation: PageAnnotation
   else page.node.set(ANNOTS, page.doc.context.obj(kept.map(({ item }) => item)));
 }
 
-function isHidden({ doc }: PDFPage, { dict }: PageAnnotation): boolean {
+export function isHidden({ doc }: PDFPage, { dict }: Pick<PageAnnotation, "dict">): boolean {
   const flags = resolve(doc.context, dict.get(name("F")));
   return flags instanceof PDFNumber && (flags.asNumber() & (HIDDEN | NO_VIEW)) !== 0;
 }
