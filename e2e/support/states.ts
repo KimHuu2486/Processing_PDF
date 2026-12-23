@@ -1,8 +1,8 @@
 // Every route in its empty and loaded states, for layout and accessibility specs.
 import type { Page } from "@playwright/test";
 
-import { makePdf, makePng } from "../fixtures";
-import { pdfFile, pngFile, upload, type UploadFile } from "./app";
+import { makePdf, makePng, textInputs } from "../fixtures";
+import { holdPrinting, pdfFile, pngFile, upload, type UploadFile } from "./app";
 import { expect } from "./test";
 
 export interface Route {
@@ -42,6 +42,7 @@ export const routes: Route[] = [
   { route: "pdf-to-images", title: "PDF sang ảnh", titleEn: "PDF to images", picker: "Chọn tệp", loaded: { action: "Lưu thành ảnh", actionEn: "Save as images", kind: "pdf", files: 1, result: "zip" } },
   { route: "pdf-to-powerpoint", title: "PDF sang PowerPoint", titleEn: "PDF to PowerPoint", picker: "Chọn tệp", loaded: { action: "Chuyển sang PowerPoint", actionEn: "Convert to PowerPoint", kind: "pdf", files: 1, result: "file" } },
   { route: "pdf-to-text", title: "PDF sang văn bản", titleEn: "PDF to text", picker: "Chọn tệp", loaded: { action: "Lấy chữ", actionEn: "Get text", kind: "pdf", files: 1, result: "file" } },
+  { route: "text-to-pdf", title: "Văn bản sang PDF", titleEn: "Text to PDF", picker: "Chọn tệp", loaded: { action: "Tạo PDF", actionEn: "Create PDF", kind: "pdf", files: 1, file: () => ({ name: "a.md", mimeType: "text/markdown", buffer: textInputs().markdown }) } },
 ];
 
 /** Uploads `files` files of `pages` pages whose names start with `stem`, and waits for the preview. */

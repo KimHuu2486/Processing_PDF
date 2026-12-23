@@ -92,3 +92,12 @@ export async function removeFile(page: Page, name: string) {
 export async function choose(page: Page, option: string): Promise<void> {
   await page.locator("label").filter({ has: page.getByRole("radio", { name: option, exact: true }) }).click();
 }
+
+/** Counts calls of the print dialog on the page's frame instead of opening it. */
+export async function holdPrinting(page: Page): Promise<void> {
+  await page.locator("iframe").evaluate((frame) => {
+    (frame as HTMLIFrameElement).contentWindow!.print = () => {
+      frame.dataset.printed = `${Number(frame.dataset.printed ?? 0) + 1}`;
+    };
+  });
+}
