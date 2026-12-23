@@ -84,7 +84,7 @@ def powerpoint(*titles: str, picture: bytes | None = None) -> bytes:
     return _saved(deck)
 
 
-def edit(data: bytes, change: Callable[[dict[str, bytes]], None]) -> bytes:
+def edit(data: bytes, change: Callable[[dict[str, bytes]], object]) -> bytes:
     """Change the parts of a package."""
     with zipfile.ZipFile(io.BytesIO(data)) as archive:
         parts = {name: archive.read(name) for name in archive.namelist()}

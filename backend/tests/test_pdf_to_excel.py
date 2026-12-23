@@ -4,7 +4,7 @@ from typing import Any
 import openpyxl
 import pytest
 
-from app.numbers import read_number
+from app.numbers import read_column, read_number
 from tests.page_samples import Page, draw, scan
 from tests.tool_run import run_tool, succeed
 
@@ -67,3 +67,46 @@ def test_clear_numbers(text: str, value: float) -> None:
 )  # fmt: skip
 def test_unclear_numbers_stay_text(text: str) -> None:
     assert read_number(text) is None
+
+
+@pytest.mark.parametrize(
+    ("column", "values"),
+    [
+        # Another value settles which separator is which.
+        (["5.000.000", "450.000"], [5000000, 450000]),
+        (["450,000", "1,250,000"], [450000, 1250000]),
+        (["1.234", "2,5"], [1234, 2.5]),
+        (["1.234", "2.5"], [1.234, 2.5]),
+        (["1.234", "10 000,5"], [1234, 10000.5]),
+        (["-1.234", "1.234%", "0,5"], [-1234, 12.34, 0.5]),
+        # Nothing does, or two values disagree.
+        (["450.000", "12"], [None, None]),
+        (["450.000", "1 000 000"], [None, None]),
+        (["1.234", "5,000"], [None, None]),
+        (["1.234", "2,5", "2.5"], [None, None, None]),
+        # Each value is clear by itself.
+        (["2,5", "2.5"], [2.5, 2.5]),
+        # Figures that are no number, such as codes and dates.
+        (["12", "0123"], [None, None]),
+        (["Date", "12", "12.05.2026"], [None, None, None]),
+        # A heading, words and empty cells do not matter.
+        (["01/2026", "12"], [None, 12]),
+        (["Price", "12", "", "-", "n/a", "5 kg"], [None, 12, None, None, None, None]),
+    ],
+)
+def test_a_column_is_decided_as_a_whole(column: list[str], values: list[float | None]) -> None:
+    numbers = read_column(column)
+    assert [number and number.value for number in numbers] == [
+        None if value is None else pytest.approx(value) for value in values
+    ]
+
+
+def test_columns_in_the_workbook() -> None:
+    rows = [["Total", "Part"], ["5.000.000", "1.234"], ["450.000", "12"]]
+    sheet = convert(draw(Page().grid(72, 72, rows)))[0].worksheets[0]
+    assert [list(row) for row in sheet.values] == [
+        ["Total", "Part"],
+        [5000000, "1.234"],
+        [450000, "12"],
+    ]
+    assert sheet["A3"].number_format == "#,##0"

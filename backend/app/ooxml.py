@@ -19,7 +19,7 @@ from typing import IO, Any
 from lxml import etree
 
 from app.errors import ToolError
-from app.filetypes import OOXML, FileType
+from app.filetypes import OOXML, XLSX, FileType
 
 MAX_CELLS = 50_000
 _MAX_XML_BYTES = 30 * 1024 * 1024
@@ -30,21 +30,28 @@ _ELSEWHERE = re.compile(r"[:\\]|^//")
 _DOCTYPE = tuple("<!DOCTYPE".encode(name) for name in ("ascii", "utf-16-le", "utf-16-be"))
 # Letters with two marks, and those that Western fonts lack.
 # A part without any of these is copied as it is.
-_INTERESTING = (b"instr", b"Relationship", b"Types", b"worksheet", b"externalLink", b"sld",
-                b"svg", b"definedName", b"formula")  # fmt: skip
+_INTERESTING = (
+    b"instr", b"Relationship", b"Types", b"worksheet", b"externalLink", b"sld",
+    b"svg", b"definedName", b"formula", b"oleObj", b"OLEObject", b"objectEmbed",
+    b"objectLink", b"altChunk", b"subDoc", b"ocx", b"oMath", b"/chartex",
+    b"dataModel", b"absoluteAnchor",
+)  # fmt: skip
 _VIETNAMESE = re.compile("[\u1ea0-\u1ef9\u01a0\u01a1\u01af\u01b0]")
 
 _ACTIVE_CONTENT = {"vbaproject": "macros", "macroenabled": "macros", "macrosheet": "macros",
                    "activex": "activex"}  # fmt: skip
 _ACTIVE_RELATIONSHIPS = {
-    "vbaProject": "macros",
-    "xlMacrosheet": "macros",
-    "xlIntlMacrosheet": "macros",
+    "vbaproject": "macros",
+    "xlmacrosheet": "macros",
+    "xlintlmacrosheet": "macros",
     "control": "activex",
-    "activeXControlBinary": "activex",
-    "oleObject": "embedded-object",
+    "activexcontrolbinary": "activex",
+    "oleobject": "embedded-object",
 }
-_UNWANTED_RELATIONSHIPS = {"aFChunk", "subDocument", "connections", "queryTable"}
+_UNWANTED_RELATIONSHIPS = {"afchunk", "subdocument", "connections", "querytable"}
+# LibreOffice follows the ID in these elements whatever the relationship says it is.
+_OBJECTS = ("oleObj", "oleObject", "OLEObject", "objectEmbed", "objectLink")
+_IMPORTS = ("altChunk", "subDoc")
 
 # Fields that only use the document itself. Others keep the result that was saved.
 _SAFE_FIELDS = {
@@ -119,6 +126,14 @@ def _remove(element: etree._Element) -> None:
         parent.remove(element)
 
 
+def _has_replacement(element: etree._Element) -> bool:
+    """Office stores a picture for programs that do not know the content."""
+    choice = next(element.iterancestors("{*}Choice"), None)
+    if choice is None:
+        return False
+    return any(len(item) > 0 for item in choice.itersiblings("{*}Fallback"))
+
+
 def _is_safe_field(instruction: str) -> bool:
     words = instruction.split(None, 1)
     if not words:
@@ -132,10 +147,18 @@ def _is_safe_field(instruction: str) -> bool:
 
 
 class _Cleaner:
-    def __init__(self, prepared: Prepared, file_type: FileType, fit_to_width: bool) -> None:
+    def __init__(
+        self,
+        prepared: Prepared,
+        file_type: FileType,
+        fit_to_width: bool = False,
+        *,
+        embedded: bool = False,
+    ) -> None:
         self._prepared = prepared
         self._type = file_type
         self._fit_to_width = fit_to_width
+        self._embedded = embedded
         self._cells = 0
         self._changes: dict[str, Callable[[etree._Element], None]] = {
             "Types": self._content_types,
@@ -144,9 +167,10 @@ class _Cleaner:
             "externalLink": self._external_links,
             "sld": self._slide,
             "svg": self._picture,
+            "wsDr": self._sheet_drawing,
         }
 
-    def package(self, reader: IO[bytes], writer: IO[bytes], *, embedded: bool = False) -> None:
+    def package(self, reader: IO[bytes], writer: IO[bytes]) -> None:
         with (
             zipfile.ZipFile(reader) as source,
             zipfile.ZipFile(writer, "w", zipfile.ZIP_DEFLATED, compresslevel=1) as target,
@@ -156,12 +180,16 @@ class _Cleaner:
                     continue
                 name = info.filename
                 inner = next((t for t in OOXML if name.lower().endswith(t.extension)), None)
-                if inner is not None and not embedded:
-                    cleaner = _Cleaner(self._prepared, inner, False)
+                if inner is not None and not self._embedded:
+                    cleaner = _Cleaner(self._prepared, inner, embedded=True)
                     with source.open(info) as old, target.open(name, "w") as new:
-                        cleaner.package(old, new, embedded=True)
+                        cleaner.package(old, new)
                     continue
                 data = source.read(info)
+                if self._type is XLSX and name.lower().endswith(".bin"):
+                    # LibreOffice reads it as a binary sheet, which is not checked here.
+                    # Ordinary workbooks keep printer settings in such parts.
+                    data = b""
                 # By content: a relationship can point to a part with any name.
                 data = self._part(data) if _XML_START.match(data) else data
                 if name == self._type.required_parts[-1] and _MAIN_ROOT.search(data) is None:
@@ -178,9 +206,14 @@ class _Cleaner:
         change = self._changes.get(_name(root))
         if change:
             change(root)
+        if _name(root) == "ocx":
+            raise ToolError("active-content-blocked", {"kind": "activex"})
         if _name(root) != "Types":
+            self._objects(root)
             self._fields(root)
             self._formulas(root)
+            if not self._embedded:
+                self._count_losses(root)
         self._look_for_vietnamese(etree.tostring(root, encoding="unicode"))
         return bytes(etree.tostring(root, xml_declaration=True, encoding="UTF-8", standalone=True))
 
@@ -198,7 +231,7 @@ class _Cleaner:
 
     def _relationships(self, root: etree._Element) -> None:
         for element in list(_elements(root, "Relationship")):
-            kind = element.get("Type", "").rpartition("/")[2]
+            kind = element.get("Type", "").rpartition("/")[2].lower()
             target = element.get("Target", "").strip()
             external = element.get("TargetMode") == "External" or bool(_ELSEWHERE.search(target))
             if external:
@@ -210,6 +243,43 @@ class _Cleaner:
                 continue
             _remove(element)
             self._prepared.removed["externalReferences"] += 1
+
+    def _objects(self, root: etree._Element) -> None:
+        for element in _elements(root, *_OBJECTS):
+            linked = (
+                _name(element) == "objectLink"
+                or element.get("Type") == "Link"
+                or element.get("link") is not None
+                or element.find("{*}link") is not None
+            )
+            if not linked:
+                raise ToolError("active-content-blocked", {"kind": "embedded-object"})
+            # The saved picture stays. The ID could still lead to a part of the file.
+            while found := _attribute(element, "id"):
+                del element.attrib[found[0]]
+        for element in list(_elements(root, *_IMPORTS)):
+            _remove(element)
+            self._prepared.removed["externalReferences"] += 1
+
+    def _count_losses(self, root: etree._Element) -> None:
+        """What LibreOffice leaves out without saying so."""
+        # Equations need LibreOffice Math, which the image does not have.
+        equations = sum(not _has_replacement(item) for item in _elements(root, "oMath"))
+        if equations:
+            self._prepared.removed["equations"] += equations
+        space = etree.QName(root).namespace or ""
+        if _name(root) == "chartSpace" and space.endswith("/chartex"):
+            self._prepared.removed["charts"] += 1
+        # Office stores a drawing of the result, and only that is shown reliably.
+        if _name(root) == "dataModel" and root.find(".//{*}dataModelExt[@relId]") is None:
+            self._prepared.removed["smartArt"] += 1
+
+    def _sheet_drawing(self, root: etree._Element) -> None:
+        # Excel fills a chart sheet whatever the size says; LibreOffice shows nothing at zero.
+        for size in root.iterfind("{*}absoluteAnchor/{*}ext"):
+            if size.get("cx") == "0" or size.get("cy") == "0":
+                size.set("cx", "9300000")
+                size.set("cy", "6070000")
 
     def _fields(self, root: etree._Element) -> None:
         # Fields nest and can span paragraphs. None marks a field past its instruction.

@@ -24,7 +24,8 @@ _SCRIPTING = "/org.openoffice.Office.Common/Security/Scripting"
 _SETTINGS: tuple[tuple[str, str, str], ...] = (
     (_SCRIPTING, "MacroSecurityLevel", "3"),
     (_SCRIPTING, "DisableMacrosExecution", "true"),
-    (_SCRIPTING, "DisableActiveContent", "true"),
+    # Not DisableActiveContent: it also drops every chart. What else it stops, embedded
+    # objects and DDE, is refused or removed by ooxml.py.
     (_SCRIPTING, "DisablePythonRuntime", "true"),
     (_SCRIPTING, "DisableOLEAutomation", "true"),
     (_SCRIPTING, "CheckDocumentEvents", "true"),

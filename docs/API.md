@@ -200,13 +200,18 @@ Converted by LibreOffice, so the layout can differ from Microsoft Office. Arial,
 
 The older formats DOC, XLS and PPT are refused with `unsupported-type`: their content cannot be checked before LibreOffice opens it. DOCX, XLSX and PPTX files with a password are stored in that old container too and are refused with `type-mismatch`.
 
-Files with macros, ActiveX controls or embedded OLE objects are refused with `active-content-blocked`. Charts and their data are accepted. Everything that refers to something outside of the file is removed before the conversion, and `report.removed` counts it:
+Files with macros, ActiveX controls or embedded OLE objects are refused with `active-content-blocked`. This also applies inside embedded workbooks and whatever the object is declared as. Charts and their data are accepted. Everything that refers to something outside of the file is removed before the conversion, and `report.removed` counts it:
 
 | `report.removed` | Removed |
 |---|---|
-| `externalReferences` | Linked pictures, files, templates and data connections. Links to web and mail addresses stay |
+| `externalReferences` | Linked pictures, files, templates and data connections, and other documents that Word would insert. Links to web and mail addresses stay |
 | `fields` | Word fields that load or run something. The text saved in the document stays |
 | `formulas` | Excel formulas that load or run something, such as DDE and `WEBSERVICE`. The saved value stays |
+| `equations` | Equations, which are not drawn. Those with a saved picture are shown and not counted |
+| `charts` | Charts of the types that Office 2016 added, such as waterfall, funnel and treemap. Word leaves them out or shows the saved replacement; Excel and PowerPoint can show the title with a note instead. Other charts are drawn |
+| `smartArt` | SmartArt saved without its drawing, which can be missing. SmartArt saved by Office normally has one and is shown |
+
+Pictures, shapes, text boxes, headers and footers are drawn. Pictures that a workbook stores under a name ending in `.bin` are not, because such parts cannot be checked.
 
 ### `pdf-to-word` (30)
 
@@ -221,7 +226,13 @@ Report: `pages`, `tables`, `pictures`, `pagesWithoutText` (page numbers) and `un
 
 ### `pdf-to-excel` (31)
 
-One sheet for every table with drawn lines. Without any the job fails with `no-tables-found`. Numbers become numbers only where there is one way to read them: `1,234` and `1.234` stay text, since they mean different numbers in different countries. Text that starts like a formula stays text.
+One sheet for every table with drawn lines. Without any the job fails with `no-tables-found`. Numbers become numbers only where there is one way to read them. `1,234` and `1.234` mean different numbers in different countries, so the other values of the column decide:
+
+- If they show the separator, all values are read with it: next to `5.000.000` or `2,5`, `450.000` is 450000.
+- If nothing shows it, or two values disagree, the whole column stays text.
+- A column with other figures that are no plain number, such as dates and codes with leading zeros, stays text as a whole.
+
+Headings and words do not affect the numbers below them. Text that starts like a formula stays text.
 
 Report: `pages`, `tables`.
 

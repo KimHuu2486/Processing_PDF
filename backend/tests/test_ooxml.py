@@ -11,6 +11,7 @@ import pytest
 from app.errors import ToolError
 from app.filetypes import DOCX, PPTX, XLSX, FileType
 from app.ooxml import Prepared, prepare
+from tests import office_graphics as graphics
 from tests import office_samples as samples
 from tests.office_samples import add_relationship, edit
 
@@ -311,3 +312,147 @@ def test_svg_pictures_lose_references(tmp_path: Path) -> None:
     assert result.count(b"href=") == 2
     assert b"url(#b)" in result
     assert prepared.removed == {"externalReferences": 3}
+
+
+# LibreOffice finds embedded objects by the element that refers to them. It does
+# not look at the type of the relationship, the content type or the name.
+
+KINDS = {"docx": DOCX, "pptx": PPTX, "xlsx": XLSX}
+OBJECT = b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1" + b"\0" * 100
+BLOCKED = ("active-content-blocked", {"kind": "embedded-object"})
+
+
+@pytest.mark.parametrize("kind", KINDS)
+@pytest.mark.parametrize(
+    "relationship",
+    ["oleObject", "OLEOBJECT", "package", "image", "http://a.example/invented",
+     "http://purl.oclc.org/ooxml/officeDocument/relationships/oleObject"],
+)  # fmt: skip
+def test_objects_are_refused_under_every_relationship(
+    tmp_path: Path, kind: str, relationship: str
+) -> None:
+    data = graphics.sample(
+        kind,
+        lambda parts: graphics.add_object(
+            parts, kind, OBJECT, relationship=relationship, name="picture.png"
+        ),
+    )
+    assert refused(tmp_path, data, KINDS[kind]) == BLOCKED
+
+
+@pytest.mark.parametrize(
+    ("kind", "host"),
+    [
+        ("docx", "word/header1.xml"),
+        ("docx", "word/footer1.xml"),
+        ("pptx", "ppt/slideMasters/slideMaster1.xml"),
+        ("pptx", "ppt/slideLayouts/slideLayout7.xml"),
+        ("xlsx", "xl/drawings/d.xml"),
+    ],
+)
+def test_objects_are_refused_in_every_part(tmp_path: Path, kind: str, host: str) -> None:
+    def change(parts: dict[str, bytes]) -> None:
+        if kind == "xlsx":
+            graphics.insert(parts, host, "")
+        graphics.add_object(parts, kind, OBJECT, host=host, relationship="image")
+
+    assert refused(tmp_path, graphics.sample(kind, change), KINDS[kind]) == BLOCKED
+
+
+def test_objects_are_refused_in_the_drawing_of_a_chart(tmp_path: Path) -> None:
+    def change(parts: dict[str, bytes]) -> None:
+        chart = graphics.add_chart(parts, "pptx")
+        host = "ppt/drawings/drawing1.xml"
+        parts[host] = f"<c:userShapes {graphics.NAMES}></c:userShapes>".encode()
+        graphics.relate(parts, chart, "chartUserShapes", f"/{host}")
+        graphics.add_object(parts, "pptx", OBJECT, host=host, relationship="image")
+
+    assert refused(tmp_path, graphics.sample("pptx", change), PPTX) == BLOCKED
+
+
+def test_objects_are_refused_in_embedded_documents(tmp_path: Path) -> None:
+    inner = graphics.sample(
+        "xlsx", lambda p: graphics.add_object(p, "xlsx", OBJECT, relationship="image")
+    )
+    data = edit(samples.word(), lambda parts: parts.update({"word/embeddings/a.xlsx": inner}))
+    assert refused(tmp_path, data) == BLOCKED
+
+
+def test_a_linked_object_loses_its_target_even_when_it_is_inside(tmp_path: Path) -> None:
+    def change(parts: dict[str, bytes]) -> None:
+        graphics.add_object(parts, "docx", OBJECT, relationship="image")
+        parts["word/document.xml"] = parts["word/document.xml"].replace(
+            b'Type="Embed"', b'Type="Link"'
+        )
+
+    _, parts = clean(tmp_path, graphics.sample("docx", change))
+    element = re.search(rb"<o:OLEObject[^>]*>", parts["word/document.xml"])
+    assert element is not None
+    assert b"r:id" not in element[0]
+
+
+def test_activex_is_found_by_its_content(tmp_path: Path) -> None:
+    ocx = b'<ax:ocx xmlns:ax="http://schemas.microsoft.com/office/2006/activeX"/>'
+    data = edit(samples.word(), lambda parts: parts.update({"word/a.dat": ocx}))
+    assert refused(tmp_path, data) == ("active-content-blocked", {"kind": "activex"})
+
+
+@pytest.mark.parametrize("name", ["altChunk", "subDoc"])
+def test_imported_parts_are_removed_under_every_relationship(tmp_path: Path, name: str) -> None:
+    def change(parts: dict[str, bytes]) -> None:
+        graphics.insert(parts, "word/document.xml", f'<w:{name} {graphics.NAMES} r:id="rId1"/>')
+
+    prepared, parts = clean(tmp_path, graphics.sample("docx", change))
+    assert name.encode() not in parts["word/document.xml"]
+    assert prepared.removed == {"externalReferences": 1}
+
+
+def test_binary_parts_of_a_workbook_are_emptied(tmp_path: Path) -> None:
+    """LibreOffice reads any part with this ending as a binary sheet."""
+    data = edit(samples.excel([[1]]), lambda parts: parts.update({"xl/s.bin": b"\x81\x01\0"}))
+    assert clean(tmp_path, data, XLSX)[1]["xl/s.bin"] == b""
+
+
+@pytest.mark.parametrize("kind", KINDS)
+def test_charts_are_accepted(tmp_path: Path, kind: str) -> None:
+    data = graphics.sample(kind, lambda parts: graphics.add_chart(parts, kind))
+    assert clean(tmp_path, data, KINDS[kind])[0].removed == {}
+
+
+# What LibreOffice does not draw is counted
+
+
+def test_equations_are_counted(tmp_path: Path) -> None:
+    data = graphics.sample(
+        "docx", lambda parts: graphics.insert(parts, "word/document.xml", graphics.EQUATION * 2)
+    )
+    assert clean(tmp_path, data)[0].removed == {"equations": 2}
+
+
+@pytest.mark.parametrize(("fallback", "removed"), [("<a:p/>", {}), ("", {"equations": 1})])
+def test_equations_with_a_replacement_are_not_counted(
+    tmp_path: Path, fallback: str, removed: dict[str, int]
+) -> None:
+    xml = (
+        f'<mc:AlternateContent {graphics.NAMES}><mc:Choice Requires="a14"><m:oMath/></mc:Choice>'
+        f"<mc:Fallback>{fallback}</mc:Fallback></mc:AlternateContent>"
+    )
+    data = graphics.sample("pptx", lambda p: graphics.insert(p, graphics.HOSTS["pptx"], xml))
+    assert clean(tmp_path, data, PPTX)[0].removed == removed
+
+
+@pytest.mark.parametrize("kind", KINDS)
+def test_new_chart_types_are_counted(tmp_path: Path, kind: str) -> None:
+    chart = b'<cx:chartSpace xmlns:cx="http://schemas.microsoft.com/office/drawing/2014/chartex"/>'
+    data = graphics.sample(kind, lambda parts: parts.update({"charts/chartEx1.xml": chart}))
+    assert clean(tmp_path, data, KINDS[kind])[0].removed == {"charts": 1}
+
+
+@pytest.mark.parametrize("kind", KINDS)
+@pytest.mark.parametrize("drawing", [True, False])
+def test_smart_art_without_its_drawing_is_counted(tmp_path: Path, kind: str, drawing: bool) -> None:
+    data = graphics.sample(
+        kind, lambda parts: graphics.add_smart_art(parts, kind, "x", drawing=drawing)
+    )
+    expected = {} if drawing else {"smartArt": 1}
+    assert clean(tmp_path, data, KINDS[kind])[0].removed == expected
