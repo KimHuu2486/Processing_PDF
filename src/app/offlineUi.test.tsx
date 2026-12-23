@@ -9,6 +9,7 @@ import { ErrorBoundary } from "./ErrorBoundary";
 import { AppUi } from "./AppUi";
 
 vi.mock("../platform/registry", () => ({
+  missingTools: [],
   tools: [
     {
       id: "demo",
