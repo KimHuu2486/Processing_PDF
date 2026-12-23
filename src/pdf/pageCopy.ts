@@ -16,6 +16,7 @@ import {
 } from "pdf-lib";
 
 import { PdfToolError } from "./errors";
+import { resolve, ResourceUsage, type UsedResources } from "./pageResources";
 
 export type PageCopyWarningCode =
   /** A link or action no longer has a destination in the output. */
@@ -28,6 +29,11 @@ export type PageCopyWarningCode =
   | "article-thread-removed"
   /** Application-private or unrecognized page data was left out. */
   | "page-data-removed"
+  /**
+   * Some content could not be read, so resources that the page may not use were
+   * kept. They can include images or text of removed pages.
+   */
+  | "unused-resources-kept"
   /** Another reference led outside the selected pages. */
   | "reference-removed";
 
@@ -63,8 +69,12 @@ const CONTENTS = name("Contents");
 const MEDIA_BOX = name("MediaBox");
 const POPUP = name("Popup");
 const WIDGET = name("Widget");
+const IMAGE = name("Image");
+const TYPE_3 = name("Type3");
 const GO_TO = name("GoTo");
 const THREAD = name("Thread");
+const RESOURCES = name("Resources");
+const PROC_SET = name("ProcSet");
 const PIECE_INFO = name("PieceInfo");
 const STRUCT_PARENT = name("StructParent");
 const STRUCT_PARENTS = name("StructParents");
@@ -85,6 +95,10 @@ const WHOLE_DOCUMENT_PAGE_KEYS = names("PieceInfo", "SeparationInfo");
 const PAGE_BOUND_KEYS = names("Annots", "AA", "PresSteps");
 /** Catalog entries that pages can legitimately share. */
 const SHAREABLE_CATALOG_KEYS = names("OutputIntents", "AF", "OpenAction");
+
+const RESOURCE_CATEGORIES = names(
+  "ColorSpace", "ExtGState", "Font", "Pattern", "Properties", "Shading", "XObject",
+);
 
 const PAGE_TYPES = names("Page", "Template");
 const DOCUMENT_TYPES = names(
@@ -109,21 +123,6 @@ function isContainer(object: PDFObject | undefined): object is Container {
     object instanceof PDFArray ||
     object instanceof PDFStream
   );
-}
-
-/** Follows references, including references to references. */
-function resolve(
-  context: PDFDocument["context"],
-  value: PDFObject | undefined,
-): PDFObject | undefined {
-  const seen = new Set<PDFObject>();
-  let current = value;
-  while (current instanceof PDFRef) {
-    if (seen.has(current)) return undefined;
-    seen.add(current);
-    current = context.lookup(current);
-  }
-  return current === PDFNull ? undefined : current;
 }
 
 function isPageLike(object: PDFObject): boolean {
@@ -211,6 +210,7 @@ class SelectedPageCopier {
   private readonly staged: [PDFRef, PDFObject][] = [];
   private readonly queue: Task[] = [];
   private readonly warnings = new Map<string, PageCopyWarning>();
+  private readonly usage: ResourceUsage;
   private nameTree: Map<string, PDFObject> | undefined;
   private pageIndex = 0;
 
@@ -219,6 +219,7 @@ class SelectedPageCopier {
     private readonly indices: readonly number[],
     private readonly target: PDFDocument,
   ) {
+    this.usage = new ResourceUsage(source.context);
     this.nodes = source.getPages().map((page) => page.node);
     for (const index of indices) {
       if (!Number.isInteger(index) || index < 0 || index >= this.nodes.length) {
@@ -342,6 +343,17 @@ class SelectedPageCopier {
       while (parent && !this.forbidden.has(parent)) {
         this.forbidden.add(parent);
         parent = this.resolveDict(parent.get(PARENT));
+      }
+    }
+    // Resource dictionaries are rebuilt per page, never copied as a whole.
+    if (this.removesPages) {
+      for (const node of this.nodes) {
+        const resources = this.resolveDict(this.pageValue(node, RESOURCES));
+        if (!resources || this.forbidden.has(resources)) continue;
+        forbid(resources);
+        for (const category of RESOURCE_CATEGORIES) {
+          forbid(this.resolveDict(resources.get(category)));
+        }
       }
     }
     // Pages may show the same header stream or annotation as a removed page.
@@ -575,7 +587,7 @@ class SelectedPageCopier {
           (copy as PDFArray).push(this.copy(item, scope) ?? PDFNull);
         }
       } else if (original instanceof PDFStream) {
-        this.fillDict(original.dict, (copy as PDFStream).dict, scope);
+        this.fillWithResources(original, original.dict, (copy as PDFStream).dict, scope);
       } else if (this.annotationOwners.has(original)) {
         this.fillAnnotation(original, copy as PDFDict, scope);
       } else if (this.isDeadJump(original, scope)) {
@@ -595,12 +607,53 @@ class SelectedPageCopier {
             this.copyEntry(key, original, copy as PDFDict, scope);
           }
         }
+      } else if (this.resolve(original.get(SUBTYPE)) === TYPE_3) {
+        this.fillWithResources(original, original, copy as PDFDict, scope);
       } else {
         // Kids of a field are restored at the end, once all widgets are known.
         const skip = this.fields.has(original) ? [KIDS] : [];
         this.fillDict(original, copy as PDFDict, scope, skip);
       }
     }
+  }
+
+  /**
+   * Copies the entries of a resource dictionary that are in use. The copy is
+   * always a new dictionary; the entries themselves are shared.
+   */
+  private copyResources(resources: PDFDict, used: UsedResources): PDFDict {
+    const { context } = this.target;
+    const copy = PDFDict.withContext(context);
+    for (const [category, keys] of used.entries) {
+      const original = this.resolveDict(resources.get(name(category)));
+      if (!original) continue;
+      const group = PDFDict.withContext(context);
+      for (const key of keys) this.copyEntry(key, original, group, this.shared);
+      copy.set(name(category), group);
+    }
+    this.copyEntry(PROC_SET, resources, copy, this.shared);
+    if (!used.complete) this.warn("unused-resources-kept");
+    const isKnown = (key: PDFName) => key === PROC_SET || RESOURCE_CATEGORIES.has(key);
+    if (!resources.keys().every(isKnown)) this.warn("page-data-removed");
+    return copy;
+  }
+
+  /** Normal, rollover and down appearances of the page's annotations. */
+  private appearances(node: PDFPageLeaf): PDFStream[] {
+    const streams: PDFStream[] = [];
+    for (const item of this.resolveItems(node.get(ANNOTS))) {
+      const states = this.resolveDict(this.resolveDict(item)?.get(name("AP")));
+      for (const value of states?.values() ?? []) {
+        const appearance = this.resolve(value);
+        const candidates =
+          appearance instanceof PDFDict ? appearance.values() : [appearance];
+        for (const candidate of candidates) {
+          const stream = this.resolve(candidate);
+          if (stream instanceof PDFStream) streams.push(stream);
+        }
+      }
+    }
+    return streams;
   }
 
   private copyEntry(
@@ -635,6 +688,27 @@ class SelectedPageCopier {
     }
   }
 
+  /** Fills a stream or Type 3 font, whose resources are its own. */
+  private fillWithResources(
+    owner: PDFStream | PDFDict,
+    original: PDFDict,
+    copy: PDFDict,
+    scope: Scope,
+  ): void {
+    if (!this.removesPages) {
+      this.fillDict(original, copy, scope);
+      return;
+    }
+    this.fillDict(original, copy, scope, [RESOURCES]);
+    const resources = this.resolveDict(original.get(RESOURCES));
+    if (resources && this.resolve(original.get(SUBTYPE)) !== IMAGE) {
+      copy.set(
+        RESOURCES,
+        this.copyResources(resources, this.usage.ofOwner(owner, resources)),
+      );
+    }
+  }
+
   private fillAnnotation(original: PDFDict, copy: PDFDict, scope: Scope): void {
     if (this.resolve(original.get(SUBTYPE)) === WIDGET) this.warn("form-detached");
     this.fillDict(original, copy, scope, [P, DEST, KIDS]);
@@ -654,13 +728,19 @@ class SelectedPageCopier {
 
     const entries = new Map(node.entries());
     for (const key of INHERITABLE_PAGE_KEYS) {
-      if (this.resolve(entries.get(key))) continue;
-      const inherited = this.inheritedValue(node, key);
-      if (inherited) entries.set(key, inherited);
+      const value = this.pageValue(node, key);
+      if (value) entries.set(key, value);
     }
     for (const [key, value] of entries) {
       if (key === PARENT) continue;
-      if (key === STRUCT_PARENTS) {
+      if (key === RESOURCES && this.removesPages) {
+        const resources =
+          this.resolveDict(value) ?? PDFDict.withContext(this.source.context);
+        copy.set(RESOURCES, this.copyResources(
+          resources,
+          this.usage.ofPage(node, resources, this.appearances(node)),
+        ));
+      } else if (key === STRUCT_PARENTS) {
         this.warn("structure-removed");
       } else if (key === BEAD) {
         this.warn("article-thread-removed");
@@ -695,9 +775,10 @@ class SelectedPageCopier {
     return copy;
   }
 
-  private inheritedValue(node: PDFPageLeaf, key: PDFName): PDFObject | undefined {
+  /** The page's own value, or the one it inherits from the page tree. */
+  private pageValue(node: PDFPageLeaf, key: PDFName): PDFObject | undefined {
     const seen = new Set<PDFDict>();
-    let parent = this.resolveDict(node.get(PARENT));
+    let parent: PDFDict | undefined = node;
     while (parent && !seen.has(parent)) {
       seen.add(parent);
       const value = parent.get(key);
