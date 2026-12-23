@@ -13,6 +13,7 @@ export interface Route {
   picker: string;
   /** Present for tools: what a loaded state consists of. */
   loaded?: {
+    /** Name of the main button, as the source of a regular expression. */
     action: string;
     actionEn: string;
     kind: "pdf" | "image";
@@ -29,10 +30,16 @@ async function moveCropCorner(page: Page) {
   await page.keyboard.press("Shift+ArrowDown");
 }
 
+const selectFirstPage = (page: Page) => page.getByRole("option").first().click();
+const rotateAll = (page: Page) => page.getByRole("button", { name: /^(Xoay phải|Rotate right)$/ }).click();
+
 export const routes: Route[] = [
   { route: "", title: "Công cụ PDF", titleEn: "PDF tools", picker: "Mở tệp" },
   { route: "merge", title: "Gộp PDF", titleEn: "Merge PDF", picker: "Chọn các tệp", loaded: { action: "Gộp PDF", actionEn: "Merge PDF", kind: "pdf", files: 2 } },
   { route: "split", title: "Tách PDF", titleEn: "Split PDF", picker: "Chọn tệp", loaded: { action: "Tách PDF", actionEn: "Split PDF", kind: "pdf", files: 1, hasSeveralResults: true } },
+  { route: "extract-pages", title: "Trích trang", titleEn: "Extract pages", picker: "Chọn tệp", loaded: { action: "Lưu (\\d+ )?trang", actionEn: "Save (\\d+ )?pages?", kind: "pdf", files: 1, prepare: selectFirstPage } },
+  { route: "remove-pages", title: "Xóa trang", titleEn: "Remove pages", picker: "Chọn tệp", loaded: { action: "Xóa (\\d+ )?trang", actionEn: "Delete (\\d+ )?pages?", kind: "pdf", files: 1, prepare: selectFirstPage } },
+  { route: "rotate", title: "Xoay trang", titleEn: "Rotate pages", picker: "Chọn tệp", loaded: { action: "Lưu PDF", actionEn: "Save PDF", kind: "pdf", files: 1, prepare: rotateAll } },
   { route: "organize", title: "Sắp xếp trang", titleEn: "Organize pages", picker: "Chọn tệp", loaded: { action: "Lưu PDF", actionEn: "Save PDF", kind: "pdf", files: 1 } },
   { route: "page-numbers", title: "Đánh số trang", titleEn: "Page numbers", picker: "Chọn tệp", loaded: { action: "Thêm số trang", actionEn: "Add page numbers", kind: "pdf", files: 1 } },
   { route: "images-to-pdf", title: "Ảnh sang PDF", titleEn: "Images to PDF", picker: "Chọn ảnh", loaded: { action: "Tạo PDF", actionEn: "Create PDF", kind: "image", files: 1 } },
