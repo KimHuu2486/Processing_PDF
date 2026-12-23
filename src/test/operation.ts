@@ -1,4 +1,4 @@
-import { PDFDocument, degrees } from "pdf-lib";
+import { PDFDocument, degrees } from "@cantoo/pdf-lib";
 
 import type { InputFile, JobOutput, Progress } from "../platform/job";
 import type { LocalOperation } from "../platform/operation";

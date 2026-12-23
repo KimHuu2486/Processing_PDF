@@ -1,4 +1,4 @@
-import { degrees, rgb, StandardFonts } from "pdf-lib";
+import { degrees, rgb, StandardFonts } from "@cantoo/pdf-lib";
 
 import { loadPdf, savePdf } from "../../pdf/document";
 import { calculatePageNumberPlacement, normalizeRotation } from "../../pdf/geometry";

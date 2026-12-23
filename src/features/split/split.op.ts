@@ -1,4 +1,4 @@
-import { PDFDocument } from "pdf-lib";
+import { PDFDocument } from "@cantoo/pdf-lib";
 
 import { loadPdf, savePdf } from "../../pdf/document";
 import { copySelectedPages } from "../../pdf/pageCopy";

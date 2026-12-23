@@ -1,4 +1,4 @@
-import { EncryptedPDFError, PDFDocument } from "pdf-lib";
+import { EncryptedPDFError, PDFDocument } from "@cantoo/pdf-lib";
 
 import { describeError, JobError } from "../platform/errors";
 import type { InputFile, JobOutput, OperationContext } from "../platform/job";

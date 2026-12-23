@@ -1,4 +1,4 @@
-import { degrees, PDFDocument } from "pdf-lib";
+import { degrees, PDFDocument } from "@cantoo/pdf-lib";
 
 import { loadPdf, savePdf } from "../../pdf/document";
 import { normalizeRotation } from "../../pdf/geometry";

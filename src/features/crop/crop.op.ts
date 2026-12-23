@@ -1,4 +1,4 @@
-import type { PDFPage } from "pdf-lib";
+import type { PDFPage } from "@cantoo/pdf-lib";
 
 import { loadPdf, savePdf } from "../../pdf/document";
 import { isCropLargeEnough, normalizedCropToBox, normalizeRotation } from "../../pdf/geometry";

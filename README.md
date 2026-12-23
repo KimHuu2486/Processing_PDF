@@ -88,7 +88,7 @@ npm run test:e2e
 | Nhóm / Area | Công nghệ / Technologies |
 |---|---|
 | **UI** | React 19, TypeScript 5, Tailwind CSS 4 |
-| **PDF** | pdf-lib, PDF.js |
+| **PDF** | @cantoo/pdf-lib, PDF.js |
 | **Tooling** | Vite 8, Vitest 4, Playwright |
 | **Architecture** | Static web app, Web Worker |
 

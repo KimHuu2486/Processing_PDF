@@ -1,4 +1,4 @@
-import { degrees, PDFDocument, type PDFImage, rgb } from "pdf-lib";
+import { degrees, PDFDocument, type PDFImage, rgb } from "@cantoo/pdf-lib";
 
 import { describeError, JobError } from "../platform/errors";
 import type { JobOutput, OperationContext } from "../platform/job";

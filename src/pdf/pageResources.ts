@@ -12,7 +12,7 @@ import {
   PDFRawStream,
   PDFRef,
   PDFStream,
-} from "pdf-lib";
+} from "@cantoo/pdf-lib";
 
 import {
   decodeNameEscapes,

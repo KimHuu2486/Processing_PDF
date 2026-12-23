@@ -10,7 +10,7 @@ import {
   PDFRef,
   PDFStream,
   PDFString,
-} from "pdf-lib";
+} from "@cantoo/pdf-lib";
 import { describe, expect, it } from "vitest";
 
 import merge from "../features/merge/merge.op";
