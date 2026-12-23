@@ -209,6 +209,10 @@ output name, a short summary, and a check of settings read from a file. Example:
   hidden while there are several files.
 - A tool that joins its files, such as `merge`, has `combine` in its step.
 - Tools that need work on single pages have no step, and take one file.
+- A step with `place` can only be the first or the last of a workflow, because other tools cannot open a
+  file with a password. `unlock` is first and `protect` is last.
+- A new password is a `secret` of the step. The workflow asks for it before each run and passes it on in
+  the context, never in the settings, because settings are saved and exported.
 
 `features/workflows` keeps workflows in `localStorage` under `pdf-tools.workflows` and exports the same
 format. `workflowFile.ts` reads both strictly. Raise its version when the settings of a step change in
