@@ -40,6 +40,7 @@ export const routes: Route[] = [
   { route: "compress", title: "Giảm dung lượng", titleEn: "Compress PDF", picker: "Chọn tệp", loaded: { action: "Giảm dung lượng", actionEn: "Compress PDF", kind: "pdf", files: 1 } },
   { route: "page-colors", title: "Đổi màu trang", titleEn: "Page colors", picker: "Chọn tệp", loaded: { action: "Đổi màu trang", actionEn: "Change page colors", kind: "pdf", files: 1 } },
   { route: "pdf-to-images", title: "PDF sang ảnh", titleEn: "PDF to images", picker: "Chọn tệp", loaded: { action: "Lưu thành ảnh", actionEn: "Save as images", kind: "pdf", files: 1, result: "zip" } },
+  { route: "pdf-to-powerpoint", title: "PDF sang PowerPoint", titleEn: "PDF to PowerPoint", picker: "Chọn tệp", loaded: { action: "Chuyển sang PowerPoint", actionEn: "Convert to PowerPoint", kind: "pdf", files: 1, result: "file" } },
 ];
 
 /** Uploads `files` files of `pages` pages whose names start with `stem`, and waits for the preview. */
