@@ -66,6 +66,7 @@ const messages = {
 
 
   "core.preview.page": "Xem trước trang {page}",
+  "core.preview.choose-page": "Xem trước trang",
   "core.preview.page-failed": "Không hiển thị được trang này",
 
   "core.images.retake": "Chụp lại",
@@ -73,6 +74,13 @@ const messages = {
   "core.images.summary": "{count} ảnh, {size}",
 
   "core.tool.output-name": "Tên tệp",
+  "core.tool.pages": "Trang áp dụng",
+  "core.tool.all-pages": "Để trống để áp dụng cho mọi trang.",
+  "core.tool.check-fields": "Kiểm tra lại các ô được đánh dấu.",
+  "core.paper.label": "Khổ giấy",
+  "core.paper.custom": "Kích thước khác",
+  "core.paper.width": "Chiều rộng (mm)",
+  "core.paper.height": "Chiều cao (mm)",
   "core.tool.pages-and-size": "{count} trang, {size}",
 
 
@@ -147,6 +155,7 @@ const messages = {
   "core.ui.files.drag-cancelled": "Đã hủy. {name} về vị trí cũ.",
   "core.ui.grid.label": "Các trang",
   "core.ui.grid.instructions": "Phím mũi tên để đi giữa các trang, phím cách để chọn, Shift và mũi tên để chọn nhiều trang, Alt và mũi tên để di chuyển trang.",
+  "core.ui.grid.select-instructions": "Phím mũi tên để đi giữa các trang, phím cách để chọn, Shift và mũi tên để chọn nhiều trang.",
   "core.ui.grid.page": "Trang {position} trên {count}",
   "core.ui.grid.page-moved": "Trang {position} trên {count}, gốc là trang {original}",
   "core.ui.grid.original": "gốc {page}",

@@ -36,6 +36,8 @@ export interface GridPage {
   aspect?: number;
   /** Extra clockwise turn in degrees. */
   rotation?: number;
+  /** A word about the page, such as "blank". Shown under it and part of its name. */
+  note?: string;
 }
 
 export interface PageGridProps<P extends GridPage = GridPage> {
@@ -82,7 +84,7 @@ function PageTile<P extends GridPage>({
     <div
       role="option"
       data-page-id={page.id}
-      aria-label={strings.pages.page(position, count, original)}
+      aria-label={[strings.pages.page(position, count, original), page.note].filter(Boolean).join(", ")}
       aria-selected={isSelected}
       aria-setsize={count}
       aria-posinset={position}
@@ -124,9 +126,9 @@ function PageTile<P extends GridPage>({
       <span aria-hidden className="text-xs leading-[18px] text-text-2 tabular-nums">
         {position}
       </span>
-      {original !== undefined && (
+      {(page.note ?? original) !== undefined && (
         <span aria-hidden className="text-xs leading-[18px] text-text-3 tabular-nums">
-          {strings.pages.original(original)}
+          {page.note ?? strings.pages.original(original!)}
         </span>
       )}
     </div>
@@ -417,7 +419,7 @@ export function PageGrid<P extends GridPage>({
         </div>
       )}
       <p id={helpId} hidden>
-        {strings.pages.instructions}
+        {onMove ? strings.pages.instructions : strings.pages.selectInstructions}
       </p>
       <p role="status" className="sr-only">
         {announcement}

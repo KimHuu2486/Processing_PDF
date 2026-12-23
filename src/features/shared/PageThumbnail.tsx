@@ -1,7 +1,7 @@
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import { useCallback } from "react";
 
-import { PdfPageCanvas } from "../shared/pdfPreview";
+import { PdfPageCanvas } from "./pdfPreview";
 
 export interface PageThumbnailProps {
   document: PDFDocumentProxy;
