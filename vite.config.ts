@@ -6,6 +6,7 @@ import { extname, join } from "node:path";
 import type { Plugin } from "vite";
 import { defineConfig } from "vitest/config";
 
+import { serviceWorker } from "./src/offline/buildPlugin";
 import { allowApiOrigin, parseApiOrigin } from "./src/platform/csp";
 
 /** Adds the backend origin to the page's CSP, only when one is configured. */
@@ -83,7 +84,7 @@ const appFiles = new Map([
 export default defineConfig({
   // Relative URLs plus hash routes: one artifact works at "/" and under a repository path.
   base: "./",
-  plugins: [react(), tailwindcss(), apiOriginCsp(), copiedFiles(appFiles)],
+  plugins: [react(), tailwindcss(), apiOriginCsp(), copiedFiles(appFiles), serviceWorker(import.meta.dirname)],
   build: {
     target: "es2022",
     sourcemap: true,

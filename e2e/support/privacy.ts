@@ -9,8 +9,8 @@ export interface SeenRequest {
   hasBody: boolean;
 }
 
-/** Built files, the theme script, the font licences, and the decoders, CMaps and fonts that PDF.js loads when a document needs them. */
-const APP_FILE = /^(theme-bootstrap\.js|licenses\/[\w-]+\.txt|assets\/[^/]+|pdfjs\/[\d.]+\/(cmaps|iccs|standard_fonts|wasm)\/[\w.-]+)$/;
+/** Built files, the service worker, the manifest and its icons, the theme script, the font licences, and the decoders, CMaps and fonts that PDF.js loads when a document needs them. */
+const APP_FILE = /^(theme-bootstrap\.js|sw\.js|manifest\.webmanifest|icons\/[\w-]+\.(png|svg)|licenses\/[\w-]+\.txt|assets\/[^/]+|pdfjs\/[\d.]+\/(cmaps|iccs|standard_fonts|wasm)\/[\w.-]+)$/;
 
 /** Why a request breaks the local-only promise, or null when it is harmless. */
 export function requestViolation({ url, method, hasBody }: SeenRequest, baseURL: string): string | null {

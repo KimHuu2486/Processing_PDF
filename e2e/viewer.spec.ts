@@ -243,7 +243,8 @@ test("a match lies on its word", async ({ page }) => {
   const mark = (await paper(page, 1).locator(".viewer-match.is-active").boundingBox())!;
   const line = (await paper(page, 1).getByText("Cộng hòa xã hội").boundingBox())!;
   expect(Math.abs(mark.x - line.x)).toBeLessThan(2);
-  expect(Math.abs(mark.y - line.y)).toBeLessThan(3);
+  // Browsers measure the height of a line in their own way.
+  expect(Math.abs(mark.y + mark.height / 2 - (line.y + line.height / 2))).toBeLessThan(line.height / 4);
   expect(mark.width / line.width).toBeGreaterThan(0.15);
   expect(mark.width / line.width).toBeLessThan(0.35);
 });

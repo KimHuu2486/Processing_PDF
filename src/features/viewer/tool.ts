@@ -1,4 +1,4 @@
-import { BookOpen } from "lucide-react";
+import { Eye } from "lucide-react";
 
 import type { ToolManifest } from "../../platform/tool";
 
@@ -16,7 +16,7 @@ const tool: ToolManifest = {
     vi: ["đọc pdf", "mở pdf", "in pdf"],
     en: ["reader", "open", "print", "search"],
   },
-  icon: BookOpen,
+  icon: Eye,
   accept: ["application/pdf", ".pdf"],
   load: () => import("./Tool"),
 };
