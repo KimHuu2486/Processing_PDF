@@ -1,23 +1,12 @@
-import {
-  AlertCircle,
-  CheckCircle2,
-  Download,
-  RotateCcw,
-  X,
-} from "lucide-react";
-import { isValidElement, useId, type ReactNode } from "react";
-import {
-  Link,
-  ProgressBar,
-  type LinkProps,
-} from "react-aria-components";
+import { AlertCircle, RotateCcw, X } from "lucide-react";
+import { isValidElement, type ReactNode } from "react";
+import { ProgressBar } from "react-aria-components";
 
 import { cn } from "../lib/cn";
 import { useI18n } from "../platform/i18n";
 import type { Message } from "../platform/messages";
 import { Button, IconButton } from "./Button";
 import { ConfirmDialog } from "./Dialog";
-import { formatBytes } from "./formatBytes";
 
 function isMessage(value: ReactNode | Message): value is Message {
   return typeof value === "object" && value !== null && !isValidElement(value) && "key" in value;
@@ -132,90 +121,6 @@ export function ProcessingProgress({
         </div>
       ) : null}
     </ProgressBar>
-  );
-}
-
-function DownloadLink({
-  className,
-  ...props
-}: Omit<LinkProps, "className"> & { className?: string }) {
-  return (
-    <Link
-      className={({ isFocusVisible, isDisabled }) =>
-        cn(
-          "inline-flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-lg border border-brand-600 bg-brand-600 px-5 py-2.5 text-base font-semibold text-white shadow-sm",
-          "hover:border-brand-700 hover:bg-brand-700",
-          isFocusVisible && "ring-2 ring-brand-500 ring-offset-2 outline-none",
-          isDisabled && "cursor-not-allowed opacity-50",
-          className,
-        )
-      }
-      {...props}
-    />
-  );
-}
-
-export interface ResultDownloadProps {
-  url: string;
-  fileName: string;
-  fileSize?: number;
-  onReset?: () => void;
-  className?: string;
-}
-
-export function ResultDownload({
-  url,
-  fileName,
-  fileSize,
-  onReset,
-  className,
-}: ResultDownloadProps) {
-  const { t } = useI18n();
-  const resultTitleId = useId();
-
-  return (
-    <section
-      aria-labelledby={resultTitleId}
-      className={cn(
-        "rounded-2xl border border-emerald-200 bg-emerald-50 p-5 sm:p-6",
-        className,
-      )}
-    >
-      <div
-        role="status"
-        aria-live="polite"
-        className="flex items-start gap-3"
-      >
-        <CheckCircle2
-          className="mt-0.5 size-6 shrink-0 text-emerald-700"
-          aria-hidden="true"
-        />
-        <div className="min-w-0">
-          <h2
-            id={resultTitleId}
-            className="text-balance text-lg font-bold text-emerald-950"
-          >
-            {t("core.job.done-title")}
-          </h2>
-          <p className="mt-1 truncate text-sm text-emerald-900">
-            {fileName}
-            {fileSize !== undefined ? ` · ${formatBytes(fileSize)}` : ""}
-          </p>
-        </div>
-      </div>
-      <div className="mt-5 flex flex-col gap-3 sm:flex-row">
-        <DownloadLink href={url} download={fileName}>
-          <Download className="size-5" aria-hidden="true" />
-          {t("core.job.download-pdf")}
-        </DownloadLink>
-        {onReset ? (
-          <Button onPress={onReset}>
-            <RotateCcw className="size-4" aria-hidden="true" />
-            {t("core.job.another")}
-          </Button>
-        ) : null}
-      </div>
-    </section>
   );
 }
 

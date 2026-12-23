@@ -25,7 +25,7 @@ const JPEG_DEFINE_NUMBER_OF_LINES = 0xdc;
 const JPEG_COMMENT = 0xfe;
 
 function invalidJpeg(): never {
-  throw new Error("Cấu trúc JPEG không hợp lệ.");
+  throw new Error("Invalid JPEG structure");
 }
 
 function isStandaloneJpegMarker(marker: number): boolean {

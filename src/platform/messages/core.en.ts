@@ -19,7 +19,9 @@ const messages = {
   "core.error.internal": "The PDF could not be processed.",
   "core.error.worker": "The PDF worker failed.",
   "core.error.page-range": "The page range must be within 1–{count}, and the first page cannot be after the last.",
-  "core.error.page-range-integer": "The first and last page must be whole numbers.",
+  "core.error.range-start-integer": "The first page must be a whole number.",
+  "core.error.range-end-integer": "The last page must be a whole number.",
+  "core.error.crop-too-small": "The crop area must be at least 36 pt wide and high.",
   "core.error.page-missing": "Page {page} does not exist in the source file.",
 
   "core.input.not-pdf": "Please choose a PDF file.",
@@ -54,6 +56,14 @@ const messages = {
   "core.job.download-named": "Download {name}",
   "core.job.another": "Process another file",
 
+  "core.copy.link-target-removed": "Page {pages} of the result: links to pages that are not in this file were removed.",
+  "core.copy.form-detached": "Page {pages} of the result: form fields may no longer be fillable.",
+  "core.copy.structure-removed": "Page {pages} of the result: structure tags for screen readers were not kept.",
+  "core.copy.article-thread-removed": "Page {pages} of the result: article reading threads were not kept.",
+  "core.copy.page-data-removed": "Page {pages} of the result: private data of the app that made the page was left out.",
+  "core.copy.reference-removed": "Page {pages} of the result: some data tied to other pages was left out.",
+  "core.copy.other": "Page {pages} of the result: some data was not kept.",
+
   "core.action.cancel": "Cancel",
   "core.action.continue": "Continue",
   "core.action.confirm": "Confirm",
@@ -65,6 +75,7 @@ const messages = {
   "core.dropzone.title": "Drop files here",
   "core.dropzone.description": "Files are only processed in your browser.",
   "core.dropzone.button": "Choose files",
+  "core.dropzone.images-button": "Choose images",
   "core.dropzone.reading": "Reading files…",
   "core.dropzone.hint": "You can also drag files into this area.",
 

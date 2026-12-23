@@ -12,7 +12,7 @@ import {
   SortableGrid,
   ToolLayout,
 } from "../../components";
-import { sanitizePdfFilename } from "../../pdf/naming";
+import { sanitizeFileName } from "../../pdf/naming";
 import { useI18n } from "../../platform/i18n";
 import type { Message } from "../../platform/messages";
 import type { Execution } from "../../platform/runner";
@@ -58,7 +58,7 @@ export default function MergeTool() {
   function process() {
     job.run({
       files: items.map((item) => toInputFile(item, item.id)),
-      outputName: sanitizePdfFilename(outputName, DEFAULT_NAME),
+      outputName: sanitizeFileName(outputName, DEFAULT_NAME),
     });
   }
 

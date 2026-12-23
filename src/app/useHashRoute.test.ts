@@ -1,17 +1,20 @@
 import { describe, expect, it } from "vitest";
 
-import { normalizePath } from "./useHashRoute";
+import { parseRoute } from "./useHashRoute";
 
-describe("normalizePath", () => {
+describe("parseRoute", () => {
   it.each([
     ["", "/"],
     ["#", "/"],
     ["#/", "/"],
     ["#/merge", "/merge"],
-    ["#merge", "/merge"],
     ["#/crop/", "/crop"],
     ["#/split?source=home", "/split"],
   ])("chuẩn hóa %s thành %s", (hash, expected) => {
-    expect(normalizePath(hash)).toBe(expected);
+    expect(parseRoute(hash)).toBe(expected);
+  });
+
+  it.each(["#merge", "#main-content", "#?x=1"])("%s không phải là route", (hash) => {
+    expect(parseRoute(hash)).toBeNull();
   });
 });

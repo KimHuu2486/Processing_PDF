@@ -17,7 +17,9 @@ const messages = {
   "core.error.internal": "Không thể hoàn tất xử lý PDF.",
   "core.error.worker": "Worker xử lý PDF gặp lỗi.",
   "core.error.page-range": "Khoảng trang phải nằm trong 1–{count} và trang đầu không lớn hơn trang cuối.",
-  "core.error.page-range-integer": "Trang bắt đầu và trang kết thúc phải là số nguyên.",
+  "core.error.range-start-integer": "Trang bắt đầu phải là số nguyên.",
+  "core.error.range-end-integer": "Trang kết thúc phải là số nguyên.",
+  "core.error.crop-too-small": "Vùng cắt phải có chiều rộng và chiều cao tối thiểu 36 pt.",
   "core.error.page-missing": "Trang {page} không tồn tại trong file nguồn.",
 
   "core.input.not-pdf": "Vui lòng chọn file PDF.",
@@ -52,6 +54,14 @@ const messages = {
   "core.job.download-named": "Tải {name} xuống",
   "core.job.another": "Xử lý tệp khác",
 
+  "core.copy.link-target-removed": "Trang {pages} của tệp kết quả: đã gỡ liên kết trỏ tới trang không có trong tệp này.",
+  "core.copy.form-detached": "Trang {pages} của tệp kết quả: trường biểu mẫu có thể không điền được nữa.",
+  "core.copy.structure-removed": "Trang {pages} của tệp kết quả: không giữ được thẻ cấu trúc dành cho trình đọc màn hình.",
+  "core.copy.article-thread-removed": "Trang {pages} của tệp kết quả: không giữ được luồng đọc bài viết.",
+  "core.copy.page-data-removed": "Trang {pages} của tệp kết quả: đã bỏ dữ liệu riêng của ứng dụng tạo ra trang.",
+  "core.copy.reference-removed": "Trang {pages} của tệp kết quả: đã bỏ một số dữ liệu gắn với trang khác.",
+  "core.copy.other": "Trang {pages} của tệp kết quả: một số dữ liệu không được giữ lại.",
+
   "core.action.cancel": "Hủy",
   "core.action.continue": "Tiếp tục",
   "core.action.confirm": "Xác nhận",
@@ -63,6 +73,7 @@ const messages = {
   "core.dropzone.title": "Thả tệp vào đây",
   "core.dropzone.description": "Tệp chỉ được xử lý trong trình duyệt của bạn.",
   "core.dropzone.button": "Chọn tệp",
+  "core.dropzone.images-button": "Chọn ảnh",
   "core.dropzone.reading": "Đang đọc tệp…",
   "core.dropzone.hint": "Bạn cũng có thể kéo và thả tệp vào vùng này.",
 

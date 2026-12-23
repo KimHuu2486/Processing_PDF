@@ -41,7 +41,7 @@ describe("visualMarginsToPhysical", () => {
         { left: 0.4, top: 0.4, right: 0.3, bottom: 0.3 },
         0,
       ),
-    ).toThrow(/36 pt/);
+    ).toThrow(expect.objectContaining({ code: "invalid-input" }));
   });
 });
 

@@ -1,14 +1,21 @@
 import { PDFDocument } from "pdf-lib";
 
+import type { CopyWarning } from "../../pdf/copyWarnings";
 import { loadPdf, savePdf } from "../../pdf/document";
+import { copySelectedPages } from "../../pdf/pageCopy";
 import { defineOperation } from "../../platform/operation";
 import { mergeOperation, message } from "./operation";
 
 export default defineOperation(mergeOperation, async ({ files, outputName }, context) => {
   const output = await PDFDocument.create();
+  const copyWarnings: CopyWarning[] = [];
   for (const [index, file] of files.entries()) {
     const source = await loadPdf(file);
-    const pages = await output.copyPages(source, source.getPageIndices());
+    const firstPage = output.getPageCount() + 1;
+    const { pages, warnings } = await copySelectedPages(source, source.getPageIndices(), output);
+    for (const { code, pageIndex } of warnings) {
+      copyWarnings.push({ code, page: firstPage + pageIndex });
+    }
     pages.forEach((page, pageIndex) => {
       output.addPage(page);
       context.progress({
@@ -23,5 +30,5 @@ export default defineOperation(mergeOperation, async ({ files, outputName }, con
       });
     });
   }
-  return savePdf(output, outputName, context);
+  return savePdf(output, outputName, context, copyWarnings);
 });
