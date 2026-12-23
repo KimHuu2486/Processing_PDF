@@ -81,6 +81,7 @@ export const routes: Route[] = [
   { route: "unlock", title: "Gỡ mật khẩu", titleEn: "Unlock PDF", picker: "Chọn tệp", loaded: { action: "Gỡ mật khẩu", actionEn: "Remove password", kind: "pdf", files: 1, file: async () => pdfFile("a.pdf", (await encryptedPdfs()).userPassword.bytes), prepare: (page) => page.getByLabel(/^(Mật khẩu của tệp|Password of the file)$/).fill("mat-khau") } },
   { route: "flatten", title: "Cố định nội dung", titleEn: "Flatten PDF", picker: "Chọn tệp", loaded: { action: "Cố định nội dung", actionEn: "Flatten PDF", kind: "pdf", files: 1, file: async () => pdfFile("a.pdf", (await formPdf()).bytes) } },
   { route: "redact", title: "Che và xóa nội dung", titleEn: "Redact PDF", picker: "Chọn tệp", loaded: { action: "Xóa vĩnh viễn 1 vùng", actionEn: "Permanently remove 1 area", kind: "pdf", files: 1, prepare: (page) => drawOnPage(page), confirm: /^(Xóa vĩnh viễn|Permanently remove)$/ } },
+  { route: "edit", title: "Sửa PDF", titleEn: "Edit PDF", picker: "Chọn tệp", loaded: { action: "Lưu PDF", actionEn: "Save PDF", kind: "pdf", files: 1, prepare: writeText } },
   { route: "sign", title: "Ký PDF", titleEn: "Sign PDF", picker: "Chọn tệp", loaded: { action: "Ký PDF", actionEn: "Sign PDF", kind: "pdf", files: 1, prepare: typeSignature } },
   { route: "fill-form", title: "Điền biểu mẫu", titleEn: "Fill form", picker: "Chọn tệp", loaded: { action: "Lưu biểu mẫu", actionEn: "Save form", kind: "pdf", files: 1, file: async () => pdfFile("a.pdf", (await formPdf()).bytes), prepare: async (page) => {
     await expect(page.locator("canvas").first()).toBeVisible();
@@ -97,6 +98,13 @@ async function typeSignature(page: Page) {
   await page.getByRole("textbox", { name: /^(Họ tên|Full name)$/ }).fill("Trần Thị Ánh");
   await page.getByRole("button", { name: /^(Đặt lên trang|Place on page)$/ }).click();
   await expect(page.locator("[data-object]")).toBeVisible();
+}
+
+/** Writes a text in the middle of the page. */
+async function writeText(page: Page) {
+  await page.getByRole("radio", { name: /^(Chữ|Text)$/ }).click();
+  await page.getByRole("button", { name: /^(Thêm vào giữa trang|Add to the middle of the page)$/ }).click();
+  await page.getByRole("textbox", { name: /^(Nội dung|Content)$/ }).fill("Đã duyệt");
 }
 
 /** Draws a box in the middle of the page on screen, in shares of its size. */
