@@ -68,6 +68,16 @@ const messages = {
   "core.preview.page": "Xem trước trang {page}",
   "core.preview.page-failed": "Không hiển thị được trang này",
 
+  "core.editor.help": "Phím mũi tên để di chuyển, Alt cùng phím mũi tên để đổi cỡ, Delete để xóa.",
+  "core.editor.x": "Từ mép trái (mm)",
+  "core.editor.y": "Từ mép trên (mm)",
+  "core.editor.width": "Chiều rộng (mm)",
+  "core.editor.height": "Chiều cao (mm)",
+  "core.editor.place": "Vị trí và kích thước",
+  "core.editor.select": "Chọn",
+  "core.editor.remove": "Xóa",
+  "core.editor.add-to-all": "Thêm vào mọi trang",
+
   "core.images.retake": "Chụp lại",
   "core.images.rotate": "Xoay phải",
   "core.images.summary": "{count} ảnh, {size}",

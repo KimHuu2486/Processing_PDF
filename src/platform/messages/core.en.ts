@@ -70,6 +70,16 @@ const messages = {
   "core.preview.page": "Preview of page {page}",
   "core.preview.page-failed": "This page could not be shown",
 
+  "core.editor.help": "Arrow keys move it, Alt and arrow keys change its size, Delete removes it.",
+  "core.editor.x": "From the left edge (mm)",
+  "core.editor.y": "From the top edge (mm)",
+  "core.editor.width": "Width (mm)",
+  "core.editor.height": "Height (mm)",
+  "core.editor.place": "Position and size",
+  "core.editor.select": "Select",
+  "core.editor.remove": "Delete",
+  "core.editor.add-to-all": "Add to every page",
+
   "core.images.retake": "Retake",
   "core.images.rotate": "Rotate right",
   "core.images.summary": "{count, plural, one {# image} other {# images}}, {size}",
