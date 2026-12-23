@@ -27,6 +27,15 @@ describe("useEditorObjects", () => {
     expect(editor.current.selected).toBeNull();
   });
 
+  it("changes several objects in one step", () => {
+    const editor = setup();
+    act(() => editor.current.add([object("a"), object("b"), object("c")]));
+    act(() => editor.current.changeAll((item) => (item.id === "b" ? item : { ...item, note: "new" })));
+    expect(editor.current.objects.map(({ note }) => note)).toEqual(["new", "", "new"]);
+    act(() => { editor.current.undo(); });
+    expect(editor.current.objects.map(({ note }) => note)).toEqual(["", "", ""]);
+  });
+
   it("tells which page an undone or repeated change is on", () => {
     const editor = setup();
     act(() => editor.current.add([object("a", 0), object("b", 4)]));

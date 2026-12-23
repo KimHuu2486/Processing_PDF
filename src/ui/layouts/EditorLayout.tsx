@@ -179,8 +179,9 @@ export function EditorLayout({
                 <h2 className="min-w-0 flex-1 text-lg font-semibold">{properties.title}</h2>
                 <IconButton label={strings.close} icon={X} onPress={properties.onClose} />
               </div>
-              <div className="min-h-0 overflow-y-auto overscroll-contain px-4 pb-4 md:px-6">
-                {properties.content}
+              {/* `relative` keeps the hidden inputs of checkboxes from making the whole screen scroll. */}
+              <div className="relative min-h-0 overflow-y-auto overscroll-contain px-4 pb-4 md:px-6">
+                <SettingsForm>{properties.content}</SettingsForm>
               </div>
             </section>
           )}
@@ -196,7 +197,7 @@ export function EditorLayout({
               action ? "w-80" : "w-70",
             )}
           >
-            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4">
+            <div className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain p-4">
               {panel && (
                 <>
                   <h2 className="mb-4 text-lg font-semibold">{panel.title}</h2>

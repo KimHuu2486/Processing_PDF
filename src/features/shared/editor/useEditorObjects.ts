@@ -51,6 +51,10 @@ export function useEditorObjects<T extends EditorObject>() {
     change(id: string, patch: Patch<T>, group?: string) {
       history.change(objects.map((object) => (object.id === id ? { ...object, ...patch } : object)), group);
     },
+    /** For changes that several objects share, such as the name of a group. */
+    changeAll(update: (object: T) => T, group?: string) {
+      history.change(objects.map(update), group);
+    },
     remove(id: string) {
       history.change(objects.filter((object) => object.id !== id));
       if (id === selectedId) setSelectedId(null);
