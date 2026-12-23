@@ -1,0 +1,25 @@
+const messages = {
+  "fill-form.progress": "Đang điền ô {current} / {total}",
+  "fill-form.error.no-fields": "Tệp này không có ô điền nào.",
+  "fill-form.error.xfa": "Biểu mẫu này dùng định dạng XFA mà ứng dụng không hỗ trợ. Hãy mở bằng Adobe Acrobat và in ra PDF thường.",
+  "fill-form.error.unknown-field": "Không tìm thấy ô điền {fields} trong tệp.",
+  "fill-form.error.no-values": "Nhập ít nhất một giá trị.",
+  "fill-form.error.unsupported": "Không điền được ô {fields}: đây là nút bấm, chữ ký, mật khẩu hoặc ô chọn tệp.",
+  "fill-form.error.read-only": "Ô {fields} chỉ cho đọc nên không điền được.",
+  "fill-form.error.choice": "Giá trị của ô {fields} không nằm trong các lựa chọn.",
+  "fill-form.error.too-long": "Nội dung của ô {fields} dài hơn giới hạn của ô.",
+  "fill-form.error.characters": "Ô {fields} có ký tự không hiển thị được, chẳng hạn biểu tượng cảm xúc. Hãy bỏ các ký tự đó.",
+  "fill-form.error.data-format": "Không đọc được tệp dữ liệu. Hãy dùng tệp JSON, XFDF hoặc CSV đã xuất từ một biểu mẫu.",
+  "fill-form.error.data-size": "Tệp dữ liệu quá lớn. Giới hạn là {size} MB và {count} ô.",
+  "fill-form.error.no-match": "Không giá trị nào trong tệp dữ liệu dùng được cho biểu mẫu này. Hãy kiểm tra tên các ô.",
+  "fill-form.error.format": "Chọn định dạng JSON, XFDF hoặc CSV.",
+  "fill-form.warning.unknown-fields": "Biểu mẫu không có các ô này nên đã bỏ qua: {fields}.",
+  "fill-form.warning.skipped": "Đã bỏ qua các ô có giá trị không phù hợp hoặc không điền được: {fields}.",
+  "fill-form.warning.calculated": "Ô tự tính không được tính lại: {fields}. Hãy kiểm tra và tự điền nếu cần.",
+  "fill-form.warning.scripts": "Không chạy phần kiểm tra và định dạng tự động của các ô: {fields}.",
+  "fill-form.warning.signature": "Tệp có chữ ký số. Chữ ký không còn hợp lệ trong tệp mới.",
+  "fill-form.warning.xfa": "Đã bỏ phần XFA của biểu mẫu để mọi ứng dụng hiện cùng một giá trị.",
+  "fill-form.warning.passwords": "Không xuất nội dung các ô mật khẩu: {fields}.",
+} as const;
+
+export default messages;

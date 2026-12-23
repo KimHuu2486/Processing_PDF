@@ -1,4 +1,4 @@
-import type { PDFPage } from "@cantoo/pdf-lib";
+import { PDFName, PDFNumber, type PDFPage } from "@cantoo/pdf-lib";
 
 import { normalizeRotation, type PdfBox } from "./geometry";
 import type { PageRotation } from "./types";
@@ -78,4 +78,14 @@ export function visibleBox(page: PDFPage): PdfBox {
 
 export function frameOf(page: PDFPage): PageFrame {
   return frameOfBox(visibleBox(page), normalizeRotation(page.getRotation().angle));
+}
+
+/** From points from the top left of the displayed page, as screens use them, to the coordinates of its content. */
+export function displayedToPage(page: PDFPage, { x, y, width, height }: PdfBox): PdfBox {
+  const unit = page.node.lookup(PDFName.of("UserUnit"));
+  const scale = unit instanceof PDFNumber && unit.asNumber() > 0 ? unit.asNumber() : 1;
+  const frame = frameOf(page);
+  return transformBox(frame.toPdf, {
+    x: x / scale, y: frame.height - (y + height) / scale, width: width / scale, height: height / scale,
+  });
 }

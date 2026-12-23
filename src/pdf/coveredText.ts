@@ -1,0 +1,130 @@
+import { PDFName } from "@cantoo/pdf-lib";
+import type { PDFPageProxy } from "pdfjs-dist";
+
+import type { InputFile } from "../platform/job";
+import { loadPdf } from "./document";
+import { visibleBox } from "./pageFrame";
+import { withPdfReader } from "./render";
+
+/** In points from the top left of the displayed page. */
+export interface DisplayedBox {
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+}
+
+export interface CoveredText {
+  /** What lies under each box, in the order of the boxes. Includes invisible text. */
+  readonly covered: readonly string[];
+  /** The visible rest of the page. */
+  readonly rest: string;
+}
+
+/** Parts of a letter below and above its baseline, as shares of the text size. */
+const [DESCENT, ASCENT] = [0.35, 1.05];
+
+const overlaps = (box: DisplayedBox, left: number, top: number, right: number, bottom: number) =>
+  left < box.x + box.width && right > box.x && top < box.y + box.height && bottom > box.y;
+
+/**
+ * Splits the text of a page by what the boxes cover. The place of single
+ * letters is an estimate, so whole words and one more letter on each side count
+ * as covered. This only serves to find repetitions, never to decide what is removed.
+ */
+export async function readCoveredText(page: PDFPageProxy, boxes: readonly DisplayedBox[]): Promise<CoveredText> {
+  const { width, height } = page.getViewport({ scale: 1 });
+  const { covered, rest } = await splitText(page, boxes, { x: 0, y: 0, width, height });
+  return { covered, rest };
+}
+
+/** How far around a page hidden text is looked for, in points. */
+const MARGIN = 1_000_000;
+
+/**
+ * The text of each page that lies beyond its edges. PDF.js leaves such text
+ * out, so this reads a copy whose pages are larger.
+ */
+export async function readOutsideText(file: InputFile, indices: readonly number[], signal: AbortSignal): Promise<Map<number, string>> {
+  const copy = await loadPdf(file);
+  const sizes = indices.map((index) => {
+    const page = copy.getPage(index);
+    const { x, y, width, height } = visibleBox(page);
+    const box = copy.context.obj([x - MARGIN, y - MARGIN, x + width + MARGIN, y + height + MARGIN]);
+    for (const key of ["MediaBox", "CropBox"]) page.node.set(PDFName.of(key), box);
+    page.node.set(PDFName.of("Rotate"), copy.context.obj(0));
+    page.node.delete(PDFName.of("UserUnit"));
+    return { x: MARGIN, y: MARGIN, width, height };
+  });
+  const bytes = await copy.save({ addDefaultPage: false, updateFieldAppearances: false });
+  const blob = new Blob([bytes as Uint8Array<ArrayBuffer>], { type: "application/pdf" });
+  return withPdfReader({ ...file, blob }, async (reader) => {
+    const texts = new Map<number, string>();
+    for (const [position, index] of indices.entries()) {
+      signal.throwIfAborted();
+      texts.set(index, (await reader.withPage(index, (page) => splitText(page, [], sizes[position]))).outside);
+    }
+    return texts;
+  });
+}
+
+async function splitText(page: PDFPageProxy, boxes: readonly DisplayedBox[], visible: DisplayedBox) {
+  const { transform: view } = page.getViewport({ scale: 1 });
+  const { items } = await page.getTextContent({ includeMarkedContent: false });
+  const covered = boxes.map(() => "");
+  let rest = "";
+  let outside = "";
+  for (const item of items) {
+    if (!("str" in item)) continue;
+    const { str, hasEOL, height, width, transform } = item;
+    const characters = [...str];
+    const [a, b, c, d, e, f] = transform as number[];
+    const point = (along: number, up: number) => {
+      const [scaleX, scaleY] = [Math.hypot(a, b) || 1, Math.hypot(c, d) || 1];
+      const [x, y] = [e + (a / scaleX) * along + (c / scaleY) * up, f + (b / scaleX) * along + (d / scaleY) * up];
+      return [view[0] * x + view[2] * y + view[4], view[1] * x + view[3] * y + view[5]];
+    };
+    const size = Math.hypot(c, d) || height;
+    const boundsOf = (from: number, to: number) => {
+      // Vertical text has no width; its height runs down from the origin.
+      const corners = width > 0
+        ? [point(from * width, -DESCENT * size), point(from * width, ASCENT * size), point(to * width, -DESCENT * size), point(to * width, ASCENT * size)]
+        : [point(-size, -height), point(size, -height), point(-size, size), point(size, size)];
+      const [xs, ys] = [corners.map(([x]) => x), corners.map(([, y]) => y)];
+      return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)] as const;
+    };
+    const step = 1 / Math.max(1, characters.length);
+    const isShown = characters.map((_, index) => overlaps(visible, ...boundsOf(index * step, (index + 1) * step)));
+    const isCovered = characters.map(() => false);
+    boxes.forEach((box, position) => {
+      const hit = characters.map((_, index) => overlaps(box, ...boundsOf((index - 1) * step, (index + 2) * step)));
+      if (width > 0 ? !overlaps(box, ...boundsOf(0, 1)) : !hit.includes(true)) return;
+      let start = 0;
+      let part = "";
+      // Extend to whole words.
+      for (let index = 0; index <= characters.length; index += 1) {
+        if (index < characters.length && /\S/.test(characters[index])) continue;
+        if (hit.slice(start, index).includes(true)) {
+          part += `${characters.slice(start, index).join("")} `;
+          isCovered.fill(true, start, index);
+        }
+        start = index + 1;
+      }
+      // Writers often place the parts of one word separately.
+      covered[position] += characters.at(-1) === " " ? part : part.trimEnd();
+    });
+    characters.forEach((character, index) => {
+      if (isCovered[index]) return;
+      if (isShown[index]) rest += character;
+      else outside += character;
+    });
+    if (hasEOL) {
+      rest += "\n";
+      outside += "\n";
+      boxes.forEach((_, position) => {
+        if (covered[position]) covered[position] += "\n";
+      });
+    }
+  }
+  return { covered, rest, outside };
+}
