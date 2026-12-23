@@ -1,4 +1,5 @@
 import type { PaperSize } from "../../pdf/paperSize";
+import { numberIn, oneOf, shape } from "./readSettings";
 import { mmToPoints } from "./units";
 
 /** In millimetres, upright. */
@@ -12,6 +13,10 @@ const PAPERS = {
 
 export type PaperId = keyof typeof PAPERS;
 export const PAPER_IDS = Object.keys(PAPERS) as PaperId[];
+
+/** In millimetres. Smaller or larger paper is not usable in common viewers. */
+export const MIN_SIDE = 10;
+export const MAX_SIDE = 5000;
 
 export interface Paper {
   readonly id: PaperId | "custom";
@@ -28,6 +33,19 @@ export function describePaper(id: PaperId, locale: string): string {
   const format = (value: number) => new Intl.NumberFormat(locale).format(Math.round(value));
   return `${name} (${format(width)} × ${format(height)} mm)`;
 }
+
+/** A short name of any paper, for a summary. */
+export function describePaperChoice({ id, width, height }: Paper, locale: string): string {
+  if (id !== "custom") return PAPERS[id].name;
+  const format = (value: number) => new Intl.NumberFormat(locale).format(value);
+  return `${format(width)} × ${format(height)} mm`;
+}
+
+export const isPaper = shape<Paper>({
+  id: oneOf([...PAPER_IDS, "custom"]),
+  width: numberIn(MIN_SIDE, MAX_SIDE),
+  height: numberIn(MIN_SIDE, MAX_SIDE),
+});
 
 export function paperInPoints(paper: Paper): PaperSize {
   const { width, height } = paper.id === "custom" ? paper : PAPERS[paper.id];

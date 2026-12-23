@@ -29,6 +29,11 @@ export default tseslint.config(
     }
   },
   {
+    // A step is the settings form of a tool together with its data.
+    files: ["src/features/*/step.tsx"],
+    rules: { "react-refresh/only-export-components": "off" },
+  },
+  {
     files: ["src/**/*.{ts,tsx}"],
     ignores: ["src/platform/server.ts", "src/offline/sw.ts", "src/**/*.test.{ts,tsx}"],
     rules: {

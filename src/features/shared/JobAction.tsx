@@ -1,26 +1,16 @@
 import { useState } from "react";
 
-import { useAvailableTools } from "../../app/localOnly";
-import { sendFilesTo, toolsFor } from "../../app/openFiles";
 import { useI18n } from "../../platform/i18n";
-import { toPercent, type Progress } from "../../platform/job";
-import { coreMessage, type Message } from "../../platform/messages";
+import { toPercent } from "../../platform/job";
 import type { ToolManifest } from "../../platform/tool";
 import { ActionBar, type ActionBarState, type ToolAction } from "../../ui/action/ActionBar";
 import { formatBytes } from "../../ui/lib/format";
 import type { StatusLineProps } from "../../ui/primitives/StatusLine";
+import { PHASE_MESSAGES } from "./phaseMessages";
 import { StartOverDialog } from "./StartOverDialog";
 import type { ToolJob } from "./useToolJob";
+import { useNextTools } from "./useNextTools";
 import { useZipDownload } from "./useZipDownload";
-
-const PHASE_MESSAGES: Record<Progress["phase"], Message> = {
-  waking: coreMessage("core.job.waking"),
-  queued: coreMessage("core.job.queued"),
-  uploading: coreMessage("core.job.uploading"),
-  loading: coreMessage("core.job.preparing"),
-  processing: coreMessage("core.job.processing"),
-  saving: coreMessage("core.job.saving"),
-};
 
 export interface JobActionProps {
   tool: Pick<ToolManifest, "id">;
@@ -58,8 +48,8 @@ export function JobAction({
   onUseBrowser,
   onStartOver,
 }: JobActionProps) {
-  const { t, text, locale, localized } = useI18n();
-  const tools = useAvailableTools();
+  const { t, text, locale } = useI18n();
+  const nextTools = useNextTools();
   const [isAsking, setAsking] = useState(false);
   const zip = useZipDownload(job.files, job.markSaved);
 
@@ -115,7 +105,6 @@ export function JobAction({
         label: t("core.result.start-over"),
         onAction: () => (job.isUnsaved ? setAsking(true) : onStartOver()),
       };
-      const results = files.map(({ name, blob, mimeType }) => new File([blob], name, { type: mimeType }));
       const warnings = job.warnings.map(text);
       const title = job.title ? text(job.title) : doneTitle;
       const facts = job.notes.map(text);
@@ -145,14 +134,7 @@ export function JobAction({
             })),
         next: {
           label: t(isSingle ? "core.result.next" : "core.result.next-many"),
-          items: toolsFor(tools, results)
-            .filter(({ id }) => id !== tool.id)
-            .map(({ id, title, icon }) => ({
-              id,
-              label: localized(title),
-              icon,
-              onAction: () => sendFilesTo(id, results),
-            })),
+          items: nextTools(tool.id, files),
         },
         startOver,
       };

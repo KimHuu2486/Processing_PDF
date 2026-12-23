@@ -19,7 +19,7 @@ function save(name: string, blob: Blob) {
 }
 
 /** Packs the files into one ZIP and downloads it. Only runs when the user asks. */
-export function useZipDownload(files: readonly ResultFile[], onSaved: () => void) {
+export function useZipDownload(files: readonly ResultFile[], onSaved: () => void, zipName?: string) {
   const [status, setStatus] = useState<"idle" | "packing" | "failed">("idle");
   const active = useRef<JobHandle | null>(null);
   useEffect(
@@ -35,7 +35,7 @@ export function useZipDownload(files: readonly ResultFile[], onSaved: () => void
     setStatus("packing");
     const job = jobRunner.start(execution, {
       files: files.map(({ name, blob, url }) => ({ id: url, name, blob })),
-      outputName: suffixedFileName(files[0].name, "", ".zip"),
+      outputName: zipName ?? suffixedFileName(files[0].name, "", ".zip"),
     });
     active.current = job;
     job.result.then(
