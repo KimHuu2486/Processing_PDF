@@ -8,6 +8,7 @@ const messages = {
   "merge.submit": "Gộp PDF",
   "merge.progress": "Đang gộp file {file}/{files} · trang {page}/{pages}",
   "merge.error.too-few": "Cần ít nhất hai file PDF để gộp.",
+  "merge.alternate-progress": "Đang trộn trang từ tệp {file}/{files}",
 } as const;
 
 export default messages;

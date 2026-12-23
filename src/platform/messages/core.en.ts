@@ -64,6 +64,10 @@ const messages = {
   "core.copy.reference-removed": "Page {pages} of the result: some data tied to other pages was left out.",
   "core.copy.unused-resources-kept": "Page {pages} of the result: the file may still contain hidden content from the removed pages. Do not share it if those pages hold sensitive data.",
   "core.copy.other": "Page {pages} of the result: some data was not kept.",
+  "core.copy.bookmarks-removed": "Bookmarks to pages that are not in this file were removed.",
+  "core.copy.attachments-removed": "Files attached to the original document were not kept.",
+  "core.copy.page-labels-removed": "The original document's own page labels (such as i, ii, iii) were not kept.",
+  "core.copy.layers-removed": "Layers of the original document were not kept, so content of hidden layers may show.",
 
   "core.action.cancel": "Cancel",
   "core.action.continue": "Continue",

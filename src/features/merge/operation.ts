@@ -17,3 +17,19 @@ export const mergeOperation = operationRef<MergeInput>("merge", ({ files }) => {
     throw new JobError("invalid-input", { message: message("merge.error.too-few") });
   }
 });
+
+export interface MergeAlternateInput {
+  /** Files take turns in this order, one page at a time. */
+  readonly sources: ReadonlyArray<{
+    readonly file: InputFile;
+    /** Reads this file from its last page, as for back sides scanned in one go. */
+    readonly reverse: boolean;
+  }>;
+  readonly outputName: string;
+}
+
+export const mergeAlternateOperation = operationRef<MergeAlternateInput>("merge-alternate", ({ sources }) => {
+  if (sources.length < 2) {
+    throw new JobError("invalid-input", { message: message("merge.error.too-few") });
+  }
+});

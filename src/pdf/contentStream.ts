@@ -407,3 +407,35 @@ export function findResourceNames(parts: readonly Uint8Array[]): ResourceNames {
   if (!succeeded) throw failure;
   return result;
 }
+
+// --- Graphics state balance ---------------------------------------------------
+
+export interface StateBalance {
+  /** `q` operators needed in front so that every `Q` has a partner. */
+  readonly missingSaves: number;
+  /** `Q` operators needed behind so that every `q` has a partner. */
+  readonly missingRestores: number;
+}
+
+/**
+ * Counts saved states that content leaves open. Whatever is drawn after such
+ * content would inherit its scale and clipping. Unreadable content counts as
+ * balanced.
+ */
+export function stateBalance(parts: readonly Uint8Array[]): StateBalance {
+  const lexer = new Lexer(join(parts, [10]));
+  let depth = 0;
+  let lowest = 0;
+  try {
+    for (let item = lexer.operand(); item; item = lexer.operand()) {
+      if (item.kind !== "operator") continue;
+      if (item.value === "BI") skipInlineImage(lexer, () => {});
+      else if (item.value === "q") depth += 1;
+      else if (item.value === "Q") lowest = Math.min(lowest, (depth -= 1));
+    }
+  } catch (error) {
+    if (!(error instanceof UnsafeContentError)) throw error;
+    return { missingSaves: 0, missingRestores: 0 };
+  }
+  return { missingSaves: -lowest || 0, missingRestores: depth - lowest };
+}
