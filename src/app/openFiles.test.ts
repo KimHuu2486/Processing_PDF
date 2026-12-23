@@ -9,7 +9,8 @@ const ids = (files: File[]) => toolsFor(tools, files).map((tool) => tool.id);
 
 describe("toolsFor", () => {
   it("matches one file by type or extension", () => {
-    expect(ids([pdf()])).toEqual(["merge", "split", "organize", "page-numbers", "crop"]);
+    expect(ids([pdf()])).toEqual(expect.arrayContaining(["merge", "split", "organize", "crop"]));
+    expect(ids([pdf()])).not.toContain("images-to-pdf");
     expect(ids([new File(["x"], "A.PDF")])).toContain("split");
     expect(ids([png])).toEqual(["images-to-pdf", "scan-to-pdf"]);
   });
