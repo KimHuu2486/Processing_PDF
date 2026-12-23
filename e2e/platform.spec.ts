@@ -1,9 +1,9 @@
 import type { Page } from "@playwright/test";
 
 import { makeCjkPdf, makeJpxPdf } from "../src/test/pdfFixtures";
-import { makePdf } from "./fixtures";
+import { imagePdf, makePdf } from "./fixtures";
 import { MOUNTS } from "./support/mounts";
-import { expectPdfDownload, openTool, pdfFile, upload } from "./support/app";
+import { expectPdfDownload, expectZipDownload, openTool, pdfFile, upload } from "./support/app";
 import { load, routes, run } from "./support/states";
 import { expect, test } from "./support/test";
 import { touchDrag } from "./support/touch";
@@ -77,7 +77,24 @@ for (const route of routes.filter(({ loaded }) => loaded)) {
     await context.setOffline(true);
     await load(page, route);
     await run(page, route);
-    await expectPdfDownload(page, route.loaded);
+    if (route.route === "split") await expectZipDownload(page);
+    else if (!route.loaded!.result && !route.loaded!.hasNoResult) await expectPdfDownload(page, route.loaded);
+  });
+}
+
+for (const { route, title, mode, action, done } of [
+  { route: "page-colors", title: "Màu trang", mode: /^Đảo/, action: "Đổi màu trang", done: /^Đã đổi màu/ },
+  { route: "pdf-to-images", title: "PDF sang ảnh", mode: /^Ảnh có trong tệp$/, action: "Lấy ảnh", done: /^Đã lấy \d+ ảnh/ },
+]) {
+  test(`${route} can change to its other operation offline`, async ({ page, context, browserName }) => {
+    test.skip(browserName !== "chromium", "Chromium is enough to show that nothing is fetched later");
+    await openTool(page, route, title);
+    await page.waitForLoadState("networkidle");
+    await context.setOffline(true);
+    await upload(page, pdfFile("a.pdf", (await imagePdf()).bytes));
+    await page.locator("label").filter({ hasText: mode }).first().click();
+    await page.getByRole("button", { name: action, exact: true }).click();
+    await expect(page.getByRole("heading", { level: 2, name: done })).toBeVisible({ timeout: 20_000 });
   });
 }
 

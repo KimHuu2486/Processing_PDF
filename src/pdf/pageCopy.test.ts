@@ -15,7 +15,7 @@ import { describe, expect, it } from "vitest";
 
 import merge from "../features/merge/merge.op";
 import organize from "../features/organize/organize.op";
-import split from "../features/split/split.op";
+import splitFiles from "../features/split/split-files.op";
 import { openOutput, runOperation } from "../test/operation";
 import { assertNoOrphanPages, copySelectedPages } from "./pageCopy";
 
@@ -491,8 +491,8 @@ describe("tools that copy pages", () => {
   it("split does not leak a linked page", async () => {
     const f = await makeFixture();
     f.set(1, "Annots", [link({ Dest: [f.refs[2], "Fit"] })]);
-    const { output } = await runOperation(split, {
-      file: await input(f), range: { start: 1, end: 1 }, outputName: "s.pdf",
+    const { output } = await runOperation(splitFiles, {
+      file: await input(f), method: { kind: "ranges", ranges: [{ start: 1, end: 1 }] },
     });
     expectOnly(await openOutput(output), [1]);
   });

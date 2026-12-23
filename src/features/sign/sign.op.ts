@@ -5,12 +5,10 @@ import { addXObject, drawOnPage } from "../../pdf/pageContent";
 import { combineMatrices, displayedToFrame } from "../../pdf/pageFrame";
 import { isSigned } from "../../pdf/signatures";
 import { embedStampImage, type StampImage } from "../../pdf/stampImage";
-import { embedTextFont, preloadTextFont } from "../../pdf/textFont";
+import { embedTextFont } from "../../pdf/textFont";
 import { invalidInput, validatePageIndices } from "../../pdf/validation";
 import { defineOperation } from "../../platform/operation";
 import { message, type SignMark, signOperation, TEXT_LINE } from "./operation";
-
-preloadTextFont();
 
 export default defineOperation(signOperation, async ({ file, images, marks, outputName }, context) => {
   context.progress({ phase: "loading", fraction: null });

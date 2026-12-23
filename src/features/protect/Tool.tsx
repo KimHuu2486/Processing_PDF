@@ -15,7 +15,7 @@ import { OutputNameField } from "../shared/OutputNameField";
 import { PasswordField } from "../shared/PasswordField";
 import { splitPasswordError } from "../shared/passwordError";
 import { PlainFile } from "../shared/PlainFile";
-import { routeOption } from "../shared/routeOption";
+import { routeOptionOrNone } from "../shared/routeParam";
 import { ToolFiles } from "../shared/ToolFiles";
 import { ToolPage } from "../shared/ToolPage";
 import { useOutputName } from "../shared/useOutputName";
@@ -47,7 +47,7 @@ export default function ProtectTool() {
   const [passwords, setPasswords] = useState(NO_PASSWORDS);
   /** Null until the user changes something: the limits of the file then. */
   const [chosen, setChosen] = useState<Permissions | null>(null);
-  const [opensLimits] = useState(() => routeOption("mode", ["permissions"]) !== undefined);
+  const [opensLimits] = useState(() => routeOptionOrNone("mode", ["permissions"]) !== undefined);
   const name = useOutputName(suffixedFileName(source?.file.name ?? "", "_protected"));
 
   const protection = source?.protection.isProtected ? source.protection : null;

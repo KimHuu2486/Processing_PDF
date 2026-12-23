@@ -10,10 +10,17 @@ const messages = {
   "organize.done": "PDF with {count, plural, one {# page} other {# pages}} is ready",
   "organize.progress": "Organizing page {current}/{total}",
   "organize.error.last-page": "Keep at least one page.",
-  "organize.insert-progress": "Inserting blank page {current} of {total}",
-  "organize.reverse-progress": "Reversing page {current} of {total}",
-  "organize.error.insert": "Choose where to insert blank pages and how many, from 1 to 1000.",
-  "organize.error.paper-size": "Each side of the paper must be 3 to 14400 pt.",
+  "organize.error.too-many-blank": "No more than {max} blank pages can be inserted.",
+  "organize.insert": "Insert",
+  "organize.insert-title": "Insert blank pages",
+  "organize.insert-count": "Blank pages",
+  "organize.insert-after": "Insert after page",
+  "organize.insert-help": "Enter 0 for the start of the file. Blank pages have the size of the page in front.",
+  "organize.insert-confirm": "Insert blank pages",
+  "organize.inserted": "{count, plural, one {# blank page} other {# blank pages}} inserted.",
+  "organize.blank": "blank",
+  "organize.reverse": "Reverse the order",
+  "organize.reversed": "The page order is reversed.",
 } as const satisfies Record<keyof typeof vi, string>;
 
 export default messages;

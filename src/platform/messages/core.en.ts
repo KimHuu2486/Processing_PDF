@@ -33,7 +33,7 @@ const messages = {
   "core.input.pdf-corrupt": "This PDF is damaged and cannot be opened.",
   "core.input.pdf-unreadable": "This browser could not read the PDF. Reload the page or update the browser.",
   "core.input.empty-image-file": "This image file is empty.",
-  "core.input.not-image": "The file does not contain a JPG or PNG image.",
+  "core.input.not-image": "The content of this file is not a JPG, PNG, WebP or BMP image.",
   "core.input.image-corrupt": "The image could not be read. The file may be damaged.",
   "core.input.image-undecodable": "The image could not be read. The file may be damaged, or this browser cannot open this kind of image.",
   "core.input.image-unembeddable": "The image could not be read. The file may be damaged.",
@@ -68,6 +68,8 @@ const messages = {
 
 
   "core.preview.page": "Preview of page {page}",
+  "core.preview.choose-page": "Preview page",
+  "core.preview.unchanged": "This page does not change.",
   "core.preview.page-failed": "This page could not be shown",
 
   "core.editor.help": "Arrow keys move it, Alt and arrow keys change its size, Delete removes it.",
@@ -90,6 +92,13 @@ const messages = {
   "core.images.summary": "{count, plural, one {# image} other {# images}}, {size}",
 
   "core.tool.output-name": "File name",
+  "core.tool.pages": "Pages to change",
+  "core.tool.all-pages": "Leave empty for all pages.",
+  "core.tool.check-fields": "Check the marked fields.",
+  "core.paper.label": "Paper size",
+  "core.paper.custom": "Other size",
+  "core.paper.width": "Width (mm)",
+  "core.paper.height": "Height (mm)",
   "core.tool.pages-and-size": "{count, plural, one {# page} other {# pages}}, {size}",
 
 
@@ -102,6 +111,10 @@ const messages = {
   "core.crash.title": "The tool ran into a problem",
   "core.crash.description": "Reload the page to start again. The original files on your device are unchanged.",
   "core.crash.reload": "Reload page",
+  "core.crash.files.title": "This part of the page did not load",
+  "core.crash.files.description": "There may be a new version, or this device may be offline. Reload the page to try again.",
+  "core.update.available": "A new version is available.",
+  "core.update.apply": "Use the new version",
 
   "core.app.title": "PDF Tools — Tools for PDF files",
   "core.app.tool-title": "{title} — PDF Tools",
@@ -164,6 +177,7 @@ const messages = {
   "core.ui.files.drag-cancelled": "Cancelled. {name} is back in its place.",
   "core.ui.grid.label": "Pages",
   "core.ui.grid.instructions": "Use the arrow keys to move between pages, Space to select, Shift and an arrow to select several, Alt and an arrow to move pages.",
+  "core.ui.grid.select-instructions": "Use the arrow keys to move between pages, Space to select, Shift and an arrow to select several.",
   "core.ui.grid.page": "Page {position} of {count}",
   "core.ui.grid.page-moved": "Page {position} of {count}, originally page {original}",
   "core.ui.grid.original": "was {page}",
@@ -201,6 +215,7 @@ const messages = {
   "core.result.failed-file": "{file} could not be processed",
   "core.input.not-pdf-named": "{name} is not a PDF. Choose another file.",
   "core.input.not-image-named": "{name} is not a JPG or PNG image. Choose another file.",
+  "core.input.wrong-type-named": "{name} cannot be opened here. This tool opens: {types}.",
   "core.input.one-file-only": "{name} was not opened. This tool opens one file at a time.",
   "core.input.pdf-limits": "PDF files",
   "core.input.image-limits": "JPG or PNG images",
@@ -208,6 +223,9 @@ const messages = {
   "core.input.add-image": "Add images",
   "core.images.view": "View image",
   "core.tool.open-another": "Open another file",
+  "core.tool.pages-used": "Pages",
+  "core.tool.pages-used-all": "Leave empty to use every page.",
+  "core.tool.pages-check": "Check the Pages field under More options.",
 
   "core.category.organize": "Organize pages",
   "core.category.optimize": "Optimize and fix",
@@ -220,6 +238,7 @@ const messages = {
 
   "core.menu.tools": "All tools",
   "core.menu.privacy": "Privacy",
+  "core.menu.install": "Install app",
   "core.menu.source": "Source code",
   "core.menu.theme": "Theme",
   "core.menu.theme.system": "System",
@@ -230,7 +249,7 @@ const messages = {
   "core.open.button": "Open file",
   "core.open.title": "Choose what to do with this file",
   "core.open.title-many": "{count, plural, one {Choose what to do with this file} other {Choose what to do with these # files}}",
-  "core.open.none": "No tool can open this file. Choose a PDF, JPG or PNG file.",
+  "core.open.none": "No tool can open this file. Choose a PDF, an image, a text file or an HTML file.",
   "core.open.none-many": "No tool can open these files together. Choose files of the same type.",
 
   "core.leave.title": "Leave this tool?",
@@ -247,8 +266,14 @@ const messages = {
   "core.privacy.mode.help": "Hides tools that need an upload and stops the page from sending data to other servers.",
   "core.privacy.mode.reload": "Reload the page to turn this off completely.",
   "core.privacy.mode.reload-action": "Reload",
+  "core.privacy.offline.title": "Use without a network",
+  "core.privacy.offline.none": "This browser has not stored the app, so opening the page needs a network.",
+  "core.privacy.offline.storing": "The app is being stored in the browser for use without a network.",
+  "core.privacy.offline.partly": "The tools that run on this device now work without a network. The part that helps to show some scans and fonts is not stored yet.",
+  "core.privacy.offline.complete": "The tools that run on this device now work without a network.",
+  "core.privacy.offline.text": "Only the files of the app are stored. Files you open, results and data from the processing server are never stored here.",
   "core.privacy.stored.title": "What is stored in your browser",
-  "core.privacy.stored.text": "The language, the light or dark theme, the choice above, and the tools you pinned or used recently. Images of signatures are stored only if you choose to, and can be deleted in Sign PDF. File names and contents are not stored. Clearing the site data in your browser removes all of it.",
+  "core.privacy.stored.text": "The language, the light or dark theme, the choice above, the tools you pinned or used recently, and the files of the app itself. Images of signatures are stored only if you choose to, and can be deleted in Sign PDF. File names and contents are not stored. Clearing the site data in your browser removes all of it.",
   "core.privacy.tracking.title": "Tracking",
   "core.privacy.tracking.text": "PDF Tools has no ads or trackers and uses no cookies. The service that hosts the site may log the network address of visits, as with any website.",
   "core.privacy.hidden-tool": "This tool needs to upload files, so it is hidden because you chose to process on this device only.",

@@ -2,7 +2,8 @@ import { loadPdf, savePdf } from "../../pdf/document";
 import { embedTextFont } from "../../pdf/textFont";
 import { validatePageRange } from "../../pdf/validation";
 import { defineOperation } from "../../platform/operation";
-import { checkCharacters, drawEdgeTexts, fillTokens } from "./edgeText";
+import { fillTokens } from "./edgeLayout";
+import { checkCharacters, drawEdgeTexts } from "./edgeText";
 import { formatNumber } from "./numberStyles";
 import { message, numberPagesOperation } from "./operation";
 

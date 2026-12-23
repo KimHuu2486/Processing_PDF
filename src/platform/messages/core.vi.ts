@@ -31,7 +31,7 @@ const messages = {
   "core.input.pdf-corrupt": "Tệp PDF bị hỏng nên không mở được.",
   "core.input.pdf-unreadable": "Trình duyệt này không đọc được tệp PDF. Hãy tải lại trang hoặc cập nhật trình duyệt.",
   "core.input.empty-image-file": "Tệp ảnh này trống.",
-  "core.input.not-image": "Nội dung tệp không phải ảnh JPG hoặc PNG.",
+  "core.input.not-image": "Nội dung tệp không phải ảnh JPG, PNG, WebP hoặc BMP.",
   "core.input.image-corrupt": "Không đọc được ảnh. Tệp có thể bị hỏng.",
   "core.input.image-undecodable": "Không đọc được ảnh. Tệp có thể bị hỏng hoặc trình duyệt không mở được loại ảnh này.",
   "core.input.image-unembeddable": "Không đọc được ảnh. Tệp có thể bị hỏng.",
@@ -66,6 +66,8 @@ const messages = {
 
 
   "core.preview.page": "Xem trước trang {page}",
+  "core.preview.choose-page": "Xem trước trang",
+  "core.preview.unchanged": "Trang này không thay đổi.",
   "core.preview.page-failed": "Không hiển thị được trang này",
 
   "core.editor.help": "Phím mũi tên để di chuyển, Alt cùng phím mũi tên để đổi cỡ, Delete để xóa.",
@@ -88,6 +90,13 @@ const messages = {
   "core.images.summary": "{count} ảnh, {size}",
 
   "core.tool.output-name": "Tên tệp",
+  "core.tool.pages": "Trang áp dụng",
+  "core.tool.all-pages": "Để trống để áp dụng cho mọi trang.",
+  "core.tool.check-fields": "Kiểm tra lại các ô được đánh dấu.",
+  "core.paper.label": "Khổ giấy",
+  "core.paper.custom": "Kích thước khác",
+  "core.paper.width": "Chiều rộng (mm)",
+  "core.paper.height": "Chiều cao (mm)",
   "core.tool.pages-and-size": "{count} trang, {size}",
 
 
@@ -100,6 +109,10 @@ const messages = {
   "core.crash.title": "Công cụ gặp sự cố",
   "core.crash.description": "Tải lại trang để bắt đầu lại. Tệp gốc trên máy của bạn không bị thay đổi.",
   "core.crash.reload": "Tải lại trang",
+  "core.crash.files.title": "Không tải được phần này của trang",
+  "core.crash.files.description": "Có thể trang vừa có phiên bản mới, hoặc máy đang mất kết nối mạng. Tải lại trang để thử lại.",
+  "core.update.available": "Có phiên bản mới.",
+  "core.update.apply": "Dùng phiên bản mới",
 
   "core.app.title": "PDF Tools — Công cụ PDF",
   "core.app.tool-title": "{title} — PDF Tools",
@@ -162,6 +175,7 @@ const messages = {
   "core.ui.files.drag-cancelled": "Đã hủy. {name} về vị trí cũ.",
   "core.ui.grid.label": "Các trang",
   "core.ui.grid.instructions": "Phím mũi tên để đi giữa các trang, phím cách để chọn, Shift và mũi tên để chọn nhiều trang, Alt và mũi tên để di chuyển trang.",
+  "core.ui.grid.select-instructions": "Phím mũi tên để đi giữa các trang, phím cách để chọn, Shift và mũi tên để chọn nhiều trang.",
   "core.ui.grid.page": "Trang {position} trên {count}",
   "core.ui.grid.page-moved": "Trang {position} trên {count}, gốc là trang {original}",
   "core.ui.grid.original": "gốc {page}",
@@ -199,6 +213,7 @@ const messages = {
   "core.result.failed-file": "Không xử lý được {file}",
   "core.input.not-pdf-named": "{name} không phải tệp PDF. Hãy chọn tệp khác.",
   "core.input.not-image-named": "{name} không phải ảnh JPG hoặc PNG. Hãy chọn tệp khác.",
+  "core.input.wrong-type-named": "Không mở được {name}. Công cụ này mở: {types}.",
   "core.input.one-file-only": "Chưa mở {name}. Công cụ này chỉ mở một tệp mỗi lần.",
   "core.input.pdf-limits": "Tệp PDF",
   "core.input.image-limits": "Ảnh JPG hoặc PNG",
@@ -206,6 +221,9 @@ const messages = {
   "core.input.add-image": "Thêm ảnh",
   "core.images.view": "Xem ảnh",
   "core.tool.open-another": "Mở tệp khác",
+  "core.tool.pages-used": "Trang",
+  "core.tool.pages-used-all": "Để trống để dùng tất cả các trang.",
+  "core.tool.pages-check": "Kiểm tra lại ô Trang trong Thêm tùy chọn.",
 
   "core.category.organize": "Sắp xếp trang",
   "core.category.optimize": "Tối ưu và sửa",
@@ -218,6 +236,7 @@ const messages = {
 
   "core.menu.tools": "Tất cả công cụ",
   "core.menu.privacy": "Quyền riêng tư",
+  "core.menu.install": "Cài ứng dụng",
   "core.menu.source": "Mã nguồn",
   "core.menu.theme": "Giao diện",
   "core.menu.theme.system": "Theo hệ thống",
@@ -228,7 +247,7 @@ const messages = {
   "core.open.button": "Mở tệp",
   "core.open.title": "Chọn việc cần làm với tệp này",
   "core.open.title-many": "Chọn việc cần làm với {count} tệp này",
-  "core.open.none": "Không có công cụ nào mở được tệp này. Hãy chọn tệp PDF, JPG hoặc PNG.",
+  "core.open.none": "Không có công cụ nào mở được tệp này. Hãy chọn tệp PDF, ảnh, văn bản hoặc HTML.",
   "core.open.none-many": "Không có công cụ nào mở được cùng lúc các tệp này. Hãy chọn các tệp cùng loại.",
 
   "core.leave.title": "Rời công cụ này?",
@@ -245,8 +264,14 @@ const messages = {
   "core.privacy.mode.help": "Ẩn các công cụ cần tải tệp lên và chặn trang gửi dữ liệu tới máy chủ khác.",
   "core.privacy.mode.reload": "Tải lại trang để tắt hẳn.",
   "core.privacy.mode.reload-action": "Tải lại",
+  "core.privacy.offline.title": "Dùng khi không có mạng",
+  "core.privacy.offline.none": "Trình duyệt này chưa lưu ứng dụng, nên cần có mạng để mở trang.",
+  "core.privacy.offline.storing": "Đang lưu ứng dụng vào trình duyệt để dùng khi không có mạng.",
+  "core.privacy.offline.partly": "Các công cụ xử lý trên máy đã dùng được khi không có mạng. Phần giúp hiển thị một số bản quét và phông chữ chưa lưu xong.",
+  "core.privacy.offline.complete": "Các công cụ xử lý trên máy đã dùng được khi không có mạng.",
+  "core.privacy.offline.text": "Chỉ các tệp của ứng dụng được lưu. Tệp bạn mở, kết quả và dữ liệu từ máy chủ xử lý không bao giờ được lưu ở đây.",
   "core.privacy.stored.title": "Những gì được lưu trong trình duyệt",
-  "core.privacy.stored.text": "Ngôn ngữ, giao diện sáng hoặc tối, lựa chọn ở trên, các công cụ bạn ghim và dùng gần đây. Hình chữ ký chỉ được lưu khi bạn chọn lưu, và xóa được trong công cụ Ký PDF. Tên tệp và nội dung tệp không được lưu. Xóa dữ liệu trang web trong trình duyệt sẽ xóa hết các mục này.",
+  "core.privacy.stored.text": "Ngôn ngữ, giao diện sáng hoặc tối, lựa chọn ở trên, các công cụ bạn ghim và dùng gần đây, cùng các tệp của chính ứng dụng. Hình chữ ký chỉ được lưu khi bạn chọn lưu, và xóa được trong công cụ Ký PDF. Tên tệp và nội dung tệp không được lưu. Xóa dữ liệu trang web trong trình duyệt sẽ xóa hết các mục này.",
   "core.privacy.tracking.title": "Theo dõi",
   "core.privacy.tracking.text": "PDF Tools không có quảng cáo hay công cụ theo dõi, và không dùng cookie. Dịch vụ lưu trữ trang web có thể ghi lại địa chỉ mạng của lượt truy cập, như với mọi trang web.",
   "core.privacy.hidden-tool": "Công cụ này cần tải tệp lên, nên đang bị ẩn vì bạn chọn chỉ xử lý trên máy này.",

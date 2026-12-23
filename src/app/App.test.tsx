@@ -4,7 +4,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { setLocale } from "../platform/i18n";
 import { tools } from "../platform/registry";
-import type { ToolManifest } from "../platform/tool";
 import { idleJob } from "../test/job";
 import { App } from "./App";
 
@@ -41,13 +40,16 @@ describe("App", () => {
   it("lists every tool on the home page, by category", () => {
     render(<App />);
     expect(screen.getByRole("heading", { level: 1, name: "Công cụ PDF" })).toBeInTheDocument();
-    const links = (category: ToolManifest["category"]) =>
+    const inCategory = (category: string) =>
       tools.filter((tool) => tool.category === category).map(({ id }) => `#/${id}`);
-    expect(names("Sắp xếp trang")).toEqual(links("organize"));
-    expect(names("Chuyển sang PDF")).toEqual(links("to-pdf"));
-    expect(names("Chỉnh sửa")).toEqual(links("edit"));
-    expect(names("Bảo mật")).toEqual(links("security"));
-    expect(names("Ký và biểu mẫu")).toEqual(links("forms"));
+    expect(names("Sắp xếp trang")).toEqual(inCategory("organize"));
+    expect(names("Sắp xếp trang")).toContain("#/merge");
+    expect(names("Chuyển sang PDF")).toEqual(inCategory("to-pdf"));
+    expect(names("Chuyển sang PDF")).toContain("#/images-to-pdf");
+    expect(names("Chỉnh sửa")).toEqual(inCategory("edit"));
+    expect(names("Chỉnh sửa")).toContain("#/crop");
+    expect(names("Bảo mật")).toEqual(inCategory("security"));
+    expect(names("Ký và biểu mẫu")).toEqual(inCategory("forms"));
     expect(screen.getByText("By KimHuu")).toBeInTheDocument();
   });
 

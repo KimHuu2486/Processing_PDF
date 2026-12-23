@@ -46,6 +46,23 @@ test("sắp xếp hỗ trợ xoay, xóa và di chuyển không cần kéo thả"
   expect(output.getPages().map((pdfPage) => pdfPage.getRotation().angle)).toEqual([0, 90]);
 });
 
+test("blank pages go where the user puts them, and the order can be reversed", async ({ page }) => {
+  await open(page, 3);
+  await togglePage(page, 1);
+  await action(page, "Chèn");
+  const dialog = page.getByRole("dialog", { name: "Chèn trang trắng" });
+  await dialog.getByRole("spinbutton", { name: "Số trang trắng" }).fill("2");
+  await dialog.getByRole("button", { name: "Chèn trang trắng" }).click();
+  await expect(page.getByRole("option", { name: /trắng$/ })).toHaveCount(2);
+  await page.getByRole("button", { name: "Thao tác khác" }).click();
+  await page.getByRole("menuitem", { name: "Đảo ngược thứ tự" }).click();
+  await page.getByRole("button", { name: "Lưu PDF" }).click();
+  const { pages, bytes } = await expectPdfDownload(page);
+  expect(pages).toEqual(["Trang thu 3", "Trang thu 2", "", "", "Trang thu 1"]);
+  // A blank page has the size of the page in front of it.
+  expect((await PDFDocument.load(bytes)).getPage(2).getSize()).toEqual({ width: 420, height: 595 });
+});
+
 test("pages can be reordered with the keyboard and undone", async ({ page, isMobile }) => {
   test.skip(isMobile, "needs a keyboard");
   await open(page, 3);

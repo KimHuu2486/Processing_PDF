@@ -1,0 +1,85 @@
+/* The transparent text over a page, laid out by PDF.js. Taken from its viewer. */
+.viewer-text {
+  --scale-round-x: 1px;
+  --scale-round-y: 1px;
+  --min-font-size: 1;
+  --text-scale-factor: calc(var(--total-scale-factor) * var(--min-font-size));
+  --min-font-size-inv: calc(1 / var(--min-font-size));
+  position: absolute;
+  top: 0;
+  left: 0;
+  overflow: clip;
+  line-height: 1;
+  text-align: initial;
+  text-size-adjust: none;
+  forced-color-adjust: none;
+  transform-origin: 0 0;
+}
+.viewer-text[data-main-rotation="90"] { transform: rotate(90deg) translateY(-100%); }
+.viewer-text[data-main-rotation="180"] { transform: rotate(180deg) translate(-100%, -100%); }
+.viewer-text[data-main-rotation="270"] { transform: rotate(270deg) translateX(-100%); }
+
+.viewer-text :is(span, br) {
+  position: absolute;
+  color: transparent;
+  white-space: pre;
+  cursor: text;
+  transform-origin: 0% 0%;
+}
+.viewer-text > span {
+  --font-height: 0;
+  --scale-x: 1;
+  --rotate: 0deg;
+  z-index: 1;
+  font-size: calc(var(--text-scale-factor) * var(--font-height));
+  transform: rotate(var(--rotate)) scaleX(var(--scale-x)) scale(var(--min-font-size-inv));
+}
+.viewer-text ::selection {
+  background: rgb(31 95 191 / 0.3);
+  color: transparent;
+}
+.viewer-text br::selection { background: transparent; }
+
+/* Fills the gaps between words while selecting, so the selection does not jump to the page end. */
+.viewer-text .viewer-text-end {
+  display: block;
+  position: absolute;
+  inset: 100% 0 0;
+  z-index: 0;
+  cursor: default;
+  user-select: none;
+}
+.viewer-text.is-selecting .viewer-text-end { top: 0; }
+
+/* On the paper, which stays white in both themes. */
+.viewer-match {
+  position: absolute;
+  background: rgb(255 208 0 / 0.45);
+  mix-blend-mode: multiply;
+}
+.viewer-match.is-active {
+  background: rgb(255 140 0 / 0.55);
+  outline: 2px solid #8a3b00;
+}
+
+.viewer-print { display: none; }
+
+@media print {
+  body.is-printing-pages {
+    min-height: 0;
+    background: #fff;
+  }
+  html:has(body.is-printing-pages) { background: #fff; }
+  body.is-printing-pages > :not(.viewer-print) { display: none !important; }
+  body.is-printing-pages > .viewer-print { display: block; }
+  .viewer-print > div {
+    overflow: hidden;
+    break-inside: avoid;
+  }
+  .viewer-print > div:not(:last-child) { break-after: page; }
+  .viewer-print img {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+}

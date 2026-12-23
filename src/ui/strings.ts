@@ -67,6 +67,8 @@ export interface UiStrings {
   pages: {
     label: string;
     instructions: string;
+    /** For grids whose pages cannot be moved. */
+    selectInstructions: string;
     page(position: number, count: number, original?: number): string;
     original(page: number): string;
     selected(count: number): string;

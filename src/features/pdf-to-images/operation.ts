@@ -4,7 +4,8 @@ import type { InputFile } from "../../platform/job";
 import { messagesOf } from "../../platform/messages";
 import { operationRef } from "../../platform/operation";
 
-export const message = messagesOf<typeof import("./messages.vi").default>();
+export type PdfToImagesMessages = typeof import("./messages.vi").default;
+export const message = messagesOf<PdfToImagesMessages>();
 
 export const IMAGE_FORMATS = {
   jpg: { mimeType: "image/jpeg", extension: ".jpg" },

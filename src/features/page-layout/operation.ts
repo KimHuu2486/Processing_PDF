@@ -27,14 +27,19 @@ export interface NUpInput {
   readonly outputName: string;
 }
 
-function checkSheet(size: PaperSize, columns: number, rows: number, margin: number, gap: number): void {
+/** The pages stay large enough to read. */
+export function hasRoom(size: PaperSize, columns: number, rows: number, margin: number, gap: number): boolean {
   const isCount = (value: number) => Number.isInteger(value) && value >= 1 && value <= MAX_PER_SIDE;
   // The shorter side must have room for the longer direction of the grid.
   const free = Math.min(size.width, size.height) - 2 * margin - (Math.max(columns, rows) - 1) * gap;
-  const isValid =
+  return (
     isPaperSize(size) && isCount(columns) && isCount(rows) && margin >= 0 && gap >= 0 &&
-    free / Math.max(columns, rows) >= MIN_CELL;
-  if (!isValid) throw invalidInput(message("page-layout.error.settings"));
+    free / Math.max(columns, rows) >= MIN_CELL
+  );
+}
+
+function checkSheet(...sheet: Parameters<typeof hasRoom>): void {
+  if (!hasRoom(...sheet)) throw invalidInput(message("page-layout.error.settings"));
 }
 
 export const nUpOperation = operationRef<NUpInput>("n-up", ({ columns, rows, size, orientation, margin, gap, order }) => {

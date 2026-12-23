@@ -20,7 +20,7 @@ export interface TextFieldProps {
   error?: string;
   /** Fixed text after the value, such as `.pdf`. */
   suffix?: string;
-  type?: "text" | "password" | "email" | "url";
+  type?: "text" | "password" | "email" | "url" | "date";
   inputMode?: InputProps["inputMode"];
   name?: string;
   placeholder?: string;

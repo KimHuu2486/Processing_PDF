@@ -13,7 +13,10 @@ const tool: ToolManifest = {
     vi: "Ghép nhiều tệp PDF theo thứ tự bạn chọn",
     en: "Combine PDF files in the order you choose",
   },
-  aliases: { vi: ["ghép pdf", "nối pdf"], en: ["combine", "join"] },
+  aliases: {
+    vi: ["ghép pdf", "nối pdf", "trộn trang xen kẽ"],
+    en: ["combine", "join", "alternate", "mix"],
+  },
   icon: Merge,
   accept: ["application/pdf", ".pdf"],
   multiple: true,

@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import { useOffline } from "../offline/instance";
 import { useI18n } from "../platform/i18n";
 import { tools } from "../platform/registry";
 import { Button } from "../ui/primitives/Button";
@@ -19,6 +20,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 export function PrivacyPage() {
   const { t } = useI18n();
   const localOnly = useLocalOnly();
+  const { storage } = useOffline();
   const uploads = tools.some(({ execution }) => execution !== "local");
   return (
     <TextPage title={t("core.privacy.title")}>
@@ -41,6 +43,10 @@ export function PrivacyPage() {
             </Button>
           </div>
         )}
+      </Section>
+      <Section title={t("core.privacy.offline.title")}>
+        <p>{t(`core.privacy.offline.${storage}`)}</p>
+        <p>{t("core.privacy.offline.text")}</p>
       </Section>
       <Section title={t("core.privacy.stored.title")}>
         <p>{t("core.privacy.stored.text")}</p>

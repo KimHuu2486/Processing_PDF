@@ -19,6 +19,8 @@ export default defineConfig({
   },
   use: {
     baseURL,
+    // Only offline.spec.ts lets the service worker in: elsewhere it would answer for the server.
+    serviceWorkers: "block",
     trace: "on-first-retry",
     screenshot: "only-on-failure",
   },

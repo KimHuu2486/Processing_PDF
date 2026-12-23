@@ -86,6 +86,13 @@ describe("JobAction", () => {
     expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "45");
   });
 
+  it("offers no download when the job found something but made no file", () => {
+    show({ status: "done", files: [], warnings: [{ key: "core.error.worker" }] });
+    expect(screen.getByRole("heading", { name: "Đã gộp 2 tệp" })).toBeInTheDocument();
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Làm tệp khác" })).toBeInTheDocument();
+  });
+
   it("shows no percentage while the job is waiting", () => {
     show({ status: "processing", progress: { phase: "queued", fraction: null } });
     expect(screen.getByRole("progressbar")).not.toHaveAttribute("aria-valuenow");

@@ -25,6 +25,8 @@ Phase 0 is complete. Phase 1 (foundation) and the component part of Phase 2 are 
 | `f2ebe89` | New shell, home, search, privacy page, Local-only switch, and the seven existing tools on the design system; `ARCHITECTURE.md` | 1118 unit tests; E2E without failures: Chromium 159, mobile 113, Firefox 74, WebKit 74. Screens inspected on phone and desktop sizes in both themes |
 | `138df43` | Backend tools without screens: 11, 15, 19-21, 30, 31, 34, 36 | Host: 400 pass, 31 skipped because they need the image. Image at 512 MB: 431 pass; smoke run at 0.1 CPU and probes pass. Vietnamese Word and Excel files converted through the API: text, styles, lists and tables correct. Charts were missing in the PDF; fixed in the next row |
 | `27c3cfb` | Charts in Office conversions, refusal of disguised embedded objects, number columns in PDF to Excel | Branch before the last fix: host 461 pass, image 506 pass, smoke and probes pass. The coordinator's workbook now shows its chart. The coordinator found that a part declared as UTF-7 with spaces around the equals sign skipped the checks; fixed with a regression test and confirmed refused in the image |
+| `c1f38ea` | Screens: 02, 04-10, 39, 40, 42-45, 65-67 | 1152 unit tests; E2E without failures: Chromium 308, mobile 229, Firefox 135, WebKit 135, operations 19 on Chromium. The coordinator rendered a watermark and a two-per-sheet result from the app, with landscape and rotated pages: as in the preview. Open: the background mode of `watermark` once showed the crash screen in an earlier mobile run, cause unknown, not seen again in 150 opens |
+| `d86e5ae` | Screens: 11 (browser part), 14, 17, 18, 22-25, 27-29, 32, 33, 35, 47, 48, 63, 64, 68-70 | 1238 unit tests; E2E without failures: Chromium 465, mobile 353, Firefox 202, WebKit 202, operations 19 on Chromium. The coordinator opened a PowerPoint result in LibreOffice and compared a compressed file with its source: no pixel differs at 60 dpi. Not tested: the real print dialog for 24, Microsoft PowerPoint |
 
 ## Branches
 
@@ -47,9 +49,9 @@ Orca Run `run_88250ce04100`. Each worker has its own worktree and branch `KimHuu
 
 | Task | Model | Branch | Owns |
 |---|---|---|---|
-| Screens: 02, 04-10, 39, 40, 42-45, 65-67 | Opus 5.6 | `v2-screens-pages` | Those tool folders, small additions to `src/features/shared` |
+| Viewer (62), installable and offline (74) | Opus 5.6 | `v2-viewer-offline` | `src/features/viewer`, `public/`, service worker, `index.html` |
 | Job API client, consent, screens: 12, 15, 19-21, 30, 31, 34, 36, 54; `render.yaml`, `DEPLOYMENT.md` | Opus 5.6 | `v2-server-connect` | `src/platform`, those tool folders |
-| Screens: 11, 14, 17, 18, 22-25, 27-29, 32, 33, 35, 47, 48, 63, 64, 68-70 | Opus 5.6 | `v2-screens-convert` | Those tool folders, small additions to `src/features/shared` |
+| Screens: 49-53, 55-61, shared editor layer | Opus 5.6 | `v2-screens-secure` | Those tool folders, `src/features/shared/editor` |
 
 ## Releases
 
@@ -67,7 +69,7 @@ Orca Run `run_88250ce04100`. Each worker has its own worktree and branch `KimHuu
 
 ## Next steps
 
-1. Build screens for the security and form operations, then for 37, 38, 46, 55 and 62, which have no operations yet.
+1. Build 37, 38, 46 and 62, which have no operations yet, on the shared editor layer.
 2. Rewrite `src/platform/server.ts` for the job API (it still assumes one request per job) and add the upload consent dialog.
 3. Add Office, compression and conversion tools to the backend as separate modules. First decide how to accept Office files with embedded workbooks, which the nested-archive check refuses, and keep a tool from reading the files of other jobs, since tools share the service's user.
 4. Build screens for the Phase 3 operations on the new layouts.

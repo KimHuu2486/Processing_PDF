@@ -3,7 +3,8 @@ import type { InputFile } from "../../platform/job";
 import { messagesOf } from "../../platform/messages";
 import { operationRef } from "../../platform/operation";
 
-export const message = messagesOf<typeof import("./messages.vi").default>();
+export type PageColorsMessages = typeof import("./messages.vi").default;
+export const message = messagesOf<PageColorsMessages>();
 
 export interface PageColorsInput {
   readonly file: InputFile;

@@ -20,7 +20,7 @@ import { useEditorView } from "../shared/editor/useEditorView";
 import { toInputFile } from "../shared/inputFile";
 import { JobAction } from "../shared/JobAction";
 import { OutputNameField } from "../shared/OutputNameField";
-import { routeOption } from "../shared/routeOption";
+import { routeOptionOrNone } from "../shared/routeParam";
 import { saveFile } from "../shared/saveFile";
 import { SourceFile } from "../shared/SourceFile";
 import { StartOverDialog } from "../shared/StartOverDialog";
@@ -152,7 +152,7 @@ export default function FillFormTool() {
   useEffect(() => {
     if (!reading.data || performed.current === reading.data) return;
     performed.current = reading.data;
-    const action = reading.data.status === "form" ? routeOption("action", ACTIONS) : undefined;
+    const action = reading.data.status === "form" ? routeOptionOrNone("action", ACTIONS) : undefined;
     if (action) performLatest.current(action);
   }, [reading.data]);
 
