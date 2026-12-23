@@ -19,6 +19,7 @@ const tool: ToolManifest = {
   },
   icon: FileArchive,
   accept: ["application/pdf", ".pdf"],
+  multiple: true,
   load: () => import("./Tool"),
 };
 
