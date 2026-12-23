@@ -2,7 +2,7 @@ import { Minus, PanelLeft, PanelRight, Plus, X } from "lucide-react";
 import { useState, type ReactNode } from "react";
 
 import { formatPercent } from "../lib/format";
-import { useHasNoSidePanel, useIsCompact } from "../lib/useMediaQuery";
+import { useHasNoSidePanel, useIsCompact, useMediaQuery } from "../lib/useMediaQuery";
 import { Button } from "../primitives/Button";
 import { Dialog } from "../primitives/Dialog";
 import { IconButton } from "../primitives/IconButton";
@@ -41,6 +41,8 @@ export function EditorLayout({
   const strings = useStrings();
   const isCompact = useIsCompact();
   const isNarrow = useHasNoSidePanel();
+  // Both side panels are open but leave little room for the tools between them.
+  const isTight = useMediaQuery("(max-width: 1279.98px)") && !isNarrow;
   const [hasPages, setHasPages] = useState(true);
   const [hasProperties, setHasProperties] = useState(true);
   const [isPagesOpen, setPagesOpen] = useState(false);
@@ -50,6 +52,7 @@ export function EditorLayout({
       tools={tools}
       activeTool={activeTool}
       onToolChange={onToolChange}
+      isStacked={isTight}
       isCompact={isCompact}
     />
   );
@@ -77,9 +80,10 @@ export function EditorLayout({
                   icon={PanelLeft}
                   aria-expanded={hasPages}
                   onPress={() => setHasPages(!hasPages)}
+                  aria-label={strings.editor.pages}
                   className="px-3 font-normal"
                 >
-                  {strings.editor.pages}
+                  {isTight ? null : strings.editor.pages}
                 </Button>
               )}
               <div className="flex min-w-0 flex-1 lg:justify-center">{toolbar}</div>
@@ -89,9 +93,10 @@ export function EditorLayout({
                   icon={PanelRight}
                   aria-expanded={hasProperties}
                   onPress={() => setHasProperties(!hasProperties)}
+                  aria-label={strings.editor.properties}
                   className="px-3 font-normal"
                 >
-                  {strings.editor.properties}
+                  {isTight ? null : strings.editor.properties}
                 </Button>
               )}
             </div>

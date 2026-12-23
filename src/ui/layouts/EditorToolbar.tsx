@@ -16,13 +16,21 @@ export interface EditorToolbarProps {
   tools: readonly EditorTool[];
   activeTool: string;
   onToolChange: (id: string) => void;
-  /** Icon above the label, four tools and a menu for the rest. */
+  /** Icon above the label, to save width. */
+  isStacked?: boolean;
+  /** Phones: stacked, with four tools and a menu for the rest. */
   isCompact: boolean;
 }
 
 const COMPACT_SLOTS = 5;
 
-export function EditorToolbar({ tools, activeTool, onToolChange, isCompact }: EditorToolbarProps) {
+export function EditorToolbar({
+  tools,
+  activeTool,
+  onToolChange,
+  isStacked = false,
+  isCompact,
+}: EditorToolbarProps) {
   const strings = useStrings();
   const fits = !isCompact || tools.length <= COMPACT_SLOTS;
   const shown = fits ? tools : tools.slice(0, COMPACT_SLOTS - 1);
@@ -32,7 +40,9 @@ export function EditorToolbar({ tools, activeTool, onToolChange, isCompact }: Ed
   const itemStyles = (isActive: boolean) =>
     cn(
       "flex min-h-11 cursor-pointer items-center justify-center rounded-md text-text transition-colors duration-120 ease-ui hover:bg-text/8",
-      isCompact ? "min-w-0 flex-1 flex-col gap-0.5 py-1 text-xs" : "gap-2 px-3 text-base",
+      isCompact || isStacked ? "flex-col gap-0.5 py-1 text-xs" : "gap-2 px-3 text-base",
+      isCompact && "min-w-0 flex-1",
+      isStacked && !isCompact && "min-w-14 px-1.5",
       isActive && "bg-select-subtle inset-ring inset-ring-select hover:bg-select-subtle",
     );
 

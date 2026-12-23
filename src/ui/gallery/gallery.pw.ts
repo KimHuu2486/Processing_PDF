@@ -141,16 +141,53 @@ test("file rows stay compact and keep their content inside", async ({ page }) =>
           const parts = [...row.querySelectorAll("*")].map((part) => part.getBoundingClientRect());
           return {
             height: box.height,
+            brokenWords: [...row.querySelectorAll("p span")].flatMap((text) => {
+              const node = text.firstChild;
+              if (!(node instanceof Text)) return [];
+              return [...node.data.matchAll(/[^\s]+/g)]
+                .filter((word) => {
+                  const range = document.createRange();
+                  range.setStart(node, word.index);
+                  range.setEnd(node, word.index + word[0].length);
+                  return range.getClientRects().length > 1;
+                })
+                .map((word) => word[0]);
+            }),
             isInside: parts.every((part) => part.left >= box.left && part.right <= box.right + 0.5),
           };
         }),
       );
       expect(rows).toHaveLength(3);
       for (const row of rows) {
+        expect(row.brokenWords, `${lang} ${width}`).toEqual([]);
         expect(row.isInside, `${lang} ${width}`).toBe(true);
         expect(row.height, `${lang} ${width}`).toBeLessThan(150);
       }
     }
+  }
+});
+
+test("every editor tool is visible beside both panels", async ({ page }) => {
+  test.skip(isMobile(), "phones move tools to a menu");
+  for (const width of [768, 1024, 1280, 1440]) {
+    await page.setViewportSize({ width, height: 800 });
+    for (const lang of ["vi", "en"]) {
+      await open(page, "editor-selected", { lang });
+      const hidden = await page
+        .getByRole("radiogroup")
+        .first()
+        .evaluate((group) => group.parentElement!.scrollWidth - group.parentElement!.clientWidth);
+      expect(hidden, `${lang} ${width}`).toBe(0);
+    }
+  }
+});
+
+test("the summary lines up with the pages", async ({ page }) => {
+  for (const width of isMobile() ? [360] : [768, 1024, 1280, 1440]) {
+    await page.setViewportSize({ width, height: 800 });
+    await open(page, "grid");
+    const summary = (await page.getByTitle(/tenancy/).boundingBox())!;
+    expect(summary.x, `${width}`).toBeCloseTo((await centre(page, 1)).box.x, 0);
   }
 });
 

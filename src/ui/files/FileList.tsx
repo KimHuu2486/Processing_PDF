@@ -112,12 +112,12 @@ function FileRow({ item, index, count, isMovable, isDisabled, isCompact, onStep,
           {!isCompact && <RowDetail item={item} />}
         </div>
         {isCompact && (
-          // The minimum width keeps it off the line of the name.
-          <div className="min-w-12 flex-1">
+          // As wide as its longest word; the buttons take the next line when that is too much.
+          <div className="min-w-min flex-1 [overflow-wrap:normal]">
             <RowDetail item={{ ...item, problem: undefined }} />
           </div>
         )}
-        <div className="flex shrink-0">
+        <div className="ml-auto flex shrink-0">
           {isMovable && (
             <>
               <IconButton

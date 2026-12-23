@@ -37,8 +37,8 @@ export function PageGridLayout({
       <SkipLink />
       {header}
       <div className="flex min-h-0 flex-1">
-        <main id="main" tabIndex={-1} className="flex min-w-0 flex-1 flex-col outline-none">
-          <div className="flex min-h-11 shrink-0 items-center gap-2 border-b border-border bg-surface px-4 text-sm text-text-2 md:px-6 lg:px-8">
+        <main id="main" tabIndex={-1} className="@container flex min-w-0 flex-1 flex-col outline-none">
+          <div className="flex min-h-11 shrink-0 items-center gap-2 border-b border-border bg-surface px-4 text-sm text-text-2 @min-[48rem]:px-6 @min-[64rem]:px-8">
             <div className="min-w-0 flex-1">{summary}</div>
             {isNarrow && settings && (
               <div className="-mr-4 shrink-0">
