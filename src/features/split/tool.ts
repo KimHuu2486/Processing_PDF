@@ -10,12 +10,12 @@ const tool: ToolManifest = {
   title: { vi: "Tách PDF", en: "Split PDF" },
   shortTitle: { vi: "Tách", en: "Split" },
   description: {
-    vi: "Trích một khoảng trang liên tục thành tệp PDF mới",
-    en: "Extract a continuous page range into a new PDF",
+    vi: "Chia một tệp thành nhiều tệp nhỏ hơn",
+    en: "Divide one file into several smaller files",
   },
   aliases: {
-    vi: ["chia pdf", "cắt pdf"],
-    en: ["separate", "divide", "page ranges"],
+    vi: ["chia pdf", "cắt pdf", "tách trang chẵn lẻ"],
+    en: ["separate", "divide", "page ranges", "odd even"],
   },
   icon: Scissors,
   accept: ["application/pdf", ".pdf"],
