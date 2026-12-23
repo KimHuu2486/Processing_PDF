@@ -19,6 +19,7 @@ import {
   getImageTransform,
   stripJpegMetadata,
 } from "./imageOrientation";
+import { copySelectedPages } from "./pageCopy";
 import type {
   CropMargins,
   ImageInput,
@@ -114,7 +115,11 @@ async function mergePdfs(
     const source = job.sources[sourceIndex];
     const document = await loadPdf(source);
     const pageCount = document.getPageCount();
-    const pages = await output.copyPages(document, document.getPageIndices());
+    const { pages } = await copySelectedPages(
+      document,
+      document.getPageIndices(),
+      output,
+    );
     for (let pageIndex = 0; pageIndex < pages.length; pageIndex += 1) {
       const page = pages[pageIndex];
       output.addPage(page);
@@ -141,7 +146,7 @@ async function splitPdf(
     (_, index) => range.start - 1 + index,
   );
   const output = await PDFDocument.create();
-  const pages = await output.copyPages(source, indices);
+  const { pages } = await copySelectedPages(source, indices, output);
 
   pages.forEach((page, index) => {
     output.addPage(page);
@@ -179,11 +184,12 @@ async function organizePdf(
   }
 
   // One copier preserves shared fonts/images across every copied page. Calling
-  // copyPages once per page duplicates those resources and can inflate output
+  // it once per page duplicates those resources and can inflate output
   // dramatically for scanned or image-heavy documents.
-  const copiedPages = await output.copyPages(
+  const { pages: copiedPages } = await copySelectedPages(
     source,
     job.pages.map((pageRef) => pageRef.pageIndex),
+    output,
   );
 
   for (let index = 0; index < job.pages.length; index += 1) {
