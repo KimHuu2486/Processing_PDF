@@ -14,8 +14,8 @@ import { MoreSettings } from "../../ui/primitives/SettingsPanel";
 import { useStrings } from "../../ui/uiContext";
 import { CaughtDrops } from "../shared/CaughtDrops";
 import { BoxFields } from "../shared/editor/BoxFields";
-import { type Box, centeredBox } from "../shared/editor/boxMath";
-import { copyToPages } from "../shared/editor/copyToPages";
+import { centeredBox } from "../shared/editor/boxMath";
+import { copyToPages, isSamePlace } from "../shared/editor/copyToPages";
 import { EditorStage } from "../shared/editor/EditorStage";
 import { PageObjects } from "../shared/editor/PageObjects";
 import { type EditorObject, useEditorObjects } from "../shared/editor/useEditorObjects";
@@ -40,9 +40,6 @@ const execution: Execution<RedactInput> = { kind: "local", local: redactOperatio
 const SHARPNESS = ["100", "200", "300"] as const;
 /** Size of an area that is added without drawing, in points. */
 const NEW_AREA = { width: 200, height: 40 };
-
-const isSamePlace = (a: Box, b: Box) =>
-  (["x", "y", "width", "height"] as const).every((side) => Math.abs(a[side] - b[side]) < 1);
 
 export default function RedactTool() {
   const { t } = useI18n<RedactMessages>();
@@ -102,7 +99,9 @@ export default function RedactTool() {
     add([{ pageIndex: view.pageIndex, box }]);
   };
   const addToAllPages = async (object: EditorObject) => {
-    if (view.preview.document) editor.add(await copyToPages(view.preview.document, object));
+    if (!view.preview.document) return;
+    editor.add(await copyToPages(view.preview.document, object, objects));
+    editor.select(object.id);
   };
   const addFound = (places: FoundPlace[]) => {
     const added = places.filter(({ pageIndex, box }) =>
