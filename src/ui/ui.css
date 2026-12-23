@@ -1,0 +1,44 @@
+/* Entry stylesheet. Import it once, after "tailwindcss". */
+@import "./fonts/fonts.css";
+@import "./tokens.css";
+
+@theme {
+  --animate-progress: ui-progress 1.4s var(--ease-ui) infinite;
+
+  @keyframes ui-progress {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: translateX(300%);
+    }
+  }
+}
+
+@layer base {
+  html {
+    min-width: 320px;
+    background: var(--bg);
+    color: var(--text);
+    font-synthesis: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    overflow-wrap: break-word;
+  }
+
+  button,
+  a,
+  input,
+  label {
+    touch-action: manipulation;
+  }
+
+  ::selection {
+    background: var(--select);
+    color: var(--on-select);
+  }
+}
