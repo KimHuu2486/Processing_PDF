@@ -1,6 +1,5 @@
 export * from "./Button";
 export * from "./Dialog";
-export * from "./ErrorBoundary";
 export * from "./Feedback";
 export * from "./FileDropzone";
 export * from "./JobStatus";

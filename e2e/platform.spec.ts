@@ -44,7 +44,8 @@ test("text in a CJK font that is not embedded shows in previews", async ({ page 
 
 test("the language switch translates the open tool and is remembered", async ({ page }) => {
   await openTool(page, "merge", "Gộp PDF");
-  await page.getByRole("button", { name: "EN – Switch to English" }).click();
+  await page.getByRole("button", { name: "Menu" }).click();
+  await page.getByRole("menuitemradio", { name: "English" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Merge PDF" })).toBeVisible();
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
   await page.reload();

@@ -10,8 +10,8 @@ const tool: ToolManifest = {
   title: { vi: "Sắp xếp PDF", en: "Organize pages" },
   shortTitle: { vi: "Sắp xếp", en: "Organize" },
   description: {
-    vi: "Đổi thứ tự, xoay hoặc xóa các trang trong tài liệu.",
-    en: "Reorder, rotate or delete the pages of a document.",
+    vi: "Đổi thứ tự, xoay hoặc xóa các trang trong tài liệu",
+    en: "Reorder, rotate or delete the pages of a document",
   },
   aliases: {
     vi: ["đổi thứ tự trang", "xoay trang", "xóa trang"],

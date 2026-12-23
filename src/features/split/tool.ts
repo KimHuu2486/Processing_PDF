@@ -10,8 +10,8 @@ const tool: ToolManifest = {
   title: { vi: "Tách PDF", en: "Split PDF" },
   shortTitle: { vi: "Tách", en: "Split" },
   description: {
-    vi: "Trích một khoảng trang liên tục thành tệp PDF mới.",
-    en: "Extract a continuous page range into a new PDF.",
+    vi: "Trích một khoảng trang liên tục thành tệp PDF mới",
+    en: "Extract a continuous page range into a new PDF",
   },
   aliases: {
     vi: ["chia pdf", "cắt pdf"],

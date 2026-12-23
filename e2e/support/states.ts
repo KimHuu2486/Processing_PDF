@@ -8,8 +8,8 @@ import { expect } from "./test";
 export interface Route {
   route: string;
   title: string;
-  /** Primary button of the empty state (null: the home page has none). */
-  picker: string | null;
+  /** Primary button of the empty state. */
+  picker: string;
   /** Present for tools: what a loaded state consists of. */
   loaded?: {
     action: string;
@@ -19,7 +19,7 @@ export interface Route {
 }
 
 export const routes: Route[] = [
-  { route: "", title: "Mọi công cụ PDF bạn cần, chạy ngay trên thiết bị", picker: null },
+  { route: "", title: "Công cụ PDF", picker: "Mở tệp" },
   { route: "merge", title: "Gộp PDF", picker: "Chọn tệp", loaded: { action: "Gộp PDF", kind: "pdf", files: 2 } },
   { route: "split", title: "Tách PDF", picker: "Chọn tệp", loaded: { action: "Tách khoảng trang", kind: "pdf", files: 1 } },
   { route: "organize", title: "Sắp xếp PDF", picker: "Chọn tệp", loaded: { action: "Tạo PDF đã sắp xếp", kind: "pdf", files: 1 } },

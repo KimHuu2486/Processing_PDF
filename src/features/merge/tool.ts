@@ -16,6 +16,7 @@ const tool: ToolManifest = {
   aliases: { vi: ["ghép pdf", "nối pdf"], en: ["combine", "join"] },
   icon: Merge,
   accept: ["application/pdf", ".pdf"],
+  multiple: true,
   load: () => import("./Tool"),
 };
 

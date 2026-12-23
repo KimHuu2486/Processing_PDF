@@ -12,9 +12,8 @@ async function resize(page: Page, width: number) {
   await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
 }
 
-async function expectLayout(page: Page, width: number, button: string | null) {
+async function expectLayout(page: Page, width: number, button: string) {
   expect(await fitsViewport(page), `horizontal scroll at ${width}px`).toBe(true);
-  if (!button) return;
   const box = await page.getByRole("button", { name: button, exact: true }).boundingBox();
   expect(box, `"${button}" is not visible at ${width}px`).not.toBeNull();
   expect(box!.x, `"${button}" is cut off at ${width}px`).toBeGreaterThanOrEqual(0);
