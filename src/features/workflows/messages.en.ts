@@ -1,6 +1,9 @@
 import type vi from "./messages.vi";
 
 const messages: Record<keyof typeof vi, string> = {
+  "workflows.missing-secret": "Enter the new password for step {step}.",
+  "workflows.must-be-first": "This step has to come first, because files from other steps have no password.",
+  "workflows.must-be-last": "This step has to come last, because the steps after it cannot open a file with a password.",
   "workflows.name": "Workflow name",
   "workflows.name-missing": "Name the workflow before you save it.",
   "workflows.steps": "Steps",

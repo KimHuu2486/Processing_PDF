@@ -40,6 +40,8 @@ export async function runWorkflow(
   sources: readonly WorkflowSource[],
   locale: Locale,
   context: BatchContext,
+  /** New passwords by the id of the step, for this run only. */
+  secrets: Readonly<Record<string, string>> = {},
 ): Promise<BatchOutput> {
   const { signal, permit } = context;
   const notes: Remark[] = [];
@@ -47,7 +49,7 @@ export async function runWorkflow(
   let current: readonly WorkflowSource[] = sources;
   let results: readonly OutputFile[] = [];
 
-  for (const [index, { tool, settings }] of steps.entries()) {
+  for (const [index, { id, tool, settings }] of steps.entries()) {
     const step = stepOf(tool);
     const { title } = toolOf(tool);
     const isLast = index === steps.length - 1;
@@ -61,7 +63,7 @@ export async function runWorkflow(
         // A file that does not open here may still need its password.
         files.push({ file, pageCount, password: needsPassword || pageCount === 0 ? password : undefined });
       }
-      const words = { outputName: nameFor(files[0].file), isForAnyFile: true, locale };
+      const words = { outputName: nameFor(files[0].file), isForAnyFile: true, locale, secret: secrets[id] };
       const input = await (step.combine ? step.combine(settings, files, words) : step.toInput(settings, files[0], words));
       const output = await runInBatch(
         step.execution(settings, files[0].file),

@@ -140,4 +140,26 @@ describe("WorkflowsTool", () => {
     expect(within(dialog).queryByRole("button", { name: "Chỉnh thẳng trang" })).toBeNull();
     expect(within(dialog).queryByRole("button", { name: "Giảm dung lượng" })).not.toBeNull();
   });
+
+  it("asks for the password of the last step, and never stores it", async () => {
+    const { container } = renderUi(<WorkflowsTool />);
+    await add("Giảm dung lượng");
+    await add("Đặt mật khẩu");
+    await user.type(screen.getByRole("textbox", { name: "Tên quy trình" }), "Khóa");
+    await upload(container, "a.pdf");
+    await screen.findByRole("button", { name: /a\.pdf/ });
+    await press("Chạy quy trình");
+    expect(screen.getByRole("alert")).toHaveTextContent("Nhập mật khẩu mới cho bước 2.");
+    await user.type(screen.getByLabelText("Mật khẩu mở tệp"), "rat-bi-mat");
+    await press("Lưu");
+    await press("Chạy quy trình");
+    await screen.findByRole("heading", { name: "Đã chạy xong quy trình" });
+    expect(runner.start.mock.lastCall![1]).toMatchObject({ openPassword: "rat-bi-mat" });
+    expect(screen.queryByRole("button", { name: /^Làm tiếp/ })).toBeNull();
+    expect(JSON.stringify({ ...localStorage })).toContain("protect");
+    expect(JSON.stringify({ ...localStorage })).not.toContain("rat-bi-mat");
+
+    await press("Đưa bước 2 lên");
+    expect(screen.getByText(/^Bước này phải ở cuối/)).toBeInTheDocument();
+  });
 });

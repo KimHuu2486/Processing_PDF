@@ -1,4 +1,7 @@
 const messages = {
+  "workflows.missing-secret": "Nhập mật khẩu mới cho bước {step}.",
+  "workflows.must-be-first": "Bước này phải ở đầu, vì tệp từ các bước trước không có mật khẩu.",
+  "workflows.must-be-last": "Bước này phải ở cuối, vì các bước sau không mở được tệp có mật khẩu.",
   "workflows.name": "Tên quy trình",
   "workflows.name-missing": "Đặt tên cho quy trình trước khi lưu.",
   "workflows.steps": "Các bước",

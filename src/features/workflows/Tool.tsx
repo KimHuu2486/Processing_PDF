@@ -19,6 +19,8 @@ import type { BatchPlan } from "../shared/batch";
 import { BatchAction } from "../shared/BatchAction";
 import { toInputFile } from "../shared/inputFile";
 import { moveItem } from "../shared/moveItem";
+import { isAboutPassword } from "../shared/passwordError";
+import { PasswordField } from "../shared/PasswordField";
 import { permitFor } from "../shared/runStep";
 import type { ServerSource } from "../shared/serverSource";
 import { StepFiles } from "../shared/StepFiles";
@@ -39,6 +41,7 @@ import {
   extensionAfter,
   isBroken,
   joinsFiles,
+  misplaced,
   MAX_NAME,
   MAX_STEPS,
   newStep,
@@ -57,7 +60,7 @@ interface RunItem {
 }
 
 export default function WorkflowsTool() {
-  const { t, localized } = useI18n<WorkflowMessages>();
+  const { t, text, localized } = useI18n<WorkflowMessages>();
   const { t: say, locale } = useI18n<Catalog>();
   const header = useToolHeader(tool);
   const isNarrow = useHasNoSidePanel();
@@ -87,11 +90,13 @@ export default function WorkflowsTool() {
     parse: (file, signal) => openFor(stepOf(first!.tool), file, signal),
   });
   const [passwords, setPasswords] = useState<Readonly<Record<string, string>>>({});
+  /** New passwords by the id of the step. They are typed for a run and never saved. */
+  const [secrets, setSecrets] = useState<Readonly<Record<string, string>>>({});
   const [asked, setAsked] = useState<ReadonlySet<string>>(new Set());
   const isTogether = joinsFiles(steps);
-  const batch = useBatch<RunItem>({ changes: [files.items, steps, locale], isUsed: files.items.length > 0 });
+  const batch = useBatch<RunItem>({ changes: [files.items, steps, locale, secrets], isUsed: files.items.length > 0 });
   const refused = batch.rows
-    .filter(({ error }) => error?.server === "encrypted-pdf" || error?.server === "wrong-password")
+    .filter(({ error }) => isAboutPassword(error))
     .map(({ id }) => id);
   if (refused.some((id) => !asked.has(id))) setAsked(new Set([...asked, ...refused]));
   const locked = files.items.filter(({ id, needsPassword }) => needsPassword || asked.has(id));
@@ -154,6 +159,8 @@ export default function WorkflowsTool() {
 
   function problemOf(step: WorkflowStep, index: number): string | undefined {
     if (isBroken(steps, index)) return t("workflows.broken", { type: extensionAfter(steps[index - 1]) });
+    const place = misplaced(steps, index);
+    if (place) return t(place === "first" ? "workflows.must-be-first" : "workflows.must-be-last");
     if (uploads(step) && !canUpload) {
       return t(serverTransport.isConfigured ? "workflows.needs-server" : "workflows.no-server");
     }
@@ -166,6 +173,14 @@ export default function WorkflowsTool() {
     }),
   );
 
+  /** Steps that ask for a new password before each run. */
+  const asking = steps.flatMap(({ id, tool }, index) => {
+    const { secret } = stepOf(tool);
+    if (!secret) return [];
+    const problem = secret.problem(secrets[id] ?? "");
+    return [{ id, step: index + 1, label: say(secret.label), help: say(secret.help), problem: problem && text(problem) }];
+  });
+
   const firstTool = first && toolOf(first.tool);
   const wrong = firstTool && files.items.find(({ file }) => !matchesType(file.name, file.type, firstTool.accept));
   function missing() {
@@ -177,6 +192,10 @@ export default function WorkflowsTool() {
     if (wrong) return t("workflows.wrong-files", { name: wrong.name });
     if (first?.tool === "merge" && files.items.length < 2) {
       return t("workflows.step-problem", { step: 1, problem: t("workflows.needs-files") });
+    }
+    for (const { id, step, problem } of asking) {
+      if (!secrets[id]) return t("workflows.missing-secret", { step });
+      if (problem) return problem;
     }
     return locked.some(({ id }) => !passwords[id]) ? t("core.error.password-needed") : undefined;
   }
@@ -210,6 +229,7 @@ export default function WorkflowsTool() {
           item.files.map(({ id, file }) => ({ file, password: passwords[id] || undefined })),
           locale,
           context,
+          secrets,
         ),
     };
   }
@@ -218,6 +238,7 @@ export default function WorkflowsTool() {
     files.close();
     setPasswords({});
     setAsked(new Set());
+    setSecrets({});
     batch.reset();
   }
 
@@ -336,15 +357,26 @@ export default function WorkflowsTool() {
                 <p className="text-sm text-text-2">{t("core.batch.server")}</p>
               )}
               {locked.map(({ id, name }) => (
-                <TextField
+                <PasswordField
                   key={id}
                   label={t("core.batch.password", { name })}
-                  type="password"
                   value={passwords[id] ?? ""}
                   onChange={(password) => setPasswords((current) => ({ ...current, [id]: password }))}
                   isDisabled={isLocked}
                 />
               ))}
+              {files.items.length > 0 &&
+                asking.map(({ id, label, help, problem }) => (
+                  <PasswordField
+                    key={id}
+                    label={label}
+                    help={help}
+                    error={problem ?? undefined}
+                    value={secrets[id] ?? ""}
+                    onChange={(secret) => setSecrets((current) => ({ ...current, [id]: secret }))}
+                    isDisabled={isLocked}
+                  />
+                ))}
             </section>
           </div>
           {!isNarrow && (
@@ -382,6 +414,7 @@ export default function WorkflowsTool() {
                   doneTitle={isTogether || !files.isSeveral ? t("workflows.done-one") : undefined}
                   note={isUploading ? t("core.server.deleted") : undefined}
                   zipName={draft.name.trim() ? sanitizeFileName(draft.name, tool.id, "") : undefined}
+                  hasNext={steps.at(-1) === undefined || stepOf(steps.at(-1)!.tool).place !== "last"}
                   onStartOver={startOver}
                 />
               </div>

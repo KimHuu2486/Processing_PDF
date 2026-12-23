@@ -1,47 +1,60 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 
 import { suffixedFileName } from "../../pdf/naming";
 import { isRestricted } from "../../pdf/permissions";
-import { invalidInput } from "../../pdf/validation";
 import { useI18n } from "../../platform/i18n";
-import type { Execution } from "../../platform/runner";
-import { type ProtectedSource, useProtectedSource } from "../protect/useProtectedSource";
-import { toInputFile } from "../shared/inputFile";
-import { JobAction } from "../shared/JobAction";
+import { needsPassword, useProtectedFiles } from "../protect/protectedFiles";
 import { OutputNameField } from "../shared/OutputNameField";
 import { PasswordField } from "../shared/PasswordField";
-import { splitPasswordError } from "../shared/passwordError";
-import { PlainFile } from "../shared/PlainFile";
-import { ToolFiles } from "../shared/ToolFiles";
+import { isAboutPassword, splitPasswordError } from "../shared/passwordError";
+import { StepAction } from "../shared/StepAction";
+import { StepFiles } from "../shared/StepFiles";
 import { ToolPage } from "../shared/ToolPage";
 import { useOutputName } from "../shared/useOutputName";
-import { useToolJob } from "../shared/useToolJob";
-import { message, unlockOperation, type UnlockInput, type UnlockMessages } from "./operation";
+import { useStepJob } from "../shared/useStepJob";
+import type { UnlockMessages } from "./operation";
+import step, { openLocked } from "./step";
 import tool from "./tool";
 
-const execution: Execution<UnlockInput> = { kind: "local", local: unlockOperation };
-
-function requireProtection({ protection }: ProtectedSource) {
-  if (!protection.isProtected) throw invalidInput(message("unlock.error.not-protected"));
-}
+const SETTINGS = {};
 
 export default function UnlockTool() {
   const { t, text } = useI18n<UnlockMessages>();
-  const { source, admission, close } = useProtectedSource(requireProtection);
-  const [password, setPassword] = useState("");
+  const files = useProtectedFiles(openLocked);
+  const { items, source, isSeveral } = files;
+  /** Tried on every file that has no password of its own here. */
+  const [common, setCommon] = useState("");
+  const [own, setOwn] = useState<Readonly<Record<string, string>>>({});
+  const passwords = useMemo(
+    () => Object.fromEntries(items.map(({ id }) => [id, own[id] || common])),
+    [items, own, common],
+  );
   const name = useOutputName(suffixedFileName(source?.file.name ?? "", "_unlocked"));
-  const toolJob = useToolJob(execution, { changes: [source, password, name.fileName] });
-  const { job, passwordError } = splitPasswordError(toolJob);
+  const work = useStepJob(step, {
+    tool,
+    files: items,
+    settings: SETTINGS,
+    outputName: name.fileName,
+    passwords,
+  });
+  const { job, passwordError } = splitPasswordError(work.job);
 
+  const locked = items.filter(needsPassword);
   const protection = source?.protection.isProtected ? source.protection : null;
-  const needsOwner = protection !== null && isRestricted(protection.permissions);
-  const needsPassword = protection !== null && !protection.canChange;
+  const needsOwner = !isSeveral && protection !== null && isRestricted(protection.permissions);
+
+  // A file that did not open with the shared password gets a field of its own.
+  const [asked, setAsked] = useState<ReadonlySet<string>>(new Set());
+  const refused = work.batch.rows.filter(({ error }) => isAboutPassword(error)).map(({ id }) => id);
+  if (refused.some((id) => !asked.has(id))) setAsked(new Set([...asked, ...refused]));
 
   function startOver() {
-    close();
-    setPassword("");
+    files.close();
+    setCommon("");
+    setOwn({});
+    setAsked(new Set());
     name.reset();
-    toolJob.reset();
+    work.reset();
   }
 
   return (
@@ -49,39 +62,52 @@ export default function UnlockTool() {
       tool={tool}
       isEmpty={!source}
       action={
-        <JobAction
+        <StepAction
           tool={tool}
-          job={job}
+          work={{ ...work, job }}
           label={t("unlock.submit")}
-          missing={needsPassword && !password ? t(needsOwner ? "unlock.missing-owner" : "unlock.missing") : undefined}
-          onRun={() =>
-            source && toolJob.run({ file: toInputFile(source), password, outputName: name.fileName })
+          missing={
+            locked.some(({ id }) => !passwords[id])
+              ? t(needsOwner ? "unlock.missing-owner" : "unlock.missing")
+              : undefined
           }
+          onRun={() => work.run()}
           doneTitle={t("unlock.done")}
           note={t("unlock.note")}
           onStartOver={startOver}
         />
       }
     >
-      <div className="grid min-w-0 gap-2">
-        {source && <PlainFile file={source.file} onRemove={startOver} isDisabled={job.isProcessing} />}
-        <ToolFiles tool={tool} admission={admission} onFiles={admission.addFiles} hasFiles={source !== null} />
-      </div>
+      <StepFiles tool={tool} files={files} work={work} onStartOver={startOver} />
       {source && (
         <>
-          {needsPassword ? (
+          {locked.length > 0 ? (
             <PasswordField
-              label={needsOwner ? t("core.password.owner") : t("unlock.password")}
-              help={needsOwner ? t("core.password.owner-help") : undefined}
-              value={password}
-              onChange={setPassword}
-              error={passwordError && text(passwordError)}
-              isDisabled={job.isProcessing}
+              label={isSeveral ? t("unlock.common") : needsOwner ? t("core.password.owner") : t("unlock.password")}
+              help={
+                isSeveral ? t("unlock.common-help") : needsOwner ? t("core.password.owner-help") : undefined
+              }
+              value={common}
+              onChange={setCommon}
+              error={!isSeveral && passwordError ? text(passwordError) : undefined}
+              isDisabled={work.isLocked}
             />
           ) : (
-            <p className="text-sm text-text-2">{t("unlock.no-password-needed")}</p>
+            !isSeveral && <p className="text-sm text-text-2">{t("unlock.no-password-needed")}</p>
           )}
-          <OutputNameField name={name} isDisabled={job.isProcessing} />
+          {isSeveral &&
+            items
+              .filter(({ id }) => asked.has(id))
+              .map(({ id, name: fileName }) => (
+                <PasswordField
+                  key={id}
+                  label={t("core.batch.password", { name: fileName })}
+                  value={own[id] ?? ""}
+                  onChange={(password) => setOwn((old) => ({ ...old, [id]: password }))}
+                  isDisabled={work.isLocked}
+                />
+              ))}
+          {!isSeveral && <OutputNameField name={name} isDisabled={work.isLocked} />}
         </>
       )}
     </ToolPage>

@@ -3,10 +3,11 @@ import type { ToolAction } from "../../ui/action/ActionBar";
 import { BatchAction } from "./BatchAction";
 import { JobAction } from "./JobAction";
 import type { StepJob } from "./useStepJob";
+import type { ToolJob } from "./useToolJob";
 
 export interface StepActionProps {
   tool: Pick<ToolManifest, "id">;
-  work: StepJob;
+  work: Omit<StepJob, "job"> & { job: ToolJob };
   label: string;
   missing?: string;
   onRun: () => void;
@@ -17,6 +18,8 @@ export interface StepActionProps {
   note?: string;
   remedy?: ToolAction;
   onUseBrowser?: () => void;
+  /** False if no other tool can open the result. */
+  hasNext?: boolean;
   onStartOver: () => void;
 }
 

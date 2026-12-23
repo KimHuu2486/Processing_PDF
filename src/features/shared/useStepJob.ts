@@ -33,7 +33,7 @@ export interface StepJobOptions<S> {
 
 /** Runs a step on the open files: a single file as one job, several as a batch. */
 export function useStepJob<S, I, C extends Catalog>(
-  step: ToolStep<S, I, C>,
+  step: Pick<ToolStep<S, I, C>, "execution" | "toInput" | "output" | "needsServer">,
   {
     tool,
     files,
@@ -78,7 +78,7 @@ export function useStepJob<S, I, C extends Catalog>(
               { hasPassword: items.some(({ id }) => Boolean(passwords[id])) },
             )(signal)
         : undefined,
-      run: async (file, context) => 
+      run: async (file, context) =>
         runInBatch(step.execution(chosen, file.file), await inputOf(file, chosen, nameOf(file)), context),
     };
   }

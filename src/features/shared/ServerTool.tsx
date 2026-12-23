@@ -8,6 +8,7 @@ import type { ToolManifest } from "../../platform/tool";
 import { TextField } from "../../ui/primitives/TextField";
 import { toInputFile } from "./inputFile";
 import { OutputNameField } from "./OutputNameField";
+import { isAboutPassword } from "./passwordError";
 import type { ServerSettings, ServerStep } from "./serverStep";
 import { SERVER_MAX_MB, type ServerSource } from "./serverSource";
 import { StepAction } from "./StepAction";
@@ -51,10 +52,9 @@ export function ServerTool<C extends Catalog>({ tool, step }: ServerToolProps<C>
 
   // Some files turn out to have a password only on the server.
   const [asked, setAsked] = useState<ReadonlySet<string>>(new Set());
-  const isAboutPassword = (problem?: string) => problem === "encrypted-pdf" || problem === "wrong-password";
   const refused = isSeveral
-    ? batch.rows.filter(({ error }) => isAboutPassword(error?.server)).map(({ id }) => id)
-    : source && isAboutPassword(job.error?.server)
+    ? batch.rows.filter(({ error }) => isAboutPassword(error)).map(({ id }) => id)
+    : source && isAboutPassword(job.error)
       ? [source.id]
       : [];
   if (refused.some((id) => !asked.has(id))) setAsked(new Set([...asked, ...refused]));

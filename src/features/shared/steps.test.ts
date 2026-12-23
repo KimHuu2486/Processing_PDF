@@ -25,7 +25,7 @@ it("belongs to a tool that accepts several files", () => {
 
 describe.each([...steps])("the step of %s", (_, step) => {
   const settings = step.initial(say("vi"), "vi");
-  const context = { outputName: "a.pdf", isForAnyFile: true, locale: "vi" as const };
+  const context = { outputName: "a.pdf", isForAnyFile: true, locale: "vi" as const, secret: "mat-khau" };
 
   it("reads its own settings back and refuses everything else", () => {
     const saved = () => JSON.parse(JSON.stringify(settings)) as Record<string, unknown>;

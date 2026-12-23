@@ -48,9 +48,19 @@ export const joinsFiles = (list: readonly WorkflowStep[]): boolean =>
 /** Ids of the tools that can follow these steps, in the order of the homepage. */
 export function nextTools(list: readonly WorkflowStep[], available: readonly RegisteredTool[]): RegisteredTool[] {
   const last = list.at(-1);
-  return available.filter(({ id }) => steps.has(id) && (!last || takes(id, extensionAfter(last))));
+  if (last && stepOf(last.tool).place === "last") return [];
+  return available.filter(
+    ({ id }) => steps.has(id) && (!last || (takes(id, extensionAfter(last)) && stepOf(id).place !== "first")),
+  );
 }
 
 /** The first step whose tool does not take what the step before it makes. */
 export const isBroken = (list: readonly WorkflowStep[], index: number): boolean =>
   index > 0 && !takes(list[index].tool, extensionAfter(list[index - 1]));
+
+/** Where a step has to be instead, because of the passwords of its files. */
+export function misplaced(list: readonly WorkflowStep[], index: number): "first" | "last" | undefined {
+  const { place } = stepOf(list[index].tool);
+  const isThere = place === "first" ? index === 0 : index === list.length - 1;
+  return place && !isThere ? place : undefined;
+}

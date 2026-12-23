@@ -1,6 +1,6 @@
 import type { ComponentType, ReactNode } from "react";
 
-import type { Catalog, Locale, MessageParams } from "../../platform/messages";
+import type { Catalog, Locale, Message, MessageParams } from "../../platform/messages";
 import type { Execution } from "../../platform/runner";
 import type { Reader } from "./readSettings";
 import type { FieldChecks } from "./useFieldChecks";
@@ -20,6 +20,8 @@ export interface StepContext {
   readonly outputName: string;
   /** Leaves out settings that name pages, because they were not made for this file. */
   readonly isForAnyFile: boolean;
+  /** What the user typed for `secret`, for this run only. */
+  readonly secret?: string;
   /** How dates are written. */
   readonly locale: Locale;
 }
@@ -59,6 +61,18 @@ export interface ToolStep<S, I = never, C extends Catalog = Catalog> {
   readonly combine?: (settings: S, files: readonly StepFile[], context: StepContext) => I | Promise<I>;
   /** What the operation adds to the name, and the type of its result. */
   readonly output: (settings: S) => { readonly suffix: string; readonly extension: string };
+  /**
+   * Where a workflow can have this step, because of the passwords of its files. Tools other than the
+   * one that removes a password cannot open a file that has one.
+   */
+  readonly place?: "first" | "last";
+  /** A new password that a workflow asks for before each run. It is never part of the settings. */
+  readonly secret?: {
+    readonly label: keyof C & string;
+    readonly help: keyof C & string;
+    /** Why it cannot be used. */
+    readonly problem: (secret: string) => Message | null;
+  };
   /** What is missing or does not fit together, apart from fields that hold unusable text. */
   readonly problem?: (settings: S, t: Say<C>) => string | undefined;
   /** The settings in a few words, for the list of steps. */

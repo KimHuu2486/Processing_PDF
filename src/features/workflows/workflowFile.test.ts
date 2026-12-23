@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { addWorkflows, readSaved, removeWorkflow, saveWorkflow } from "./savedWorkflows";
-import { isBroken, nextTools, newStep, type Workflow } from "./workflow";
+import { isBroken, misplaced, nextTools, newStep, type Workflow } from "./workflow";
 import { allTools } from "../../platform/registry";
 import { MAX_FILE_BYTES, plain, readWorkflowFile, writeEnvelope } from "./workflowFile";
 
@@ -42,6 +42,7 @@ describe("a workflow file", () => {
       envelope({ ...good, steps: [{ ...step, tool: "organize" }] }),
       envelope({ ...good, steps: [{ ...step, tool: "__proto__" }] }),
       envelope({ ...good, steps: [{ ...step, password: "x" }] }),
+      envelope({ ...good, steps: [{ tool: "protect", settings: { open: "x" } }] }),
       envelope({ ...good, steps: [{ ...step, settings: { ...step.settings, level: "extreme" } }] }),
     ]) {
       expect(await read(wrong), JSON.stringify(wrong)).toBe("damaged");
@@ -97,6 +98,15 @@ describe("the order of steps", () => {
     expect(ids("merge")).not.toContain("organize");
     expect(ids("pdf-to-powerpoint")).toEqual(["powerpoint-to-pdf"]);
     expect(ids("pdf-to-images")).toEqual(["images-to-pdf"]);
+  });
+
+  it("puts unlocking first and a new password last", () => {
+    expect(ids()).toEqual(expect.arrayContaining(["unlock", "protect", "flatten"]));
+    expect(ids("unlock")).toContain("flatten");
+    expect(ids("merge")).not.toContain("unlock");
+    expect(ids("merge", "protect")).toEqual([]);
+    const { steps } = make("a", "protect", "compress", "unlock");
+    expect(steps.map((_, index) => misplaced(steps, index))).toEqual(["last", undefined, "first"]);
   });
 
   it("notices a step that no longer fits", () => {

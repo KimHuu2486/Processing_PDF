@@ -1,6 +1,10 @@
 import type vi from "./messages.vi";
 
 const messages = {
+  "unlock.common": "Password shared by the files",
+  "unlock.common-help": "For files with another password, you are asked separately after the run.",
+  "unlock.step-help": "You are asked for the password of each file when you choose it. Passwords are not saved.",
+  "unlock.step-summary": "Asks for passwords when you choose files",
   "unlock.password": "Password of the file",
   "unlock.missing": "Enter the password of the file.",
   "unlock.missing-owner": "Enter the owner password of the file.",

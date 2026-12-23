@@ -13,11 +13,12 @@ const tool: ToolManifest = {
     en: "Remove the password from a file you can open",
   },
   aliases: {
-    vi: ["mở khóa pdf", "xóa mật khẩu", "bỏ giới hạn quyền"],
-    en: ["remove password", "decrypt", "remove limits"],
+    vi: ["mở khóa pdf", "xóa mật khẩu", "bỏ giới hạn quyền", "hàng loạt"],
+    en: ["remove password", "decrypt", "remove limits", "batch"],
   },
   icon: LockOpen,
   accept: ["application/pdf", ".pdf"],
+  multiple: true,
   load: () => import("./Tool"),
 };
 

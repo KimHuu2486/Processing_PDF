@@ -10,8 +10,8 @@ const VIETNAMESE = /[ăâđêôơưàáảãạằắẳẵặầấẩẫậè�
 const WORD = /\p{L}{2,}/u;
 /** Props and fields whose text people read or hear. */
 const SHOWN = /^(aria-label|aria-description|aria-roledescription|alt|title|placeholder|label|text|help|description|note|heading)$/;
-/** The value of a prop, names of languages and products, and the tokens that people type in either language. */
-const NAMES = new Set(["always", "PDF Tools", "Tiếng Việt", "{tổng}", "{ngày}"]);
+/** The value of a prop, names of formats, languages and products, and the tokens that people type in either language. */
+const NAMES = new Set(["always", "CSV", "JSON", "XFDF", "PDF Tools", "Tiếng Việt", "{tổng}", "{ngày}"]);
 /** Messages that are right in both languages: names of formats and products, and measures. */
 const SAME_IN_BOTH = new Set([
   "core.app.tool-title",

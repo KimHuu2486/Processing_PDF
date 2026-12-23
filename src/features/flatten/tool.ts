@@ -13,11 +13,12 @@ const tool: ToolManifest = {
     en: "Turn form fields and notes into page content",
   },
   aliases: {
-    vi: ["làm phẳng", "khóa biểu mẫu", "không cho sửa ô"],
-    en: ["flatten form", "make non-editable"],
+    vi: ["làm phẳng", "khóa biểu mẫu", "không cho sửa ô", "hàng loạt"],
+    en: ["flatten form", "make non-editable", "batch"],
   },
   icon: Layers2,
   accept: ["application/pdf", ".pdf"],
+  multiple: true,
   load: () => import("./Tool"),
 };
 

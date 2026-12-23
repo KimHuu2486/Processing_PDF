@@ -1,4 +1,6 @@
 const messages = {
+  "protect.step-help": "Mọi tệp kết quả dùng chung một mật khẩu. Mật khẩu được hỏi mỗi lần chạy và không được lưu.",
+  "protect.step-summary": "Hỏi mật khẩu khi chạy",
   "protect.is-protected": "Tệp này đã có mật khẩu. Bạn có thể đổi mật khẩu và quyền.",
   "protect.current": "Mật khẩu hiện tại",
   "protect.current-owner": "Mật khẩu chủ sở hữu hiện tại",

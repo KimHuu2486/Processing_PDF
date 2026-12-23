@@ -26,6 +26,8 @@ export interface BatchActionProps {
   note?: string;
   /** Without the extension. */
   zipName?: string;
+  /** False if no other tool can open the results. */
+  hasNext?: boolean;
   onStartOver: () => void;
 }
 
@@ -39,6 +41,7 @@ export function BatchAction({
   doneTitle,
   note,
   zipName = tool.id,
+  hasNext = true,
   onStartOver,
 }: BatchActionProps) {
   const words = useI18n();
@@ -96,7 +99,7 @@ export function BatchAction({
             ? undefined
             : {
                 label: t(isSingle ? "core.result.next" : "core.result.next-many"),
-                items: nextTools(tool.id, files),
+                items: hasNext ? nextTools(tool.id, files) : [],
               },
         startOver: {
           label: t("core.result.start-over"),
