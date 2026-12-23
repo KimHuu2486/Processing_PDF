@@ -48,9 +48,9 @@ export function AppHeader({ menu, tools, homeHref }: AppHeaderProps) {
   return (
     <header className="sticky top-0 z-20 border-b border-border bg-bg pt-[env(safe-area-inset-top)]">
       <SkipLink />
-      <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-2 px-4 md:px-6 lg:px-8">
-        <Wordmark href={homeHref} />
-        <div className="flex shrink-0 items-center gap-2">
+      <div className="mx-auto flex h-14 max-w-7xl items-center justify-between px-4 md:px-6 lg:px-8">
+        <Wordmark href={homeHref} isTight={tools !== undefined} />
+        <div className="flex shrink-0 items-center md:gap-2">
           {tools && <HeaderSearch tools={tools} />}
           <Menu
             title={strings.menu}

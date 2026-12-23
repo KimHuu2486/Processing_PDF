@@ -1,5 +1,5 @@
 import { X } from "lucide-react";
-import type { ReactNode } from "react";
+import { useRef, type ReactNode, type SyntheticEvent } from "react";
 import { Dialog, Heading, Modal, ModalOverlay, Popover } from "react-aria-components";
 
 import { cn } from "../../lib/cn";
@@ -15,6 +15,27 @@ export interface AdaptivePopoverProps {
   itemCount: number;
   className?: string;
   children: ReactNode;
+}
+
+/**
+ * A mouse opens the sheet on press, right under the pointer. Without this the release of that
+ * same press would choose the item it lands on.
+ */
+function SheetContent({ children }: { children: ReactNode }) {
+  const hasPressed = useRef(false);
+  const ignoreFirstRelease = (event: SyntheticEvent) => {
+    if (!hasPressed.current) event.stopPropagation();
+  };
+  return (
+    <div
+      onPointerDownCapture={() => (hasPressed.current = true)}
+      onPointerUpCapture={ignoreFirstRelease}
+      onMouseUpCapture={ignoreFirstRelease}
+      className="min-h-0 overflow-y-auto overscroll-contain p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]"
+    >
+      {children}
+    </div>
+  );
 }
 
 /** A popover that becomes a sheet on small screens when it lists more than six items. */
@@ -35,9 +56,7 @@ export function AdaptivePopover({ title, itemCount, className, children }: Adapt
                   </Heading>
                   <IconButton label={strings.close} icon={X} onPress={close} />
                 </header>
-                <div className="min-h-0 overflow-y-auto overscroll-contain p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
-                  {children}
-                </div>
+                <SheetContent>{children}</SheetContent>
               </>
             )}
           </Dialog>

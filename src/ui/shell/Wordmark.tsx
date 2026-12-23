@@ -1,3 +1,4 @@
+import { cn } from "../../lib/cn";
 import { useStrings } from "../uiContext";
 
 /** A page with a folded corner, the only rich object of the product. */
@@ -10,10 +11,16 @@ function PageMark() {
   );
 }
 
-export function Wordmark({ href = "#/" }: { href?: string }) {
+export interface WordmarkProps {
+  href?: string;
+  /** Leaves out the byline below 360 px, where it does not fit beside a search button. */
+  isTight?: boolean;
+}
+
+export function Wordmark({ href = "#/", isTight = false }: WordmarkProps) {
   const strings = useStrings();
   return (
-    <div className="flex min-w-0 items-center gap-2" translate="no">
+    <div className="flex min-w-0 items-center md:gap-2" translate="no">
       <a
         href={href}
         className="-ml-2 flex min-h-11 items-center gap-2 rounded-md px-2 text-lg font-semibold whitespace-nowrap text-text no-underline"
@@ -21,7 +28,11 @@ export function Wordmark({ href = "#/" }: { href?: string }) {
         <PageMark />
         {strings.productName}
       </a>
-      <span className="truncate text-sm text-text-2">{strings.byline}</span>
+      <span
+        className={cn("text-sm whitespace-nowrap text-text-2", isTight && "max-[359.98px]:hidden")}
+      >
+        {strings.byline}
+      </span>
     </div>
   );
 }

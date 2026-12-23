@@ -1,8 +1,6 @@
 import { useEffect, useEffectEvent } from "react";
 
-const isTyping = (target: EventTarget | null) =>
-  target instanceof HTMLElement &&
-  (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName));
+import { isTyping } from "../lib/isTyping";
 
 /** `/` or Ctrl/Cmd+K opens search. `/` is ignored while typing in a field. */
 export function useSearchShortcut(onSearch: () => void) {

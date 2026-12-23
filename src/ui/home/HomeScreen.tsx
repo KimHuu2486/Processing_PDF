@@ -1,6 +1,8 @@
 import { useCallback, useId, useMemo, type ReactNode } from "react";
 
+import { DropOverlay } from "../files/DropOverlay";
 import { FileButton } from "../files/FileButton";
+import { useFileIntake } from "../files/useFileIntake";
 import type { ToolCategory, ToolItem } from "../tools";
 import { useStrings } from "../uiContext";
 import { CategoryNav } from "./CategoryNav";
@@ -20,6 +22,7 @@ export interface HomeScreenProps {
   categories: readonly ToolCategory[];
   /** Tool ids, newest first. Unknown ids are skipped. */
   recent: readonly string[];
+  /** Files that were chosen, dropped or pasted before a tool. */
   onOpenFiles: (files: File[]) => void;
   /** Shown after the list, for example the hidden tools line of local-only mode. */
   notice?: ReactNode;
@@ -58,6 +61,7 @@ export function HomeScreen({
   const strings = useStrings();
   const baseId = useId();
   const search = useToolSearch(tools);
+  const isOver = useFileIntake(onOpenFiles);
   useSearchShortcut(search.focusInput);
 
   const groups = useMemo(
@@ -124,6 +128,7 @@ export function HomeScreen({
           </div>
         </div>
       )}
+      {isOver && <DropOverlay />}
     </main>
   );
 }

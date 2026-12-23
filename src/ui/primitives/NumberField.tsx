@@ -13,6 +13,10 @@ export interface NumberFieldProps {
   value: number;
   /** Called only with numbers inside the limits. */
   onChange: (value: number) => void;
+  /** Follows the typed text: null while it is not an accepted number. */
+  onTypedChange?: (value: number | null) => void;
+  /** Runs on Enter when the typed number is accepted. */
+  onEnter?: (value: number) => void;
   min?: number;
   max?: number;
   help?: string;
@@ -32,6 +36,8 @@ export function NumberField({
   min = 0,
   max = Number.MAX_SAFE_INTEGER,
   allowDecimals = true,
+  onTypedChange,
+  onEnter,
   ...props
 }: NumberFieldProps) {
   const strings = useStrings();
@@ -62,6 +68,7 @@ export function NumberField({
     setDraft(text);
     setShowProblem(false);
     const number = read(text);
+    onTypedChange?.(isInside(number) ? number : null);
     if (isInside(number) && number !== value) onChange(number);
   };
 
@@ -69,10 +76,17 @@ export function NumberField({
     const next = Math.min(max, Math.max(min, Math.round((value + amount) * 100) / 100));
     setDraft(null);
     setShowProblem(false);
+    onTypedChange?.(next);
     if (next !== value) onChange(next);
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === "Enter" && onEnter) {
+      event.preventDefault();
+      if (isInside(typed)) onEnter(typed);
+      else setShowProblem(true);
+      return;
+    }
     if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
     event.preventDefault();
     step((event.key === "ArrowUp" ? 1 : -1) * (event.shiftKey ? 10 : 1));
@@ -97,6 +111,7 @@ export function NumberField({
         "aria-valuemin": min,
         "aria-valuemax": max === Number.MAX_SAFE_INTEGER ? undefined : max,
         className: "text-center",
+        onFocus: (event) => event.currentTarget.select(),
       }}
       frame={(input) => (
         <Group className="flex items-center gap-2" aria-label={label}>

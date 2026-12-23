@@ -4,7 +4,7 @@ export interface ButtonLook {
   variant?: "primary" | "secondary" | "quiet";
   /** Danger colours the label only; brand red keeps a single meaning. */
   tone?: "default" | "danger";
-  /** The main action of a screen: 48 px high and full width on phones. */
+  /** The main action of a screen: 48 px high, and full width unless its container is wide. */
   size?: "default" | "main";
 }
 
@@ -17,6 +17,6 @@ export function buttonStyles({ variant = "secondary", tone, size }: ButtonLook =
       "border border-control bg-surface text-text hover:bg-sunken active:bg-sunken",
     variant === "quiet" && "text-text hover:bg-text/8 active:bg-text/12",
     tone === "danger" && "text-danger",
-    size === "main" && "min-h-12 w-full px-6 md:w-auto",
+    size === "main" && "min-h-12 w-full px-6 @min-[45rem]:w-auto",
   );
 }

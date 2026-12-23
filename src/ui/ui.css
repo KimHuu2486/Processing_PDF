@@ -21,6 +21,8 @@
     background: var(--bg);
     color: var(--text);
     font-synthesis: none;
+    /* Keeps the focused element clear of the sticky header and action bar. */
+    scroll-padding-block: 4.5rem 7rem;
     -webkit-tap-highlight-color: transparent;
   }
 

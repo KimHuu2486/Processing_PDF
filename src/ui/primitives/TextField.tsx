@@ -32,7 +32,7 @@ export interface TextFieldProps {
   inputRef?: Ref<HTMLInputElement>;
   inputProps?: Pick<
     InputProps,
-    "role" | "aria-valuenow" | "aria-valuemin" | "aria-valuemax" | "aria-valuetext" | "className"
+    "role" | "aria-valuenow" | "aria-valuemin" | "aria-valuemax" | "aria-valuetext" | "className" | "onFocus"
   >;
   /** Wraps the input, for controls that sit beside it. */
   frame?: (input: ReactNode) => ReactNode;

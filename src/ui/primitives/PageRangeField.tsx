@@ -13,6 +13,7 @@ export interface PageRangeFieldProps {
   emptyHelp?: string;
   autoFocus?: boolean;
   isDisabled?: boolean;
+  onEnter?: () => void;
   /** Extra control below the field, such as a button that picks pages in a grid. */
   children?: ReactNode;
 }
@@ -21,6 +22,7 @@ export function PageRangeField({
   value,
   pageCount,
   emptyHelp,
+  onEnter,
   children,
   ...props
 }: PageRangeFieldProps) {
@@ -35,7 +37,16 @@ export function PageRangeField({
 
   return (
     <div className="grid gap-2">
-      <TextField {...props} value={value} help={help} error={error} inputMode="text" />
+      <TextField
+        {...props}
+        value={value}
+        help={help}
+        error={error}
+        inputMode="text"
+        onKeyDown={(event) => {
+          if (event.key === "Enter") onEnter?.();
+        }}
+      />
       {children}
     </div>
   );

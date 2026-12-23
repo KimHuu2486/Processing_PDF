@@ -21,6 +21,7 @@ export interface ButtonProps extends ButtonLook {
   id?: string;
   "aria-describedby"?: string;
   "aria-label"?: string;
+  "aria-expanded"?: boolean;
 }
 
 export function Button({
