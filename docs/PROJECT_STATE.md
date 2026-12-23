@@ -54,6 +54,7 @@ Orca Run `run_88250ce04100`. Each worker has its own worktree and branch `KimHuu
 |---|---|---|---|
 | Batch (71), workflows (72), check of 73, 75-83, 85 | Opus 5.6 | `v2-batch-workflow` | `src/features/workflows`, additions to `src/platform` and `src/features/shared` |
 | Edit (37), annotate (38), hyperlinks (46) | Opus 5.6 | `v2-edit-annotate` | `src/features/edit`, `src/features/annotate`, additions to the shared editor layer |
+| Independent review of security, privacy and redaction | Opus 5.6 | `v2-review-security` | `docs/research/security-review.md` only |
 
 ## Releases
 
