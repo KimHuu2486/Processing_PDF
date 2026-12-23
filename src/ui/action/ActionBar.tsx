@@ -78,7 +78,8 @@ export type ActionBarState =
       /** Milliseconds, as from Date.now(). */
       startedAt: number;
       onCancel: () => void;
-      retry: ToolAction;
+      /** Offered when the start takes long. Leave out while attempts go on by themselves. */
+      retry?: ToolAction;
       useBrowser?: ToolAction;
     };
 
@@ -380,7 +381,7 @@ function Waking({ state, focusRef }: { state: Of<"waking">; focusRef: FocusRef }
       </div>
       {isShown && (
         <Buttons>
-          {isLate && (
+          {isLate && state.retry && (
             <Button
               variant="primary"
               className="@min-[45rem]:order-last"

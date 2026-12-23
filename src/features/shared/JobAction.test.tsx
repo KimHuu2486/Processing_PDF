@@ -9,7 +9,7 @@ import type { JobView } from "../../platform/useJob";
 import { idleJob } from "../../test/job";
 import { renderUi } from "../../test/renderUi";
 import tool from "../merge/tool";
-import { JobAction } from "./JobAction";
+import { JobAction, type JobActionProps } from "./JobAction";
 import { useToolJob } from "./useToolJob";
 
 let job = idleJob();
@@ -33,23 +33,27 @@ const execution = { kind: "local", local: { id: "merge", validate: () => {} } } 
 const onRun = vi.fn();
 const onStartOver = vi.fn();
 
-function Screen({ input = "a", hasEdits, missing }: { input?: string; hasEdits?: boolean; missing?: string }) {
+interface ScreenProps extends Partial<JobActionProps> {
+  input?: string;
+  hasEdits?: boolean;
+}
+function Screen({ input = "a", hasEdits, ...props }: ScreenProps) {
   const toolJob = useToolJob(execution, { changes: [input], hasEdits });
   return (
     <JobAction
       tool={tool}
       job={toolJob}
       label="Gộp PDF"
-      missing={missing}
       onRun={onRun}
       doneTitle="Đã gộp 2 tệp"
       onStartOver={onStartOver}
+      {...props}
     />
   );
 }
-const show = (state: Partial<JobView>) => {
+const show = (state: Partial<JobView>, props: ScreenProps = {}) => {
   job = idleJob(state);
-  return renderUi(<Screen />);
+  return renderUi(<Screen {...props} />);
 };
 
 describe("JobAction", () => {
@@ -84,6 +88,47 @@ describe("JobAction", () => {
     });
     expect(screen.getByText("Đang thêm ảnh 1 / 2")).toBeInTheDocument();
     expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "45");
+  });
+
+  it("offers no download when the job found something but made no file", () => {
+    show({ status: "done", files: [], warnings: [{ key: "core.error.worker" }] });
+    expect(screen.getByRole("heading", { name: "Đã gộp 2 tệp" })).toBeInTheDocument();
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Làm tệp khác" })).toBeInTheDocument();
+  });
+
+  it("explains the wait for a sleeping server and leaves a way out", async () => {
+    const user = userEvent.setup();
+    const onUseBrowser = vi.fn();
+    const startedAt = Date.now() - 95_000;
+    show({ status: "processing", progress: { phase: "waking", fraction: null, startedAt } }, { onUseBrowser });
+    expect(screen.getByText("Đang khởi động máy chủ")).toBeInTheDocument();
+    expect(screen.getByText(/Tệp chưa được gửi đi/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Thử lại" })).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Xử lý trên máy này" }));
+    expect(job.cancel).toHaveBeenCalledOnce();
+    expect(onUseBrowser).toHaveBeenCalledOnce();
+  });
+
+  it("offers a remedy and the browser after a problem with the server", async () => {
+    const user = userEvent.setup();
+    const error = { code: "internal", server: "validation-failed", message: { key: "core.error.internal" }, retryable: false } as const;
+    const remedy = { label: "Cách khác", onAction: vi.fn() };
+    show({ status: "error", error }, { remedy, onUseBrowser: vi.fn() });
+    expect(within(screen.getByRole("alert").parentElement!).getAllByRole("button").map((button) => button.textContent)).toEqual([
+      "Cách khác", "Xử lý trên máy này", "Đóng",
+    ]);
+    await user.click(screen.getByRole("button", { name: "Cách khác" }));
+    expect(remedy.onAction).toHaveBeenCalledOnce();
+  });
+
+  it("puts the heading and facts of the result first", () => {
+    show(
+      { status: "done", files: [pdf("a.pdf")], title: { key: "core.error.cancelled" }, notes: [{ key: "core.error.timeout" }] },
+      { note: "Ghi chú." },
+    );
+    expect(screen.getByRole("heading", { name: "Đã hủy." })).toBeInTheDocument();
+    expect(screen.getByText("Quá thời gian chờ xử lý. Ghi chú.")).toBeInTheDocument();
   });
 
   it("shows no percentage while the job is waiting", () => {

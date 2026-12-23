@@ -9,7 +9,7 @@ type InputItem = { file: File; pageCount?: number };
 export type FileIssue = { name: string; message: Message };
 type Totals = { totalBytes: number; totalPages: number };
 type Options<T extends InputItem> = {
-  kind: "pdf" | "image";
+  kind: "pdf" | "image" | "other";
   parse: (file: File, signal: AbortSignal) => Promise<T>;
   onAccepted: (items: T[]) => void;
   release?: (item: T) => void;

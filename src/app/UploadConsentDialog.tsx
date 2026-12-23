@@ -2,6 +2,7 @@ import { useState, useSyncExternalStore } from "react";
 
 import { useI18n } from "../platform/i18n";
 import { uploadConsent } from "../platform/instance";
+import { MAX_KEPT_MINUTES } from "../platform/policy";
 import { FileName } from "../ui/files/FileName";
 import { formatBytes } from "../ui/lib/format";
 import { Button } from "../ui/primitives/Button";
@@ -40,6 +41,8 @@ export function UploadConsentDialog() {
               </li>
             ))}
           </ul>
+          <p>{t("core.consent.kept", { minutes: MAX_KEPT_MINUTES })}</p>
+          {shown.hasPassword && <p>{t("core.consent.password")}</p>}
           <p>{t("core.consent.refuse")}</p>
         </div>
       )}

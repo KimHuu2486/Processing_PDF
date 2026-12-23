@@ -14,7 +14,7 @@ export type Execution<I> =
       readonly kind: "hybrid";
       readonly local: OperationRef<I>;
       readonly server: ServerOperation<I>;
-      /** Advice only: Local-only Mode always runs the local operation. */
+      /** Advice only: Local-only Mode and a build without a server always run the local operation. */
       prefer(input: I): "local" | "server";
     };
 
@@ -156,15 +156,21 @@ export function createJobRunner({
 
   async function runOnServer<I>(server: ServerOperation<I>, input: I, context: OperationContext) {
     if (policy.localOnly) throw new JobError("local-only");
-    const { files } = server.toForm(input);
-    const grant = await abortable(policy.requestUpload({ tool: server.title, files, signal: context.signal }), context.signal);
+    transport.checkConnection();
+    const { file, password } = server.toRequest(input);
+    context.progress({ phase: "queued", fraction: null, message: coreMessage("core.job.consent") });
+    const question = { tool: server.title, files: [file], hasPassword: Boolean(password), signal: context.signal };
+    const grant = await abortable(policy.requestUpload(question), context.signal);
     return transport.run(server, input, grant, context);
   }
 
   async function run<I>(execution: Execution<I>, input: I, context: OperationContext): Promise<JobOutput> {
     const onServer =
       execution.kind === "server" ||
-      (execution.kind === "hybrid" && !policy.localOnly && execution.prefer(input) === "server");
+      (execution.kind === "hybrid" &&
+        transport.isConfigured &&
+        !policy.localOnly &&
+        execution.prefer(input) === "server");
     if (execution.kind !== "server") execution.local.validate(input);
     const leave = await (onServer ? enterServer : enterLocal)(context.signal, () =>
       context.progress({ phase: "queued", fraction: null }),

@@ -73,8 +73,17 @@ without network access, is polled, downloaded and deleted. One job runs at a tim
 - Interface: [API.md](API.md)
 - Settings, sandbox and adding a tool: [backend/README.md](../backend/README.md)
 
-`src/platform/server.ts` sends one request and expects the result in its response. It does not
-implement the job interface of the backend, so the two are not connected.
+`src/platform/server.ts` runs a job in these steps: wait until the server is awake, compare the tool
+and the file with `/v1/capabilities`, upload once, ask for the status, download the result. The upload
+starts only after the server has answered, because a file must not wait for a sleeping server.
+
+- The token of a job stays in memory and travels in a header.
+- Cancelling, closing the page and turning on Local-only mode delete the job. If that request is lost,
+  the server ends the job itself once nobody has asked for it for 90 seconds.
+- Short failures while waiting are repeated within those 90 seconds. An upload is never repeated, and
+  a result can be downloaded only once: if that breaks off, the user has to start again and agree again.
+- `serverErrors.ts` has every error code of the server, its text and whether trying again can help. A
+  test compares the list with the backend.
 
 ## Data flow
 
@@ -96,6 +105,12 @@ Local-only mode, and the ids of pinned and recent tools.
   the files the user agreed to in the consent dialog.
 - The Content Security Policy in `index.html` allows connections to the app's own origin. A build with
   `VITE_API_ORIGIN` also allows that origin.
+- A build without `VITE_API_ORIGIN` leaves out the tools that need a server and runs hybrid tools in
+  the browser. A direct link to a missing tool explains this.
+- A server tool asks the server to wake up when the user picks a file. The request says nothing about
+  the file. The home page and Local-only mode never contact the server.
+- The consent dialog promises deletion within `MAX_KEPT_MINUTES`. The client refuses a server that
+  announces a longer time.
 - Local-only mode refuses grants, cancels running uploads, hides tools that need the server, and adds
   a stricter Content Security Policy to the page. Browsers cannot lift a policy, so turning the mode
   off needs a reload.

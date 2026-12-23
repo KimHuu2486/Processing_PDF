@@ -19,6 +19,8 @@ export interface ToolFilesProps {
   isDisabled?: boolean;
   /** Another button on the screen is the main action. */
   isSecondary?: boolean;
+  /** What the tool opens, for example "TXT or Markdown files". Needed unless it is PDF or JPG and PNG. */
+  types?: string;
 }
 
 /**
@@ -26,7 +28,15 @@ export interface ToolFilesProps {
  * files that the homepage or another tool sent here. A tool for one file only shows the picker
  * until it has that file.
  */
-export function ToolFiles({ tool, admission, onFiles, hasFiles, isDisabled = false, isSecondary }: ToolFilesProps) {
+export function ToolFiles({
+  tool,
+  admission,
+  onFiles,
+  hasFiles,
+  isDisabled = false,
+  isSecondary,
+  types,
+}: ToolFilesProps) {
   const { t } = useI18n();
   const isForImages = tool.accept.includes("image/png");
 
@@ -44,6 +54,7 @@ export function ToolFiles({ tool, admission, onFiles, hasFiles, isDisabled = fal
 
   const describeRejection = ({ file: { name }, reason }: FileRejection) => {
     if (reason === "count") return t("core.input.one-file-only", { name });
+    if (types) return t("core.input.wrong-type-named", { name, types });
     return t(isForImages ? "core.input.not-image-named" : "core.input.not-pdf-named", { name });
   };
 
@@ -55,7 +66,7 @@ export function ToolFiles({ tool, admission, onFiles, hasFiles, isDisabled = fal
         <FilePicker
           accept={tool.accept}
           multiple={tool.multiple}
-          limits={t(isForImages ? "core.input.image-limits" : "core.input.pdf-limits")}
+          limits={types ?? t(isForImages ? "core.input.image-limits" : "core.input.pdf-limits")}
           labels={
             isForImages
               ? { choose: t("core.input.choose-image"), add: t("core.input.add-image") }
