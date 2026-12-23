@@ -59,7 +59,17 @@ export function withoutViewerHints(bytes: Uint8Array): Blob {
   const segments = headerSegments(bytes);
   const kept = segments.filter(({ marker }) =>
     !((marker >= 0xe1 && marker <= 0xef && marker !== 0xee) || marker === COMMENT));
-  const parts = kept.map(({ start, end }) => bytes.subarray(start, end));
-  const data = bytes.subarray(segments[segments.length - 1].end);
-  return new Blob([bytes.subarray(0, 2), ...parts, data] as Uint8Array<ArrayBuffer>[], { type: "image/jpeg" });
+  const parts = [
+    bytes.subarray(0, 2),
+    ...kept.map(({ start, end }) => bytes.subarray(start, end)),
+    bytes.subarray(segments[segments.length - 1].end),
+  ];
+  // One piece: Firefox cannot decode a JPEG from a Blob that starts with a few bytes.
+  const whole = new Uint8Array(parts.reduce((sum, { length }) => sum + length, 0));
+  let at = 0;
+  for (const part of parts) {
+    whole.set(part, at);
+    at += part.length;
+  }
+  return new Blob([whole], { type: "image/jpeg" });
 }
