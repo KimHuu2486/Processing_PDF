@@ -58,6 +58,14 @@ Orca Run `run_88250ce04100`. Each worker has its own worktree and branch `KimHuu
 - Run E2E browser projects as separate commands on separate ports (see `TESTING.md`). Running all three together with three workers produced false Firefox failures.
 - Allowed models: `claude-opus-5-6` and `claude-sonnet-5-6` only.
 
+## Paused work
+
+Work is paused at the owner's request. On resuming:
+
+- Confirm that the GitHub Pages run `51233319992` for `8259390` succeeded and repeat the split leak check on the public site. Neither has been confirmed.
+- `v2-backend-core` is finished at `aca600f` but not merged. Its code has been read; its checks have not been rerun by the coordinator.
+- `v2-design-system`, `v2-ops-pages` and `v2-ops-render` were interrupted mid-task. Uncommitted work is in their worktrees. Tell each worker to continue.
+
 ## Next steps
 
 1. Merge the design system, then replace the old screens with the new shell and layouts; write `ARCHITECTURE.md`.
