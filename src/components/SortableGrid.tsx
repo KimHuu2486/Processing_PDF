@@ -6,7 +6,6 @@ import {
   useSensor,
   useSensors,
   type DragEndEvent,
-  type DragStartEvent,
   type UniqueIdentifier,
 } from "@dnd-kit/core";
 import {
@@ -17,9 +16,10 @@ import {
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { ChevronLeft, ChevronRight, GripVertical } from "lucide-react";
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, type ReactNode } from "react";
 
 import { cn } from "../lib/cn";
+import { useI18n } from "../platform/i18n";
 import { IconButton } from "./Button";
 
 interface SortableItemProps<T> {
@@ -43,13 +43,19 @@ function SortableItem<T>({
   onMove,
   disabled,
 }: SortableItemProps<T>) {
+  const { t } = useI18n();
   const {
     attributes,
     listeners,
     setNodeRef,
+    setActivatorNodeRef,
     transform,
     isDragging,
-  } = useSortable({ id, disabled });
+  } = useSortable({
+    id,
+    disabled,
+    attributes: { roleDescription: t("core.sort.role") },
+  });
 
   return (
     <li
@@ -68,7 +74,7 @@ function SortableItem<T>({
           <IconButton
             variant="ghost"
             className="size-11"
-            aria-label={`Di chuyển ${label} về trước`}
+            aria-label={t("core.sort.previous", { label })}
             isDisabled={disabled || index === 0}
             onPress={() => onMove(index, index - 1)}
           >
@@ -77,22 +83,25 @@ function SortableItem<T>({
           <IconButton
             variant="ghost"
             className="size-11"
-            aria-label={`Di chuyển ${label} về sau`}
+            aria-label={t("core.sort.next", { label })}
             isDisabled={disabled || index === count - 1}
             onPress={() => onMove(index, index + 1)}
           >
             <ChevronRight className="size-4" aria-hidden="true" />
           </IconButton>
-          <IconButton
-            variant="ghost"
-            className="size-11 cursor-grab touch-none active:cursor-grabbing"
-            aria-label={`Kéo để sắp xếp ${label}`}
-            isDisabled={disabled}
+          {/* A native button: React Aria buttons stop the key events that
+              dnd-kit listens for on the document. */}
+          <button
+            ref={setActivatorNodeRef}
+            type="button"
+            className="inline-flex size-11 cursor-grab touch-none items-center justify-center rounded-lg text-slate-700 hover:bg-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 active:cursor-grabbing disabled:cursor-not-allowed disabled:opacity-50"
+            disabled={disabled}
             {...attributes}
             {...listeners}
+            aria-label={t("core.sort.handle", { label })}
           >
             <GripVertical className="size-4" aria-hidden="true" />
-          </IconButton>
+          </button>
         </div>
       </div>
       {renderItem(item, index)}
@@ -117,10 +126,11 @@ export function SortableGrid<T>({
   getLabel,
   onReorder,
   renderItem,
-  label = "Danh sách có thể sắp xếp",
+  label,
   className,
   disabled = false,
 }: SortableGridProps<T>) {
+  const { t } = useI18n();
   const sensors = useSensors(
     useSensor(PointerSensor, {
       activationConstraint: { distance: 8 },
@@ -129,14 +139,7 @@ export function SortableGrid<T>({
       coordinateGetter: sortableKeyboardCoordinates,
     }),
   );
-  const [activeId, setActiveId] = useState<UniqueIdentifier | null>(null);
   const ids = useMemo(() => items.map(getId), [items, getId]);
-  const activeIndex =
-    activeId === null
-      ? -1
-      : items.findIndex((item) => getId(item) === String(activeId));
-  const activeLabel =
-    activeIndex >= 0 ? getLabel(items[activeIndex], activeIndex) : "";
 
   const move = (from: number, to: number) => {
     if (disabled || to < 0 || to >= items.length || from === to) {
@@ -145,15 +148,7 @@ export function SortableGrid<T>({
     onReorder(arrayMove([...items], from, to));
   };
 
-  const handleDragStart = ({ active }: DragStartEvent) => {
-    if (disabled) {
-      return;
-    }
-    setActiveId(active.id);
-  };
-
   const handleDragEnd = ({ active, over }: DragEndEvent) => {
-    setActiveId(null);
     if (disabled || !over || active.id === over.id) {
       return;
     }
@@ -167,7 +162,7 @@ export function SortableGrid<T>({
 
   const labelForId = (id: UniqueIdentifier) => {
     const index = items.findIndex((item) => getId(item) === String(id));
-    return index >= 0 ? getLabel(items[index], index) : "mục";
+    return index >= 0 ? getLabel(items[index], index) : t("core.sort.item");
   };
 
   if (items.length === 0) {
@@ -178,35 +173,33 @@ export function SortableGrid<T>({
     <DndContext
       sensors={sensors}
       collisionDetection={closestCenter}
-      onDragStart={handleDragStart}
-      onDragCancel={() => setActiveId(null)}
       onDragEnd={handleDragEnd}
       accessibility={{
         screenReaderInstructions: {
-          draggable:
-            "Nhấn phím cách để bắt đầu kéo. Dùng phím mũi tên để di chuyển. Nhấn lại phím cách để thả hoặc Escape để hủy.",
+          draggable: t("core.sort.instructions"),
         },
         announcements: {
           onDragStart: ({ active }) =>
-            `Đã chọn ${labelForId(active.id)} để sắp xếp.`,
+            t("core.sort.picked", { label: labelForId(active.id) }),
           onDragOver: ({ over }) =>
             over
-              ? `Đang ở vị trí của ${labelForId(over.id)}.`
-              : "Không ở trên vị trí hợp lệ.",
+              ? t("core.sort.over", { target: labelForId(over.id) })
+              : t("core.sort.over-nothing"),
           onDragEnd: ({ active, over }) =>
             over
-              ? `Đã đặt ${labelForId(active.id)} vào vị trí của ${labelForId(over.id)}.`
-              : `Không thay đổi vị trí của ${labelForId(active.id)}.`,
-          onDragCancel: () =>
-            activeLabel
-              ? `Đã hủy sắp xếp ${activeLabel}.`
-              : "Đã hủy sắp xếp.",
+              ? t("core.sort.dropped", {
+                  label: labelForId(active.id),
+                  target: labelForId(over.id),
+                })
+              : t("core.sort.unchanged", { label: labelForId(active.id) }),
+          onDragCancel: ({ active }) =>
+            t("core.sort.cancelled", { label: labelForId(active.id) }),
         },
       }}
     >
       <SortableContext items={ids}>
         <ul
-          aria-label={label}
+          aria-label={label ?? t("core.sort.label")}
           className={cn(
             "grid list-none grid-cols-1 gap-4 p-0 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4",
             className,

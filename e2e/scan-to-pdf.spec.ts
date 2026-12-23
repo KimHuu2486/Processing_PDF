@@ -1,4 +1,4 @@
-import { PDFDocument } from "pdf-lib";
+import { PDFDocument } from "@cantoo/pdf-lib";
 
 import { expectPdfDownload, openTool, pngFile, upload } from "./support/app";
 import { expect, test } from "./support/test";

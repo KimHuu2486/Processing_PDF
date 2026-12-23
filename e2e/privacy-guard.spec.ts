@@ -8,10 +8,10 @@ const app = "http://127.0.0.1:4173/";
 const get = (url: string) => ({ url, method: "GET", hasBody: false });
 
 bare("only static app files, blob: and data: are allowed", () => {
-  for (const url of [app, `${app}assets/index-1.js`, `${app}Processing_PDF/`, `${app}Processing_PDF/assets/a.css`, "blob:x", "data:,x"]) {
+  for (const url of [app, `${app}assets/index-1.js`, `${app}Processing_PDF/`, `${app}Processing_PDF/assets/a.css`, `${app}pdfjs/6.2.108/wasm/openjpeg.wasm`, "blob:x", "data:,x"]) {
     expect(requestViolation(get(url), app), url).toBeNull();
   }
-  for (const url of [`${app}upload`, `${app}assets/a.js?name=secret.pdf`, "https://example.com/assets/a.js", `${app}secret.pdf`]) {
+  for (const url of [`${app}upload`, `${app}assets/a.js?name=secret.pdf`, "https://example.com/assets/a.js", `${app}secret.pdf`, `${app}pdfjs/secret.pdf`, `${app}pdfjs/6.2.108/other/a.js`]) {
     expect(requestViolation(get(url), app), url).not.toBeNull();
   }
   expect(requestViolation({ url: `${app}assets/a.js`, method: "POST", hasBody: true }, app)).toContain("POST");

@@ -170,7 +170,7 @@ describe("stripJpegMetadata", () => {
     ]);
 
     expect(() => stripJpegMetadata(truncated.buffer)).toThrow(
-      "Cấu trúc JPEG không hợp lệ.",
+      "Invalid JPEG structure",
     );
   });
 });

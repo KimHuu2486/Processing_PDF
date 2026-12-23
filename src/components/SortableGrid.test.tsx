@@ -46,6 +46,41 @@ describe("SortableGrid", () => {
     expect(moveButton).toHaveFocus();
   });
 
+  it("sắp xếp bằng bàn phím trên tay cầm: chọn, di chuyển, thả", async () => {
+    // jsdom has no layout, so give the items the positions of a single row.
+    const rect = vi
+      .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+      .mockImplementation(function (this: HTMLElement) {
+        const item = this.closest("li");
+        const index = item ? [...item.parentElement!.children].indexOf(item) : 0;
+        return DOMRect.fromRect({ x: index * 100, y: 0, width: 90, height: 90 });
+      });
+    const user = userEvent.setup();
+    const onReorder = vi.fn();
+    render(
+      <SortableGrid
+        items={items}
+        getId={(item) => item.id}
+        getLabel={(item) => item.name}
+        onReorder={onReorder}
+        renderItem={(item) => <p>{item.name}</p>}
+      />,
+    );
+    const handle = screen.getByRole("button", { name: "Kéo để sắp xếp Trang một" });
+    expect(handle).toHaveAttribute("aria-roledescription", "có thể sắp xếp");
+
+    act(() => handle.focus());
+    await user.keyboard(" ");
+    expect(await screen.findByText(/Đang ở vị trí của Trang một|Đã chọn Trang một/)).toBeInTheDocument();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    await user.keyboard("{ArrowRight}");
+    expect(await screen.findByText("Đang ở vị trí của Trang hai.")).toBeInTheDocument();
+    await user.keyboard(" ");
+
+    await waitFor(() => expect(onReorder).toHaveBeenCalledWith([items[1], items[0], items[2]]));
+    rect.mockRestore();
+  });
+
   it("vô hiệu hóa điều khiển khi đang xử lý", () => {
     render(
       <SortableGrid

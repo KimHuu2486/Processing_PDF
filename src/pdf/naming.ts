@@ -1,19 +1,20 @@
-import type { PageRange, ToolId } from "./types";
-
 const WINDOWS_RESERVED_NAMES = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i;
+const MAX_BASE_LENGTH = 116;
 
-export function withoutExtension(name: string): string {
+function withoutExtension(name: string): string {
   const trimmed = name.trim();
   const lastDot = trimmed.lastIndexOf(".");
   return lastDot > 0 ? trimmed.slice(0, lastDot) : trimmed;
 }
 
-export function sanitizePdfFilename(name: string, fallback = "tai-lieu.pdf"): string {
-  const fallbackBase = fallback.replace(/\.pdf$/i, "").trim() || "tai-lieu";
-  let base = name
-    .trim()
-    .replace(/\.pdf$/i, "")
-    .split("")
+function stripExtension(name: string, extension: string): string {
+  return name.toLowerCase().endsWith(extension) ? name.slice(0, -extension.length) : name;
+}
+
+/** Makes a typed name safe on every system. The extension is lower case. */
+export function sanitizeFileName(name: string, fallback: string, extension = ".pdf"): string {
+  const fallbackBase = stripExtension(fallback, extension).trim() || "tai-lieu";
+  let base = [...stripExtension(name.trim(), extension)]
     .filter((character) => {
       const code = character.charCodeAt(0);
       return code > 31 && code !== 127;
@@ -24,39 +25,12 @@ export function sanitizePdfFilename(name: string, fallback = "tai-lieu.pdf"): st
     .replace(/[.\s]+$/g, "")
     .trim();
 
-  if (!base || WINDOWS_RESERVED_NAMES.test(base)) {
-    base = fallbackBase;
-  }
-
-  base = [...base].slice(0, 116).join("").replace(/[.\s]+$/g, "") || fallbackBase;
-  return `${base}.pdf`;
+  if (!base || WINDOWS_RESERVED_NAMES.test(base)) base = fallbackBase;
+  base = [...base].slice(0, MAX_BASE_LENGTH).join("").replace(/[.\s]+$/g, "") || fallbackBase;
+  return `${base}${extension}`;
 }
 
-export function defaultOutputName(
-  tool: ToolId,
-  sources: ReadonlyArray<Pick<{ name: string }, "name">>,
-  range?: PageRange,
-): string {
-  const firstBase = sources[0] ? withoutExtension(sources[0].name) : "tai-lieu";
-
-  switch (tool) {
-    case "merge":
-      return sanitizePdfFilename(`${firstBase}_merged`);
-    case "split":
-      return sanitizePdfFilename(
-        range
-          ? `${firstBase}_pages_${range.start}-${range.end}`
-          : `${firstBase}_pages`,
-      );
-    case "organize":
-      return sanitizePdfFilename(`${firstBase}_organized`);
-    case "page-numbers":
-      return sanitizePdfFilename(`${firstBase}_numbered`);
-    case "images-to-pdf":
-      return sanitizePdfFilename(`${firstBase}_images`);
-    case "scan-to-pdf":
-      return sanitizePdfFilename(`${firstBase || "scan"}_scan`);
-    case "crop":
-      return sanitizePdfFilename(`${firstBase}_cropped`);
-  }
+/** `suffixedFileName("bao cao.pdf", "_merged")` is `bao cao_merged.pdf`. */
+export function suffixedFileName(source: string, suffix: string, extension = ".pdf"): string {
+  return sanitizeFileName(`${withoutExtension(source)}${suffix}`, `tai-lieu${extension}`, extension);
 }

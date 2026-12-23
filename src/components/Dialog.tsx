@@ -8,6 +8,7 @@ import {
 } from "react-aria-components";
 
 import { cn } from "../lib/cn";
+import { useI18n } from "../platform/i18n";
 import { Button, type ButtonVariant } from "./Button";
 
 const overlayClasses = cn(
@@ -80,12 +81,13 @@ export function AlertDialog({
   onOpenChange,
   title,
   description,
-  confirmLabel = "Tiếp tục",
-  cancelLabel = "Hủy",
+  confirmLabel,
+  cancelLabel,
   confirmVariant = "primary",
   onConfirm,
   onCancel,
 }: AlertDialogProps) {
+  const { t } = useI18n();
   const close = () => onOpenChange(false);
 
   const handleCancel = () => {
@@ -112,9 +114,11 @@ export function AlertDialog({
           description={description}
         >
           <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-            <Button onPress={handleCancel}>{cancelLabel}</Button>
+            <Button onPress={handleCancel}>
+              {cancelLabel ?? t("core.action.cancel")}
+            </Button>
             <Button variant={confirmVariant} onPress={handleConfirm}>
-              {confirmLabel}
+              {confirmLabel ?? t("core.action.continue")}
             </Button>
           </div>
         </DialogContent>
@@ -132,12 +136,13 @@ export function ConfirmDialog({
   trigger,
   title,
   description,
-  confirmLabel = "Xác nhận",
-  cancelLabel = "Hủy",
+  confirmLabel,
+  cancelLabel,
   confirmVariant = "primary",
   onConfirm,
   onCancel,
 }: ConfirmDialogProps) {
+  const { t } = useI18n();
   return (
     <DialogTrigger>
       {trigger}
@@ -153,14 +158,14 @@ export function ConfirmDialog({
                 slot="close"
                 onPress={onCancel}
               >
-                {cancelLabel}
+                {cancelLabel ?? t("core.action.cancel")}
               </Button>
               <Button
                 slot="close"
                 variant={confirmVariant}
                 onPress={onConfirm}
               >
-                {confirmLabel}
+                {confirmLabel ?? t("core.action.confirm")}
               </Button>
             </div>
           </DialogContent>

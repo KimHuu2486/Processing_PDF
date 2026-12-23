@@ -1,0 +1,218 @@
+import { abortable } from "../lib/abortable";
+import { coreMessage } from "./messages";
+import { describeError, fromJobErrorInfo, JobError, toJobError } from "./errors";
+import type { JobOutput, OperationContext, Progress } from "./job";
+import type { OperationRef } from "./operation";
+import type { WorkerEvent, WorkerRequest } from "./operationHost";
+import type { PrivacyPolicy } from "./policy";
+import type { ServerOperation, ServerTransport } from "./server";
+
+export type Execution<I> =
+  | { readonly kind: "local"; readonly local: OperationRef<I> }
+  | { readonly kind: "server"; readonly server: ServerOperation<I> }
+  | {
+      readonly kind: "hybrid";
+      readonly local: OperationRef<I>;
+      readonly server: ServerOperation<I>;
+      /** Advice only: Local-only Mode always runs the local operation. */
+      prefer(input: I): "local" | "server";
+    };
+
+export interface JobHandle {
+  readonly result: Promise<JobOutput>;
+  /** Stops this job only. Does nothing once the job has settled. */
+  cancel(): void;
+}
+
+export interface JobOptions {
+  onProgress?: (progress: Progress) => void;
+}
+
+export interface JobRunner {
+  /**
+   * Loads an operation ahead of its first use, so an open tool keeps working
+   * offline. Returns a function that releases the idle worker.
+   */
+  prepare(ref: OperationRef<never>): () => void;
+  start<I>(execution: Execution<I>, input: I, options?: JobOptions): JobHandle;
+}
+
+export interface WorkerLike {
+  onmessage: ((event: MessageEvent<WorkerEvent>) => void) | null;
+  onerror: ((event: ErrorEvent) => void) | null;
+  postMessage(request: WorkerRequest): void;
+  terminate(): void;
+}
+
+export interface JobRunnerOptions {
+  createWorker(): WorkerLike;
+  policy: PrivacyPolicy;
+  transport: ServerTransport;
+  /** Local and server jobs are limited separately, each to this many. */
+  concurrency?: number;
+}
+
+/** First come, first served. A waiting entry can be aborted. */
+function createLane(limit: number) {
+  const waiting: Array<() => void> = [];
+  let active = 0;
+
+  function release() {
+    active -= 1;
+    waiting.shift()?.();
+  }
+
+  return async function enter(signal: AbortSignal, onWait: () => void): Promise<() => void> {
+    if (active >= limit) {
+      onWait();
+      await new Promise<void>((resolve, reject) => {
+        const abort = () => {
+          waiting.splice(waiting.indexOf(resume), 1);
+          reject(signal.reason);
+        };
+        const resume = () => {
+          signal.removeEventListener("abort", abort);
+          active += 1;
+          resolve();
+        };
+        waiting.push(resume);
+        signal.addEventListener("abort", abort, { once: true });
+      });
+    } else {
+      active += 1;
+    }
+    return release;
+  };
+}
+
+export function createJobRunner({
+  createWorker,
+  policy,
+  transport,
+  concurrency = 1,
+}: JobRunnerOptions): JobRunner {
+  const enterLocal = createLane(concurrency);
+  const enterServer = createLane(concurrency);
+  /** Number of open tools per operation. */
+  const prepared = new Map<string, number>();
+  /** At most one loaded, unused worker per prepared operation. */
+  const idle = new Map<string, WorkerLike>();
+
+  function discard(id: string, worker: WorkerLike) {
+    worker.terminate();
+    if (idle.get(id) === worker) idle.delete(id);
+  }
+
+  function keepIdle(id: string, worker: WorkerLike) {
+    worker.onmessage = ({ data }) => {
+      if (data.type === "error") discard(id, worker);
+    };
+    worker.onerror = () => discard(id, worker);
+    idle.set(id, worker);
+  }
+
+  function warm(id: string) {
+    if (!prepared.has(id) || idle.has(id)) return;
+    const worker = createWorker();
+    keepIdle(id, worker);
+    worker.postMessage({ type: "prepare", operation: id });
+  }
+
+  function runInWorker(id: string, input: unknown, context: OperationContext): Promise<JobOutput> {
+    const worker = idle.get(id) ?? createWorker();
+    idle.delete(id);
+    return new Promise<JobOutput>((resolve, reject) => {
+      const stop = (error: unknown) => {
+        context.signal.removeEventListener("abort", abort);
+        worker.onmessage = null;
+        worker.onerror = null;
+        worker.terminate();
+        reject(error);
+        warm(id);
+      };
+      const abort = () => stop(context.signal.reason);
+      context.signal.addEventListener("abort", abort, { once: true });
+      worker.onerror = (event) =>
+        stop(new JobError("internal", { message: coreMessage("core.error.worker"), diagnostic: event.message }));
+      worker.onmessage = ({ data }) => {
+        if (data.type === "progress") {
+          context.progress(data.progress);
+        } else if (data.type === "error") {
+          stop(fromJobErrorInfo(data.error));
+        } else {
+          context.signal.removeEventListener("abort", abort);
+          if (prepared.has(id) && !idle.has(id)) keepIdle(id, worker);
+          else worker.terminate();
+          resolve(data.output);
+        }
+      };
+      try {
+        worker.postMessage({ type: "run", operation: id, input });
+      } catch (error) {
+        stop(new JobError("internal", { message: coreMessage("core.error.worker"), diagnostic: describeError(error) }));
+      }
+    });
+  }
+
+  async function runOnServer<I>(server: ServerOperation<I>, input: I, context: OperationContext) {
+    if (policy.localOnly) throw new JobError("local-only");
+    const { files } = server.toForm(input);
+    const grant = await abortable(policy.requestUpload({ tool: server.title, files }), context.signal);
+    return transport.run(server, input, grant, context);
+  }
+
+  async function run<I>(execution: Execution<I>, input: I, context: OperationContext): Promise<JobOutput> {
+    const onServer =
+      execution.kind === "server" ||
+      (execution.kind === "hybrid" && !policy.localOnly && execution.prefer(input) === "server");
+    if (execution.kind !== "server") execution.local.validate(input);
+    const leave = await (onServer ? enterServer : enterLocal)(context.signal, () =>
+      context.progress({ phase: "queued", fraction: null }),
+    );
+    try {
+      context.signal.throwIfAborted();
+      if (execution.kind !== "local" && onServer) {
+        return await runOnServer(execution.server, input, context);
+      }
+      return await runInWorker(execution.local.id, input, context);
+    } finally {
+      leave();
+    }
+  }
+
+  return {
+    prepare({ id }) {
+      prepared.set(id, (prepared.get(id) ?? 0) + 1);
+      warm(id);
+      let released = false;
+      return () => {
+        if (released) return;
+        released = true;
+        const users = (prepared.get(id) ?? 1) - 1;
+        if (users > 0) {
+          prepared.set(id, users);
+          return;
+        }
+        prepared.delete(id);
+        const worker = idle.get(id);
+        if (worker) discard(id, worker);
+      };
+    },
+    start(execution, input, { onProgress } = {}) {
+      const controller = new AbortController();
+      const { signal } = controller;
+      const result = run(execution, input, {
+        signal,
+        progress: (progress) => {
+          if (!signal.aborted) onProgress?.(progress);
+        },
+      }).catch((error: unknown) => {
+        throw toJobError(error);
+      });
+      return {
+        result,
+        cancel: () => controller.abort(new JobError("cancelled")),
+      };
+    },
+  };
+}

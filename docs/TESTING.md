@@ -45,11 +45,7 @@ Open defects are marked with `test.fail`, so the suite stays green until the fix
 then reports "Expected to fail, but passed". Remove the marker or list entry in the same
 change as the fix.
 
-| Defect | Marker |
-|---|---|
-| Page numbers and crop scroll sideways at 320 to 768 px with a long file name | `OVERFLOWS` in `responsive.spec.ts` |
-| Low text contrast with files loaded in merge, organize, page numbers, crop | `LOW_CONTRAST` in `accessibility.spec.ts` |
-| Keyboard drag does not move items (audit B2) | `accessibility.spec.ts` |
+There are none at the moment.
 
 ## WebKit on unsupported hosts
 

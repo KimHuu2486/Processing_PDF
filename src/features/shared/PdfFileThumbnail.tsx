@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 
+import { useI18n } from "../../platform/i18n";
 import { LazyPdfPageCanvas } from "./pdfPreview";
 import { usePdfDocument } from "./usePdfDocument";
 
@@ -13,18 +14,19 @@ function LoadedPdfFileThumbnail({
   file,
   maxWidth = 220,
 }: Pick<PdfFileThumbnailProps, "file" | "maxWidth">) {
+  const { t } = useI18n();
   const preview = usePdfDocument(file);
 
   return (
     <>
       {preview.loading && (
-        <p className="text-sm text-slate-500" role="status">
-          Đang tạo xem trước…
+        <p className="text-sm text-slate-600" role="status">
+          {t("core.preview.loading")}
         </p>
       )}
       {preview.error && (
-        <p className="text-pretty text-center text-sm text-slate-500">
-          Không thể tạo hình xem trước.
+        <p className="text-pretty text-center text-sm text-slate-600">
+          {t("core.preview.failed")}
         </p>
       )}
       {preview.document && (
@@ -40,9 +42,10 @@ function LoadedPdfFileThumbnail({
 
 export function PdfFileThumbnail({
   file,
-  label = "Xem trước trang đầu",
+  label,
   maxWidth = 220,
 }: PdfFileThumbnailProps) {
+  const { t } = useI18n();
   const rootRef = useRef<HTMLElement>(null);
   const [shouldLoad, setShouldLoad] = useState(
     () => typeof IntersectionObserver === "undefined",
@@ -74,9 +77,9 @@ export function PdfFileThumbnail({
       {shouldLoad ? (
         <LoadedPdfFileThumbnail file={file} maxWidth={maxWidth} />
       ) : (
-        <p className="text-sm text-slate-500">Xem trước sẽ tải khi cuộn tới…</p>
+        <p className="text-sm text-slate-600">{t("core.preview.deferred")}</p>
       )}
-      <figcaption className="sr-only">{label}</figcaption>
+      <figcaption className="sr-only">{label ?? t("core.preview.first-page")}</figcaption>
     </figure>
   );
 }

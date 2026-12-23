@@ -1,22 +1,24 @@
 import { Suspense, useEffect, useRef } from "react";
 
 import { ErrorBoundary } from "../components";
+import { useI18n } from "../platform/i18n";
+import { tools } from "../platform/registry";
 import { AppShell } from "./AppShell";
 import { HomePage } from "./HomePage";
 import { NotFoundPage } from "./NotFoundPage";
-import { toolRoutes } from "./toolRegistry";
 import { useHashRoute } from "./useHashRoute";
 
 export function App() {
+  const { t, localized } = useI18n();
   const currentPath = useHashRoute();
-  const route = toolRoutes.find((item) => item.path === currentPath);
+  const tool = tools.find(({ id }) => currentPath === `/${id}`);
   const previousPath = useRef(currentPath);
   const pageTitle =
     currentPath === "/"
-      ? "PDF Tools — Xử lý PDF ngay trên thiết bị"
-      : route
-        ? `${route.title} — PDF Tools`
-        : "Không tìm thấy — PDF Tools";
+      ? t("core.app.title")
+      : t("core.app.tool-title", {
+          title: tool ? localized(tool.title) : t("core.not-found.page-title"),
+        });
 
   useEffect(() => {
     document.title = pageTitle;
@@ -31,9 +33,8 @@ export function App() {
   let content;
   if (currentPath === "/") {
     content = <HomePage />;
-  } else if (route) {
-    const Tool = route.component;
-    content = <Tool />;
+  } else if (tool) {
+    content = <tool.Component />;
   } else {
     content = <NotFoundPage />;
   }
@@ -47,7 +48,7 @@ export function App() {
               className="mx-auto flex min-h-80 max-w-7xl items-center justify-center px-4 text-sm font-medium text-slate-600"
               role="status"
             >
-              Đang mở công cụ…
+              {t("core.app.opening")}
             </div>
           }
         >

@@ -1,4 +1,4 @@
-import { PDFDocument } from "pdf-lib";
+import { PDFDocument } from "@cantoo/pdf-lib";
 
 import { makePng } from "./fixtures";
 import { expectPdfDownload, jpegFile, openTool, pngFile, upload } from "./support/app";

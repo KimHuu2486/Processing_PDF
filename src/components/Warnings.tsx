@@ -8,6 +8,7 @@ import {
   ModalOverlay,
 } from "react-aria-components";
 
+import { useI18n } from "../platform/i18n";
 import { Button } from "./Button";
 import { AlertDialog } from "./Dialog";
 import { formatBytes } from "./formatBytes";
@@ -17,12 +18,13 @@ export interface PrivacyDialogProps {
 }
 
 export function PrivacyDialog({ trigger }: PrivacyDialogProps) {
+  const { t } = useI18n();
   return (
     <DialogTrigger>
       {trigger ?? (
         <Button variant="ghost" size="sm">
           <ShieldCheck className="size-4" aria-hidden="true" />
-          Quyền riêng tư
+          {t("core.privacy.button")}
         </Button>
       )}
       <ModalOverlay
@@ -38,22 +40,15 @@ export function PrivacyDialog({ trigger }: PrivacyDialogProps) {
               slot="title"
               className="mt-4 text-balance text-xl font-bold text-slate-950"
             >
-              Tệp của bạn không rời thiết bị
+              {t("core.privacy.title")}
             </Heading>
             <div className="mt-3 space-y-3 text-pretty text-sm leading-6 text-slate-600">
-              <p>
-                PDF Tools xử lý tài liệu ngay trong bộ nhớ của tab này. Không có
-                tệp nào được tải lên máy chủ.
-              </p>
-              <p>
-                Khi bạn làm lại, đóng tab hoặc tải lại trang, dữ liệu của phiên
-                hiện tại sẽ bị xóa. Ứng dụng không dùng tài liệu để phân tích hay
-                theo dõi.
-              </p>
+              <p>{t("core.privacy.processing")}</p>
+              <p>{t("core.privacy.session")}</p>
             </div>
             <div className="mt-6 flex justify-end">
               <Button slot="close" variant="primary">
-                Đã hiểu
+                {t("core.privacy.close")}
               </Button>
             </div>
           </Dialog>
@@ -80,16 +75,14 @@ export function LargeFileWarningDialog({
   onContinue,
   onCancel,
 }: LargeFileWarningDialogProps) {
-  const pageSummary =
-    totalPages === undefined
-      ? ""
-      : ` và ${totalPages.toLocaleString("vi-VN")} trang`;
+  const { t, locale } = useI18n();
+  const size = formatBytes(totalBytes);
 
   return (
     <AlertDialog
       isOpen={isOpen}
       onOpenChange={onOpenChange}
-      title="Tệp lớn có thể làm trình duyệt chậm"
+      title={t("core.large.title")}
       description={
         <div className="space-y-3">
           <div className="flex items-start gap-3 rounded-lg bg-amber-50 p-3 text-amber-950">
@@ -98,18 +91,18 @@ export function LargeFileWarningDialog({
               aria-hidden="true"
             />
             <p>
-              Phiên này có tổng dung lượng {formatBytes(totalBytes)}
-              {pageSummary}.
+              {totalPages === undefined
+                ? t("core.large.size", { size })
+                : t("core.large.size-and-pages", {
+                    size,
+                    pages: totalPages.toLocaleString(locale),
+                  })}
             </p>
           </div>
-          <p>
-            Bạn có thể tiếp tục, nhưng thao tác có thể mất nhiều thời gian hoặc
-            hết bộ nhớ, đặc biệt trên điện thoại.
-          </p>
+          <p>{t("core.large.risk")}</p>
         </div>
       }
-      confirmLabel="Vẫn tiếp tục"
-      cancelLabel="Hủy"
+      confirmLabel={t("core.large.continue")}
       onConfirm={onContinue}
       onCancel={onCancel}
     />

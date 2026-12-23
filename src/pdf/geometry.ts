@@ -3,8 +3,8 @@ import type {
   PageNumberPosition,
   PageRotation,
 } from "./types";
-import { PdfToolError } from "./errors";
-import { MIN_CROP_SIZE_POINTS, validateCropMargins } from "./validation";
+import { coreMessage } from "../platform/messages";
+import { invalidInput, MIN_CROP_SIZE_POINTS, validateCropMargins } from "./validation";
 
 export interface PdfBox {
   x: number;
@@ -24,12 +24,10 @@ export function normalizeRotation(angle: number): PageRotation {
   return normalized as PageRotation;
 }
 
-type PhysicalMargins = CropMargins;
-
 export function visualMarginsToPhysical(
   crop: CropMargins,
   rotation: PageRotation,
-): PhysicalMargins {
+): CropMargins {
   validateCropMargins(crop);
   switch (rotation) {
     case 0:
@@ -71,13 +69,14 @@ export function normalizedCropToBox(
     height: box.height * (1 - physical.top - physical.bottom),
   };
 
-  if (
-    next.width < MIN_CROP_SIZE_POINTS ||
-    next.height < MIN_CROP_SIZE_POINTS
-  ) {
-    throw new PdfToolError("crop-too-small");
+  if (!isCropLargeEnough(next)) {
+    throw invalidInput(coreMessage("core.error.crop-too-small"));
   }
   return next;
+}
+
+export function isCropLargeEnough({ width, height }: Pick<PdfBox, "width" | "height">): boolean {
+  return width >= MIN_CROP_SIZE_POINTS && height >= MIN_CROP_SIZE_POINTS;
 }
 
 function visualPageSize(box: PdfBox, rotation: PageRotation): {

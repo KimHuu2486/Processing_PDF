@@ -2,13 +2,17 @@ import { loadPdfDocument } from "./pdfDocuments";
 
 export type PdfMetadata = {
   pageCount: number;
+  /** True even when the file opens without asking for a password. */
+  encrypted: boolean;
 };
 
 export async function readPdfMetadata(file: File, signal?: AbortSignal): Promise<PdfMetadata> {
-  const handle = await loadPdfDocument(file, signal);
+  const { document, close } = await loadPdfDocument(file, signal);
   try {
-    return { pageCount: handle.document.numPages };
+    // PDF.js reports permissions only for documents with an Encrypt dictionary.
+    const encrypted = (await document.getPermissions()) !== null;
+    return { pageCount: document.numPages, encrypted };
   } finally {
-    await handle.close();
+    await close();
   }
 }

@@ -9,6 +9,9 @@ export interface SeenRequest {
   hasBody: boolean;
 }
 
+/** Built files, and the decoders, CMaps and fonts that PDF.js loads when a document needs them. */
+const APP_FILE = /^(assets\/[^/]+|pdfjs\/[\d.]+\/(cmaps|iccs|standard_fonts|wasm)\/[\w.-]+)$/;
+
 /** Why a request breaks the local-only promise, or null when it is harmless. */
 export function requestViolation({ url, method, hasBody }: SeenRequest, baseURL: string): string | null {
   const target = new URL(url);
@@ -20,7 +23,7 @@ export function requestViolation({ url, method, hasBody }: SeenRequest, baseURL:
   if (target.search) return describe("query string");
   const isAsset = [base.pathname, ...MOUNTS].some((mount) => {
     const file = target.pathname.startsWith(mount) ? target.pathname.slice(mount.length) : null;
-    return file === "" || file === "index.html" || file === "favicon.ico" || /^assets\/[^/]+$/.test(file ?? "");
+    return file === "" || file === "index.html" || file === "favicon.ico" || APP_FILE.test(file ?? "");
   });
   return isAsset ? null : describe("non-asset request");
 }

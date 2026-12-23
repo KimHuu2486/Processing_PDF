@@ -1,20 +1,18 @@
 import { useSyncExternalStore } from "react";
 
-function normalizePath(hash: string) {
-  const path = hash.replace(/^#/, "").split("?")[0] || "/";
-  const withLeadingSlash = path.startsWith("/") ? path : `/${path}`;
-  if (withLeadingSlash.length > 1) {
-    return withLeadingSlash.replace(/\/+$/, "");
-  }
-  return withLeadingSlash;
+/** Returns null for a fragment that is not a route, such as an anchor. */
+export function parseRoute(hash: string): string | null {
+  const fragment = hash.replace(/^#/, "");
+  if (fragment !== "" && !fragment.startsWith("/")) return null;
+  return fragment.split("?")[0].replace(/\/+$/, "") || "/";
 }
 
+let currentRoute = "/";
+
+/** Other fragments leave the user where they are. */
 function getSnapshot() {
-  return normalizePath(window.location.hash);
-}
-
-function getServerSnapshot() {
-  return "/";
+  currentRoute = parseRoute(window.location.hash) ?? currentRoute;
+  return currentRoute;
 }
 
 function subscribe(onStoreChange: () => void) {
@@ -23,7 +21,5 @@ function subscribe(onStoreChange: () => void) {
 }
 
 export function useHashRoute() {
-  return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+  return useSyncExternalStore(subscribe, getSnapshot);
 }
-
-export { normalizePath };

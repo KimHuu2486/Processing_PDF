@@ -16,7 +16,7 @@ import {
   pushGraphicsState,
   rgb,
   StandardFonts,
-} from "pdf-lib";
+} from "@cantoo/pdf-lib";
 
 import { cmykJpeg, encodeJpeg } from "./jpeg";
 import { hex, random } from "./random";

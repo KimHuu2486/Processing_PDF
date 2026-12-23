@@ -1,6 +1,7 @@
 import { Camera, RotateCw, Trash2 } from "lucide-react";
 
 import { Button, IconButton, SortableGrid } from "../../components";
+import { useI18n } from "../../platform/i18n";
 import type { SelectedImage } from "./imageItems";
 
 type ImageGridEditorProps = {
@@ -19,23 +20,24 @@ export function ImageGridEditor({
   onRotate,
   onDelete,
   onRetake,
-  label = "Các ảnh có thể sắp xếp",
+  label,
   disabled = false,
 }: ImageGridEditorProps) {
+  const { t } = useI18n();
   return (
     <SortableGrid
       items={items}
       getId={(item) => item.id}
       getLabel={(item) => item.file.name}
       onReorder={onReorder}
-      label={label}
+      label={label ?? t("core.images.label")}
       disabled={disabled}
       renderItem={(item, index) => (
         <div className="space-y-3">
           <div className="flex min-h-48 items-center justify-center overflow-hidden rounded-lg bg-slate-100 p-3">
             <img
               src={item.previewUrl}
-              alt={`Ảnh ${index + 1}: ${item.file.name}`}
+              alt={t("core.images.alt", { index: index + 1, name: item.file.name })}
               loading="lazy"
               decoding="async"
               className="max-h-44 max-w-full object-contain"
@@ -54,13 +56,13 @@ export function ImageGridEditor({
                 onPress={() => onRetake(item.id)}
               >
                 <Camera className="size-4" aria-hidden="true" />
-                Chụp lại
+                {t("core.images.retake")}
               </Button>
             )}
             <IconButton
               variant="ghost"
               isDisabled={disabled}
-              aria-label={`Xoay ${item.file.name} sang phải`}
+              aria-label={t("core.images.rotate", { name: item.file.name })}
               onPress={() => onRotate(item.id)}
             >
               <RotateCw className="size-4" aria-hidden="true" />
@@ -69,7 +71,7 @@ export function ImageGridEditor({
               variant="ghost"
               isDisabled={disabled}
               className="text-red-700 hover:bg-red-50"
-              aria-label={`Xóa ${item.file.name}`}
+              aria-label={t("core.tool.remove", { name: item.file.name })}
               onPress={() => onDelete(item.id)}
             >
               <Trash2 className="size-4" aria-hidden="true" />
