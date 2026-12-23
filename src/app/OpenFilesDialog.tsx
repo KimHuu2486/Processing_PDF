@@ -9,15 +9,17 @@ import { sendFilesTo, toolsFor } from "./openFiles";
 export interface OpenFilesDialogProps {
   /** Empty while the dialog is closed. */
   files: readonly File[];
+  /** The tool that already has the files. */
+  exclude?: string;
   onClose: () => void;
 }
 
 /** Asks what to do with files that were opened before a tool was chosen. */
-export function OpenFilesDialog({ files, onClose }: OpenFilesDialogProps) {
+export function OpenFilesDialog({ files, exclude, onClose }: OpenFilesDialogProps) {
   const { t, locale, localized } = useI18n();
   const tools = useAvailableTools();
   const isOne = files.length === 1;
-  const matches = toolsFor(tools, files);
+  const matches = toolsFor(tools, files).filter(({ id }) => id !== exclude);
   return (
     <Dialog
       isOpen={files.length > 0}

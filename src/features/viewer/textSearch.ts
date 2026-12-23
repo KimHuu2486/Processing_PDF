@@ -26,6 +26,10 @@ export function joinItems(items: readonly TextPiece[]): { text: string; starts: 
   return { text, starts };
 }
 
+/** The pieces with text among everything that PDF.js lists for a page. */
+export const textPieces = (items: readonly (TextPiece | { readonly type: string })[]): TextPiece[] =>
+  items.filter((item): item is TextPiece => "str" in item);
+
 /** A letter with the marks that follow it, a run of spaces, or characters that are not shown. */
 const CLUSTER = /\s+|[\u00ad\u200b-\u200d\u2060\ufeff]+|\P{M}\p{M}*|\p{M}+/gu;
 const HIDDEN = /^[\u00ad\u200b-\u200d\u2060\ufeff]/;

@@ -22,6 +22,8 @@ export interface Route {
     prepare?: (page: Page) => Promise<void>;
     /** The result is several files, saved together. */
     hasSeveralResults?: boolean;
+    /** The tool only shows the file, so there is nothing to run or to save. */
+    hasNoResult?: boolean;
   };
 }
 
@@ -50,6 +52,7 @@ export const routes: Route[] = [
   { route: "page-layout", title: "Bố cục in", titleEn: "Print layout", picker: "Chọn tệp", loaded: { action: "Xếp trang", actionEn: "Arrange pages", kind: "pdf", files: 1 } },
   { route: "page-layout?mode=booklet", title: "Bố cục in", titleEn: "Print layout", picker: "Chọn tệp", loaded: { action: "Tạo sổ gấp", actionEn: "Create booklet", kind: "pdf", files: 1 } },
   { route: "page-layout?mode=halves", title: "Bố cục in", titleEn: "Print layout", picker: "Chọn tệp", loaded: { action: "Cắt đôi trang", actionEn: "Split pages", kind: "pdf", files: 1 } },
+  { route: "viewer", title: "Xem PDF", titleEn: "View PDF", picker: "Chọn tệp", loaded: { action: "In", actionEn: "Print", kind: "pdf", files: 1, hasNoResult: true } },
   { route: "images-to-pdf", title: "Ảnh sang PDF", titleEn: "Images to PDF", picker: "Chọn ảnh", loaded: { action: "Tạo PDF", actionEn: "Create PDF", kind: "image", files: 1 } },
   { route: "scan-to-pdf", title: "Quét sang PDF", titleEn: "Scan to PDF", picker: "Chọn ảnh", loaded: { action: "Tạo PDF", actionEn: "Create PDF", kind: "image", files: 1 } },
   { route: "crop", title: "Cắt lề PDF", titleEn: "Crop PDF", picker: "Chọn tệp", loaded: { action: "Cắt lề", actionEn: "Crop", kind: "pdf", files: 1, prepare: moveCropCorner } },
@@ -76,13 +79,16 @@ export function actionButton(page: Page, { loaded }: Route) {
 
 /** Runs the loaded tool and waits for its result. */
 export async function run(page: Page, route: Route) {
+  if (route.loaded!.hasNoResult) return;
   await route.loaded!.prepare?.(page);
   await actionButton(page, route).click();
   await expect(downloadControl(page, route)).toBeVisible({ timeout: 20_000 });
 }
 
 /** The main control of a result, in either language. */
-export function downloadControl(page: Page, { loaded }: Route) {
+export function downloadControl(page: Page, route: Route) {
+  const { loaded } = route;
+  if (loaded!.hasNoResult) return actionButton(page, route);
   return loaded!.hasSeveralResults
     ? page.getByRole("button", { name: /^(Tải tất cả|Download all) \(ZIP\)$/ })
     : page.getByRole("link", { name: /^(Tải xuống|Download)$/ });
