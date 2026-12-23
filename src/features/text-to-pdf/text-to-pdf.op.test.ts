@@ -3,7 +3,7 @@ import { PDFArray, PDFDict, PDFHexString, PDFName, PDFNumber, type PDFObject, ty
 import { describe, expect, it } from "vitest";
 
 import { textInputs } from "../../../e2e/fixtures";
-import { blockDifference, popplerRender, popplerText, qpdfCheck, runNative, withoutNativeTools } from "../../test/native";
+import { blockDifference, pixel, popplerRender, popplerText, qpdfCheck, runNative, withoutNativeTools } from "../../test/native";
 import { inputFile, openOutput, runOperation } from "../../test/operation";
 import markdownToPdf from "./markdown-to-pdf.op";
 import type { TextToPdfInput } from "./operation";
@@ -205,6 +205,24 @@ describe.skipIf(withoutNativeTools)("markdown-to-pdf operation", () => {
     for (const source of ["**chữ mẫu**", "*chữ mẫu*", "~~chữ mẫu~~", "> chữ mẫu"]) {
       expect(blockDifference((await popplerRender((await markdown(source)).blob, 144))[0], plain), source).toBeGreaterThan(5);
     }
+  });
+
+  it("slants italic text without leaving the line", async () => {
+    const { blob } = await markdown("trướcsau *nghiêngnghiêngnghiêng*\n");
+    const [page] = await popplerRender(blob, 72);
+    // Measured without the slant: poppler orders and cuts sloping words differently.
+    const plain = await markdown("trướcsau nghiêngnghiêngnghiêng\n");
+    const italic = (await words(plain.blob)).find(({ text }) => text.startsWith("nghiêng"))!;
+    // At the far end of the word: ink on the line, none above or below it.
+    const inked = (from: number, to: number) => {
+      for (let y = from; y < to; y += 1) {
+        for (let x = Math.floor(italic.xMax) - 30; x < italic.xMax; x += 1) if (pixel(page, x, y)[0] < 200) return true;
+      }
+      return false;
+    };
+    expect(inked(56, 56 + 16)).toBe(true);
+    expect(inked(30, 56)).toBe(false);
+    expect(inked(56 + 17, 100)).toBe(false);
   });
 
   it("stays on the page when lists are nested very deeply", async () => {

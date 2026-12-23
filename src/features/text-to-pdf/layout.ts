@@ -439,8 +439,9 @@ export class Layout {
       ...drawLinesOfText([font.encodeText(text)], {
         font: key, size, x, y, color,
         rotate: degrees(0),
-        xSkew: degrees(style.italic ? 12 : 0),
-        ySkew: degrees(0),
+        xSkew: degrees(0),
+        // The library names the axes the other way round: this slants to the right.
+        ySkew: degrees(style.italic ? 12 : 0),
         lineHeight: size,
         // The font comes in one weight.
         ...(style.bold && {
