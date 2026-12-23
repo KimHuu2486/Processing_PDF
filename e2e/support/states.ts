@@ -17,18 +17,27 @@ export interface Route {
     actionEn: string;
     kind: "pdf" | "image";
     files: number;
+    /** What the user does before the action works, such as selecting a page. */
+    prepare?: (page: Page) => Promise<void>;
+    /** The result is several files, saved together. */
+    hasSeveralResults?: boolean;
   };
+}
+
+async function moveCropCorner(page: Page) {
+  await page.getByRole("button", { name: /^(Góc trên bên trái|Top left corner)$/ }).focus();
+  await page.keyboard.press("Shift+ArrowDown");
 }
 
 export const routes: Route[] = [
   { route: "", title: "Công cụ PDF", titleEn: "PDF tools", picker: "Mở tệp" },
   { route: "merge", title: "Gộp PDF", titleEn: "Merge PDF", picker: "Chọn các tệp", loaded: { action: "Gộp PDF", actionEn: "Merge PDF", kind: "pdf", files: 2 } },
-  { route: "split", title: "Tách PDF", titleEn: "Split PDF", picker: "Chọn tệp", loaded: { action: "Tách PDF", actionEn: "Split PDF", kind: "pdf", files: 1 } },
+  { route: "split", title: "Tách PDF", titleEn: "Split PDF", picker: "Chọn tệp", loaded: { action: "Tách PDF", actionEn: "Split PDF", kind: "pdf", files: 1, hasSeveralResults: true } },
   { route: "organize", title: "Sắp xếp trang", titleEn: "Organize pages", picker: "Chọn tệp", loaded: { action: "Lưu PDF", actionEn: "Save PDF", kind: "pdf", files: 1 } },
   { route: "page-numbers", title: "Đánh số trang", titleEn: "Page numbers", picker: "Chọn tệp", loaded: { action: "Thêm số trang", actionEn: "Add page numbers", kind: "pdf", files: 1 } },
   { route: "images-to-pdf", title: "Ảnh sang PDF", titleEn: "Images to PDF", picker: "Chọn ảnh", loaded: { action: "Tạo PDF", actionEn: "Create PDF", kind: "image", files: 1 } },
   { route: "scan-to-pdf", title: "Quét sang PDF", titleEn: "Scan to PDF", picker: "Chọn ảnh", loaded: { action: "Tạo PDF", actionEn: "Create PDF", kind: "image", files: 1 } },
-  { route: "crop", title: "Cắt lề PDF", titleEn: "Crop PDF", picker: "Chọn tệp", loaded: { action: "Cắt lề", actionEn: "Crop", kind: "pdf", files: 1 } },
+  { route: "crop", title: "Cắt lề PDF", titleEn: "Crop PDF", picker: "Chọn tệp", loaded: { action: "Cắt lề", actionEn: "Crop", kind: "pdf", files: 1, prepare: moveCropCorner } },
 ];
 
 /** Uploads `files` files of `pages` pages whose names start with `stem`, and waits for the preview. */
@@ -52,12 +61,16 @@ export function actionButton(page: Page, { loaded }: Route) {
 
 /** Runs the loaded tool and waits for its result. */
 export async function run(page: Page, route: Route) {
-  if (route.route === "crop") {
-    await page.getByRole("button", { name: /^(Góc trên bên trái|Top left corner)$/ }).focus();
-    await page.keyboard.press("Shift+ArrowDown");
-  }
+  await route.loaded!.prepare?.(page);
   await actionButton(page, route).click();
-  await expect(page.getByRole("link", { name: /^(Tải xuống|Download)$/ })).toBeVisible({ timeout: 20_000 });
+  await expect(downloadControl(page, route)).toBeVisible({ timeout: 20_000 });
+}
+
+/** The main control of a result, in either language. */
+export function downloadControl(page: Page, { loaded }: Route) {
+  return loaded!.hasSeveralResults
+    ? page.getByRole("button", { name: /^(Tải tất cả|Download all) \(ZIP\)$/ })
+    : page.getByRole("link", { name: /^(Tải xuống|Download)$/ });
 }
 
 export interface Look {
