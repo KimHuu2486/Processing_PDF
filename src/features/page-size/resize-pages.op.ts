@@ -6,34 +6,24 @@ import { frameOf } from "../../pdf/pageFrame";
 import { type Refit, refitPages } from "../../pdf/refitPage";
 import { validatePageIndices } from "../../pdf/validation";
 import { defineOperation } from "../../platform/operation";
+import { fitOnPaper } from "./fit";
 import { message, resizePagesOperation } from "./operation";
-
-/** Rounding must not report a page of the same size as cut off. */
-const TOLERANCE = 0.5;
 
 export default defineOperation(resizePagesOperation, async (input, context) => {
   const document = await loadPdf(input.file);
   const indices = [...new Set(input.pageIndices ?? document.getPageIndices())];
   validatePageIndices(indices, document.getPageCount());
-  const [short, long] = [input.size.width, input.size.height].sort((a, b) => a - b);
   const cutOff: number[] = [];
 
   const refits = new Map(indices.map((index): [number, Refit] => {
     const page = document.getPage(index);
     const frame = frameOf(page);
-    const isLandscape = input.orientation === "auto" ? frame.width > frame.height : input.orientation === "landscape";
     // Some large pages count in units of more than one point.
     const unit = page.node.lookupMaybe(PDFName.of("UserUnit"), PDFNumber)?.asNumber() ?? 1;
-    const [width, height] = (isLandscape ? [long, short] : [short, long]).map((side) => side / unit);
-    const scale = input.content === "fit" ? Math.min(width / frame.width, height / frame.height) : 1;
-    if (scale * frame.width > width + TOLERANCE || scale * frame.height > height + TOLERANCE) cutOff.push(index + 1);
-    return [index, {
-      width,
-      height,
-      scale,
-      left: (width - scale * frame.width) / 2,
-      bottom: (height - scale * frame.height) / 2,
-    }];
+    const size = { width: input.size.width / unit, height: input.size.height / unit };
+    const { isCutOff, ...refit } = fitOnPaper(frame, { ...input, size });
+    if (isCutOff) cutOff.push(index + 1);
+    return [index, refit];
   }));
 
   let done = 0;

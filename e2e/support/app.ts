@@ -1,4 +1,5 @@
 // Page actions shared by the tool specs.
+import { PDFDocument } from "@cantoo/pdf-lib";
 import type { Download, Page } from "@playwright/test";
 import { unzipSync } from "fflate";
 
@@ -100,4 +101,10 @@ export async function removeFile(page: Page, name: string) {
   if (await direct.isVisible()) return direct.click();
   await page.getByRole("button", { name: `Thao tác khác với ${name}` }).click();
   await page.getByRole("menuitem", { name: "Bỏ tệp" }).click();
+}
+
+/** Width and height of each page in points, rounded. */
+export async function pageSizes(bytes: Buffer): Promise<[number, number][]> {
+  const document = await PDFDocument.load(bytes);
+  return document.getPages().map((page) => [Math.round(page.getWidth()), Math.round(page.getHeight())]);
 }
