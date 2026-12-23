@@ -19,7 +19,7 @@ export type ResourceNames = ReadonlyMap<ResourceCategory, ReadonlySet<string>>;
 
 export class UnsafeContentError extends Error {}
 
-type Operand =
+export type Operand =
   | { kind: "name"; value: string }
   | { kind: "number"; value: number }
   | { kind: "word"; value: string }
@@ -202,6 +202,30 @@ class Lexer {
   }
 }
 
+/** Calls `visit` for each operator. Inline images are skipped, apart from their color space. */
+export function visitOperators(
+  bytes: Uint8Array,
+  visit: (operator: string, operands: readonly Operand[]) => void,
+  visitInlineColorSpace: (name: string) => void = () => {},
+): void {
+  const lexer = new Lexer(bytes);
+  let operands: Operand[] = [];
+  for (;;) {
+    const item = lexer.operand();
+    if (!item) return;
+    if (item.kind !== "operator") {
+      operands.push(item);
+      if (operands.length > MAX_OPERANDS) operands = operands.slice(-8);
+      continue;
+    }
+    if (item.value === "BI") skipInlineImage(lexer, visitInlineColorSpace);
+    else if (item.value === "ID") {
+      throw new UnsafeContentError("image data outside an inline image");
+    } else visit(item.value, operands);
+    operands = [];
+  }
+}
+
 function tokenize(bytes: Uint8Array): Map<ResourceCategory, Set<string>> {
   const found = new Map<ResourceCategory, Set<string>>();
   const record = (category: ResourceCategory, name: string): void => {
@@ -209,27 +233,17 @@ function tokenize(bytes: Uint8Array): Map<ResourceCategory, Set<string>> {
     if (names) names.add(name);
     else found.set(category, new Set([name]));
   };
-  const lexer = new Lexer(bytes);
-  let operands: Operand[] = [];
-  for (;;) {
-    const item = lexer.operand();
-    if (!item) return found;
-    if (item.kind !== "operator") {
-      operands.push(item);
-      if (operands.length > MAX_OPERANDS) operands = operands.slice(-8);
-      continue;
-    }
-    if (item.value === "BI") {
-      skipInlineImage(lexer, (name) => record("ColorSpace", name));
-    } else if (item.value === "ID") {
-      throw new UnsafeContentError("image data outside an inline image");
-    } else if (Object.hasOwn(RESOURCE_OPERATORS, item.value)) {
-      const [category, fromEnd] = RESOURCE_OPERATORS[item.value];
+  visitOperators(
+    bytes,
+    (operator, operands) => {
+      if (!Object.hasOwn(RESOURCE_OPERATORS, operator)) return;
+      const [category, fromEnd] = RESOURCE_OPERATORS[operator];
       const operand = operands.at(-fromEnd);
       if (operand?.kind === "name") record(category, operand.value);
-    }
-    operands = [];
-  }
+    },
+    (name) => record("ColorSpace", name),
+  );
+  return found;
 }
 
 // --- Inline images -----------------------------------------------------------
@@ -360,7 +374,7 @@ function startsReadable(bytes: Uint8Array, start: number): boolean {
 
 // --- Streams split over a /Contents array -------------------------------------
 
-function join(parts: readonly Uint8Array[], separator: readonly number[]): Uint8Array {
+export function join(parts: readonly Uint8Array[], separator: readonly number[]): Uint8Array {
   const total = parts.reduce((sum, part) => sum + part.length + separator.length, 0);
   const joined = new Uint8Array(total);
   let offset = 0;
