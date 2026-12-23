@@ -1,10 +1,14 @@
 import type { ReactNode } from "react";
 
+import { offline, useOffline } from "../offline/instance";
 import { useI18n } from "../platform/i18n";
+import { tools } from "../platform/registry";
+import { StatusLine } from "../ui/primitives/StatusLine";
 import { AppHeader } from "../ui/shell/AppHeader";
 import { Footer } from "../ui/shell/Footer";
 import { SOURCE_URL } from "./links";
 import { useAppMenu } from "./useAppMenu";
+import { useHashRoute } from "./useHashRoute";
 import { useToolItems } from "./useToolItems";
 
 export interface AppPageProps {
@@ -12,6 +16,23 @@ export interface AppPageProps {
   children: ReactNode;
   /** The homepage has its own search field. */
   hasSearch?: boolean;
+}
+
+/** Offers a new version, but never beside a tool: applying it reloads the page and drops open files. */
+function UpdateNotice() {
+  const { t } = useI18n();
+  const { hasUpdate } = useOffline();
+  const route = useHashRoute();
+  if (!hasUpdate || tools.some(({ id }) => route === `/${id}`)) return null;
+  return (
+    <div className="border-b border-border bg-surface">
+      <StatusLine
+        text={t("core.update.available")}
+        action={{ label: t("core.update.apply"), onAction: offline.applyUpdate }}
+        className="mx-auto max-w-7xl px-4 md:px-6 lg:px-8"
+      />
+    </div>
+  );
 }
 
 /** Header and footer around a page. Grid and editor screens fill the window instead. */
@@ -22,6 +43,7 @@ export function AppPage({ children, hasSearch = true }: AppPageProps) {
   return (
     <div className="flex min-h-dvh flex-col">
       <AppHeader menu={menu} tools={hasSearch ? items : undefined} />
+      <UpdateNotice />
       {children}
       <Footer
         links={[

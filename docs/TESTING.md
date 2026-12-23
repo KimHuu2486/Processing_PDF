@@ -45,6 +45,8 @@ this suite yet.
   the page count and per-page text from poppler.
 - A new route goes in `./support/states`, which feeds the responsive, accessibility and offline
   specs. They load files, run the tool and cover both themes and both languages.
+- Service workers are blocked in all specs except `offline.spec.ts`, which starts its own server. That
+  server can switch to another build (`makeNextBuild`) or stop, which stands for a lost connection.
 - Fixtures are generated from a seed by `./fixtures`; nothing is downloaded. IDs follow
   `docs/research/qa-baseline.md` section 4.1. F03, F06, F14, F15, F17, F21 and F22 do not exist yet.
 

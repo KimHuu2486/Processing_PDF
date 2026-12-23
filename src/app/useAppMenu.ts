@@ -1,5 +1,6 @@
-import { LayoutGrid, ShieldCheck } from "lucide-react";
+import { Download, LayoutGrid, ShieldCheck } from "lucide-react";
 
+import { installPrompt, useCanInstall } from "../offline/instance";
 import { setLocale, useI18n } from "../platform/i18n";
 import { LOCALES, type Locale } from "../platform/messages";
 import type { MenuSectionData } from "../ui/primitives/Menu";
@@ -14,12 +15,16 @@ const THEMES = ["system", "light", "dark"] as const satisfies readonly ThemeChoi
 export function useAppMenu(): MenuSectionData[] {
   const { t, locale } = useI18n();
   const [theme, setTheme] = useTheme();
+  const canInstall = useCanInstall();
   return [
     {
       id: "app",
       items: [
         { id: "tools", label: t("core.menu.tools"), icon: LayoutGrid, href: "#/" },
         { id: "privacy", label: t("core.menu.privacy"), icon: ShieldCheck, href: "#/privacy" },
+        ...(canInstall
+          ? [{ id: "install", label: t("core.menu.install"), icon: Download, onAction: installPrompt.show }]
+          : []),
       ],
     },
     {

@@ -26,6 +26,8 @@ export interface Route {
     result?: "file" | "zip" | "none";
     /** Heading of a result that has nothing to download. */
     done?: RegExp;
+    /** The tool only shows the file, so there is nothing to run or to save. */
+    hasNoResult?: boolean;
   };
 }
 
@@ -54,6 +56,7 @@ export const routes: Route[] = [
   { route: "page-layout", title: "Bố cục in", titleEn: "Print layout", picker: "Chọn tệp", loaded: { action: "Xếp trang", actionEn: "Arrange pages", kind: "pdf", files: 1 } },
   { route: "page-layout?mode=booklet", title: "Bố cục in", titleEn: "Print layout", picker: "Chọn tệp", loaded: { action: "Tạo sổ gấp", actionEn: "Create booklet", kind: "pdf", files: 1 } },
   { route: "page-layout?mode=halves", title: "Bố cục in", titleEn: "Print layout", picker: "Chọn tệp", loaded: { action: "Cắt đôi trang", actionEn: "Split pages", kind: "pdf", files: 1 } },
+  { route: "viewer", title: "Xem PDF", titleEn: "View PDF", picker: "Chọn tệp", loaded: { action: "In", actionEn: "Print", kind: "pdf", files: 1, hasNoResult: true } },
   { route: "images-to-pdf", title: "Ảnh sang PDF", titleEn: "Images to PDF", picker: "Chọn ảnh", loaded: { action: "Tạo PDF", actionEn: "Create PDF", kind: "image", files: 1 } },
   { route: "scan-to-pdf", title: "Quét sang PDF", titleEn: "Scan to PDF", picker: "Chọn ảnh", loaded: { action: "Tạo PDF", actionEn: "Create PDF", kind: "image", files: 1 } },
   { route: "crop", title: "Cắt lề PDF", titleEn: "Crop PDF", picker: "Chọn tệp", loaded: { action: "Cắt lề", actionEn: "Crop", kind: "pdf", files: 1, prepare: moveCropCorner } },
@@ -112,13 +115,15 @@ export function actionButton(page: Page, { loaded }: Route) {
 
 /** Runs the loaded tool and waits for its result. */
 export async function run(page: Page, route: Route) {
+  if (route.loaded!.hasNoResult) return;
   await actionButton(page, route).click();
   await expect(resultControl(page, route)).toBeVisible({ timeout: 20_000 });
 }
 
 /** The main control of the result, in either language. */
-export function resultControl(page: Page, { loaded }: Route) {
-  const { result, done } = loaded!;
+export function resultControl(page: Page, route: Route) {
+  const { result, done, hasNoResult } = route.loaded!;
+  if (hasNoResult) return actionButton(page, route);
   if (result === "none") return page.getByRole("heading", { name: done });
   if (result === "zip") return page.getByRole("button", { name: /^(Tải tất cả \(ZIP\)|Download all \(ZIP\))$/ });
   return page.getByRole("link", { name: /^(Tải xuống|Download)$/ });

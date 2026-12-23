@@ -9,6 +9,8 @@ type QueuedLoad = { run: () => void };
 const queue: QueuedLoad[] = [];
 let active = 0;
 const MAX_CONCURRENT_LOADS = 2;
+/** PasswordResponses.INCORRECT_PASSWORD of PDF.js. */
+const INCORRECT_PASSWORD = 2;
 
 function pump() {
   while (active < MAX_CONCURRENT_LOADS && queue.length) queue.shift()!.run();
@@ -47,12 +49,41 @@ function pdfReadError(error: unknown): unknown {
   return new JobError("internal", { message: coreMessage("core.input.pdf-unreadable"), diagnostic });
 }
 
+/** Settles only when the user gives no password. */
+function answerPassword(task: PDFDocumentLoadingTask, ask: (isRetry: boolean) => Promise<string | null>): Promise<never> {
+  return new Promise((_, reject) => {
+    task.onPassword = (submit: (password: string) => void, reason: number) => {
+      void ask(reason === INCORRECT_PASSWORD).then((password) => {
+        if (password !== null) submit(password);
+        else reject(new JobError("encrypted-pdf", { message: coreMessage("core.error.password-needed") }));
+      }, reject);
+    };
+  });
+}
+
 export type PdfDocumentHandle = {
   document: PDFDocumentProxy;
   close: () => Promise<void>;
 };
 
-export function loadPdfDocument(file: File, signal?: AbortSignal): Promise<PdfDocumentHandle> {
+/**
+ * Asks for the password of a file. `isRetry` is true after a wrong one. Null gives up, which
+ * rejects the loading with "password needed". Nothing here keeps the answer.
+ */
+export type AskPassword = (name: string, isRetry: boolean, signal?: AbortSignal) => Promise<string | null>;
+
+export interface LoadOptions {
+  /** Without it, a file with a password is refused. */
+  askPassword?: AskPassword;
+  /** Shows what can be read of a damaged file. Only for screens that write nothing. */
+  isTolerant?: boolean;
+}
+
+export function loadPdfDocument(
+  file: File,
+  signal?: AbortSignal,
+  { askPassword, isTolerant = false }: LoadOptions = {},
+): Promise<PdfDocumentHandle> {
   return schedule(async () => {
     let task: PDFDocumentLoadingTask | undefined;
     let closing: Promise<void> | undefined;
@@ -68,9 +99,10 @@ export function loadPdfDocument(file: File, signal?: AbortSignal): Promise<PdfDo
       }
       const bytes = await abortable(file.arrayBuffer(), signal);
       signal?.throwIfAborted();
-      task = getDocument({ data: new Uint8Array(bytes), stopAtErrors: true });
+      task = getDocument({ data: new Uint8Array(bytes), stopAtErrors: !isTolerant });
       signal?.addEventListener("abort", onAbort, { once: true });
-      const document = await abortable(task.promise, signal);
+      const refused = askPassword && answerPassword(task, (isRetry) => askPassword(file.name, isRetry, signal));
+      const document = await abortable(refused ? Promise.race([task.promise, refused]) : task.promise, signal);
       signal?.throwIfAborted();
       if (document.numPages < 1) {
         throw new JobError("empty-pdf", { message: coreMessage("core.input.pdf-without-pages") });
