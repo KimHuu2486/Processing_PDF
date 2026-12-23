@@ -417,3 +417,42 @@ def test_binary_parts_of_a_workbook_are_emptied(tmp_path: Path) -> None:
 def test_charts_are_accepted(tmp_path: Path, kind: str) -> None:
     data = graphics.sample(kind, lambda parts: graphics.add_chart(parts, kind))
     assert clean(tmp_path, data, KINDS[kind])[0].removed == {}
+
+
+# What LibreOffice does not draw is counted
+
+
+def test_equations_are_counted(tmp_path: Path) -> None:
+    data = graphics.sample(
+        "docx", lambda parts: graphics.insert(parts, "word/document.xml", graphics.EQUATION * 2)
+    )
+    assert clean(tmp_path, data)[0].removed == {"equations": 2}
+
+
+@pytest.mark.parametrize(("fallback", "removed"), [("<a:p/>", {}), ("", {"equations": 1})])
+def test_equations_with_a_replacement_are_not_counted(
+    tmp_path: Path, fallback: str, removed: dict[str, int]
+) -> None:
+    xml = (
+        f'<mc:AlternateContent {graphics.NAMES}><mc:Choice Requires="a14"><m:oMath/></mc:Choice>'
+        f"<mc:Fallback>{fallback}</mc:Fallback></mc:AlternateContent>"
+    )
+    data = graphics.sample("pptx", lambda p: graphics.insert(p, graphics.HOSTS["pptx"], xml))
+    assert clean(tmp_path, data, PPTX)[0].removed == removed
+
+
+@pytest.mark.parametrize("kind", KINDS)
+def test_new_chart_types_are_counted(tmp_path: Path, kind: str) -> None:
+    chart = b'<cx:chartSpace xmlns:cx="http://schemas.microsoft.com/office/drawing/2014/chartex"/>'
+    data = graphics.sample(kind, lambda parts: parts.update({"charts/chartEx1.xml": chart}))
+    assert clean(tmp_path, data, KINDS[kind])[0].removed == {"charts": 1}
+
+
+@pytest.mark.parametrize("kind", KINDS)
+@pytest.mark.parametrize("drawing", [True, False])
+def test_smart_art_without_its_drawing_is_counted(tmp_path: Path, kind: str, drawing: bool) -> None:
+    data = graphics.sample(
+        kind, lambda parts: graphics.add_smart_art(parts, kind, "x", drawing=drawing)
+    )
+    expected = {} if drawing else {"smartArt": 1}
+    assert clean(tmp_path, data, KINDS[kind])[0].removed == expected

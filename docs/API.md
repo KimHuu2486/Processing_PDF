@@ -207,6 +207,11 @@ Files with macros, ActiveX controls or embedded OLE objects are refused with `ac
 | `externalReferences` | Linked pictures, files, templates and data connections, and other documents that Word would insert. Links to web and mail addresses stay |
 | `fields` | Word fields that load or run something. The text saved in the document stays |
 | `formulas` | Excel formulas that load or run something, such as DDE and `WEBSERVICE`. The saved value stays |
+| `equations` | Equations, which are not drawn. Those with a saved picture are shown and not counted |
+| `charts` | Charts of the types that Office 2016 added, such as waterfall, funnel and treemap. Word leaves them out or shows the saved replacement; Excel and PowerPoint can show the title with a note instead. Other charts are drawn |
+| `smartArt` | SmartArt saved without its drawing, which can be missing. SmartArt saved by Office normally has one and is shown |
+
+Pictures, shapes, text boxes, headers and footers are drawn. Pictures that a workbook stores under a name ending in `.bin` are not, because such parts cannot be checked.
 
 ### `pdf-to-word` (30)
 

@@ -1,6 +1,7 @@
 """The conversions with the real LibreOffice."""
 
 import http.server
+import io
 import os
 import subprocess
 import sys
@@ -10,6 +11,8 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from openpyxl.chart import BarChart, Reference
+from openpyxl.drawing.image import Image as Picture
 
 from app import office, ooxml
 from app.errors import ToolError
@@ -327,3 +330,54 @@ def test_the_cleaning_is_what_stops_embedded_objects(tmp_path: Path) -> None:
     with pytest.raises(ToolError) as caught:
         ooxml.prepare(tmp_path / "in.docx", tmp_path / "clean.docx", DOCX)
     assert caught.value.details == {"kind": "embedded-object"}
+
+
+def test_excel_headers_pictures_and_charts_of_openpyxl_are_drawn() -> None:
+    def change(book: Any, sheet: Any) -> None:
+        sheet.oddHeader.center.text = "HEADERTEXT"
+        sheet.oddFooter.center.text = "FOOTERTEXT"
+        sheet.add_image(Picture(io.BytesIO(samples.png(BLUE, (150, 150)))), "A8")
+        charts = [BarChart(), BarChart()]
+        for chart in charts:
+            chart.add_data(Reference(sheet, min_col=1, max_col=2, min_row=1, max_row=3))
+            for series in chart.series:
+                series.graphicalProperties.solidFill = "FF0000"
+        sheet.add_chart(charts[0], "D8")
+        book.create_chartsheet("Chart").add_chart(charts[1])
+
+    report, output = succeed("excel-to-pdf", samples.excel([[1, 2], [3, 4], [5, 6]], change))
+    assert report["removed"] == {}
+    text = pdf_view.text(output)
+    assert "HEADERTEXT" in text
+    assert "FOOTERTEXT" in text
+    assert pdf_view.share_of(output, BLUE) > 0.02
+    assert pdf_view.share_of(output, RED) > 0.01
+    assert pdf_view.share_of(output, RED, report["pages"]) > 0.05
+
+
+def test_footers_of_powerpoint_are_drawn() -> None:
+    footer = (
+        f'<p:sp {graphics.NAMES}><p:nvSpPr><p:cNvPr id="90" name="f"/><p:cNvSpPr/><p:nvPr>'
+        '<p:ph type="ftr" idx="11"/></p:nvPr></p:nvSpPr><p:spPr/><p:txBody><a:bodyPr/><a:p><a:r>'
+        "<a:t>FOOTERTEXT</a:t></a:r></a:p></p:txBody></p:sp>"
+    )
+    data = graphics.sample("pptx", lambda p: graphics.insert(p, graphics.HOSTS["pptx"], footer))
+    assert pdf_view.text(succeed("powerpoint-to-pdf", data)[1]) == "FOOTERTEXT"
+
+
+@pytest.mark.parametrize(
+    ("kind", "host"),
+    [("docx", "word/header1.xml"), ("pptx", "ppt/slideMasters/slideMaster1.xml")],
+)
+def test_charts_outside_of_the_body_are_drawn(kind: str, host: str) -> None:
+    data = graphics.sample(kind, lambda parts: graphics.add_chart(parts, kind, host))
+    assert pdf_view.share_of(succeed(TOOLS[kind], data)[1], RED) > 0.005
+
+
+def test_a_missing_equation_is_reported() -> None:
+    data = graphics.sample(
+        "docx", lambda p: graphics.insert(p, graphics.HOSTS["docx"], graphics.EQUATION)
+    )
+    report, output = succeed("word-to-pdf", data)
+    assert "12345" not in pdf_view.text(output)
+    assert report["removed"] == {"equations": 1}
