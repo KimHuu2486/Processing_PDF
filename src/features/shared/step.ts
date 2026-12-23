@@ -48,8 +48,8 @@ export interface ToolStep<S, I = never, C extends Catalog = Catalog> {
   /** What the form shows first. `t` gives texts that the user can change. */
   readonly initial: (t: Say<C>, locale: Locale) => S;
   readonly Form: ComponentType<StepFormProps<S>>;
-  /** Stable for equal settings. */
-  readonly execution: (settings: S) => Execution<I>;
+  /** Stable for equal settings. Some steps choose by the kind of the file. */
+  readonly execution: (settings: S, file?: File) => Execution<I>;
   readonly toInput: (settings: S, file: StepFile, context: StepContext) => I | Promise<I>;
   /** The step uploads the file with these settings. */
   readonly needsServer?: (settings: S) => boolean;

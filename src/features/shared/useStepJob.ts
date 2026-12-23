@@ -23,6 +23,8 @@ export interface StepJobOptions<S> {
   firstPage?: PageSize;
   /** A single file can become several. */
   returnsSeveral?: boolean;
+  /** The user did work that would have to be done again. */
+  hasEdits?: boolean;
   /** By the id of the file. */
   passwords?: Readonly<Record<string, string>>;
   /** Anything else that the result depends on. Always as many entries. */
@@ -39,13 +41,15 @@ export function useStepJob<S, I, C extends Catalog>(
     outputName,
     firstPage,
     returnsSeveral = false,
+    hasEdits,
     passwords = NO_PASSWORDS,
     changes = [],
   }: StepJobOptions<S>,
 ) {
   const { locale } = useI18n();
   const isSeveral = files.length > 1;
-  const job = useToolJob(step.execution(settings), {
+  const job = useToolJob(step.execution(settings, files[0]?.file), {
+    hasEdits,
     changes: [files, settings, outputName, passwords, ...changes],
     canReturnSeveral: isSeveral || returnsSeveral,
   });
@@ -61,7 +65,6 @@ export function useStepJob<S, I, C extends Catalog>(
   }
 
   function planOf(chosen: S): BatchPlan<OpenFile> {
-    const execution = step.execution(chosen);
     const { suffix, extension } = step.output(chosen);
     const nameOf = (file: OpenFile) => suffixedFileName(file.name, suffix, extension);
     const isUploading = step.needsServer?.(chosen) ?? false;
@@ -75,7 +78,8 @@ export function useStepJob<S, I, C extends Catalog>(
               { hasPassword: items.some(({ id }) => Boolean(passwords[id])) },
             )(signal)
         : undefined,
-      run: async (file, context) => runInBatch(execution, await inputOf(file, chosen, nameOf(file)), context),
+      run: async (file, context) => 
+        runInBatch(step.execution(chosen, file.file), await inputOf(file, chosen, nameOf(file)), context),
     };
   }
 

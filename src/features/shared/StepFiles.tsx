@@ -18,12 +18,14 @@ export interface StepFilesProps {
   onStartOver: () => void;
   /** The tool has a setting that names pages, which several files cannot share. */
   hasPages?: boolean;
+  /** Another job of the tool is running. */
+  isDisabled?: boolean;
   /** Replaces the usual line about the files that the tool takes. */
   types?: string;
 }
 
 /** The open files of a tool that takes one or several, and the way to add more. */
-export function StepFiles({ tool, files, work, onStartOver, hasPages = false, types }: StepFilesProps) {
+export function StepFiles({ tool, files, work, onStartOver, hasPages = false, isDisabled = false, types }: StepFilesProps) {
   const { t, locale } = useI18n();
   const { items, admission, isSeveral } = files;
   return (
@@ -40,7 +42,7 @@ export function StepFiles({ tool, files, work, onStartOver, hasPages = false, ty
             };
           })}
           batch={work.batch}
-          isDisabled={work.job.isProcessing || admission.isBusy}
+          isDisabled={work.job.isProcessing || isDisabled || admission.isBusy}
           onRemove={(id) => (items.length === 1 ? onStartOver() : files.remove(id))}
         />
       )}
@@ -49,7 +51,7 @@ export function StepFiles({ tool, files, work, onStartOver, hasPages = false, ty
         admission={admission}
         onFiles={admission.addFiles}
         hasFiles={items.length > 0}
-        isDisabled={work.isLocked}
+        isDisabled={work.isLocked || isDisabled}
         types={types}
       />
       {isSeveral && (
