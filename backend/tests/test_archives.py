@@ -92,3 +92,70 @@ def test_rejects_garbage_with_a_zip_signature(tmp_path: Path) -> None:
     path = tmp_path / "a"
     path.write_bytes(b"PK\x03\x04" + b"junk" * 50)
     assert code_for(path)[0] == "corrupt-file"
+
+
+def workbook(entries: dict[str, bytes] | None = None) -> bytes:
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
+        archive.writestr("[Content_Types].xml", "<Types/>")
+        archive.writestr("xl/workbook.xml", "<workbook/>")
+        for name, data in (entries or {}).items():
+            archive.writestr(name, data)
+    return buffer.getvalue()
+
+
+CHART_DATA = "word/embeddings/Microsoft_Excel_Sheet1.xlsx"
+
+
+def test_accepts_the_workbook_behind_a_chart(tmp_path: Path) -> None:
+    check_archive(build(tmp_path / "a", {CHART_DATA: workbook()}), LIMITS, DOCX)
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "word/media/image1.xlsx",
+        "word/embeddings/deeper/book.xlsx",
+        "embeddings/book.xlsx",
+        "ppt/embeddings/book.xlsx",  # not a folder of a Word document
+        "word/embeddings/book.zip",
+        "word/embeddings/book.bin",
+    ],
+)
+def test_rejects_an_embedded_workbook_in_any_other_place(tmp_path: Path, name: str) -> None:
+    path = build(tmp_path / "a", {name: workbook()})
+    assert code_for(path) == ("corrupt-file", "nested-archive")
+
+
+def test_rejects_an_embedded_archive_that_is_not_a_document(tmp_path: Path) -> None:
+    inner = io.BytesIO()
+    with zipfile.ZipFile(inner, "w") as archive:
+        archive.writestr("a", "b")
+    path = build(tmp_path / "a", {CHART_DATA: inner.getvalue()})
+    assert code_for(path) == ("corrupt-file", "nested-archive")
+
+
+def test_rejects_a_second_level_of_embedding(tmp_path: Path) -> None:
+    inner = workbook({"xl/embeddings/book.xlsx": workbook()})
+    path = build(tmp_path / "a", {CHART_DATA: inner})
+    assert code_for(path) == ("corrupt-file", "nested-archive")
+
+
+def test_embedded_documents_follow_the_same_rules(tmp_path: Path) -> None:
+    path = build(tmp_path / "a", {CHART_DATA: workbook({"../x": b"x"})})
+    assert code_for(path) == ("corrupt-file", "unsafe-path")
+
+
+def test_embedded_entries_count_towards_the_same_total(tmp_path: Path) -> None:
+    # 2 + 1 entries outside and 2 + 8 in each of two workbooks: 23 in total.
+    book = workbook({f"xl/{i}.xml": b"x" for i in range(8)})
+    path = build(tmp_path / "a", {CHART_DATA: book, "word/embeddings/b.xlsx": book})
+    assert code_for(path)[0] == "archive-too-large"
+
+
+def test_embedded_bytes_count_towards_the_same_total(tmp_path: Path) -> None:
+    book = workbook({"xl/x.xml": b"\0" * 600_000})
+    one = build(tmp_path / "a", {CHART_DATA: book})
+    check_archive(one, LIMITS, DOCX)
+    two = build(tmp_path / "b", {CHART_DATA: book, "word/embeddings/b.xlsx": book})
+    assert code_for(two)[0] == "archive-too-large"
