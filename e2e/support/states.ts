@@ -1,7 +1,7 @@
 // Every route in its empty and loaded states, for layout and accessibility specs.
 import type { Page } from "@playwright/test";
 
-import { makePdf, makePng, textInputs } from "../fixtures";
+import { attachmentPdf, makePdf, makePng, metadataPdf, navigationPdf, textInputs, textPdf } from "../fixtures";
 import { holdPrinting, pdfFile, pngFile, upload, type UploadFile } from "./app";
 import { expect } from "./test";
 
@@ -18,7 +18,7 @@ export interface Route {
     kind: "pdf" | "image";
     files: number;
     /** Other files than PDF or images. */
-    file?: () => UploadFile;
+    file?: () => UploadFile | Promise<UploadFile>;
     /** Steps between opening the file and the main action. */
     prepare?: (page: Page) => Promise<void>;
     /** What the result offers; a PDF to download unless given. */
@@ -44,13 +44,30 @@ export const routes: Route[] = [
   { route: "pdf-to-text", title: "PDF sang văn bản", titleEn: "PDF to text", picker: "Chọn tệp", loaded: { action: "Lấy chữ", actionEn: "Get text", kind: "pdf", files: 1, result: "file" } },
   { route: "text-to-pdf", title: "Văn bản sang PDF", titleEn: "Text to PDF", picker: "Chọn tệp", loaded: { action: "Tạo PDF", actionEn: "Create PDF", kind: "pdf", files: 1, file: () => ({ name: "a.md", mimeType: "text/markdown", buffer: textInputs().markdown }) } },
   { route: "html-to-pdf", title: "HTML sang PDF", titleEn: "HTML to PDF", picker: "Chọn tệp", loaded: { action: "Mở hộp thoại in", actionEn: "Open the print dialog", kind: "pdf", files: 1, file: () => ({ name: "a.html", mimeType: "text/html", buffer: textInputs().html }), prepare: holdPrinting, result: "none", done: /^(Đã mở hộp thoại in|The print dialog was opened)$/ } },
+  { route: "metadata", title: "Thông tin tài liệu", titleEn: "Document details", picker: "Chọn tệp", loaded: { action: "Lưu thông tin", actionEn: "Save details", kind: "pdf", files: 1, file: async () => pdfFile("a.pdf", (await metadataPdf()).bytes), prepare: (page) => page.getByRole("textbox", { name: /^(Chủ đề|Subject)$/ }).fill("Quý 4") } },
 ];
+
+async function addAttachment(page: Page) {
+  await expect(page.getByRole("link", { name: /ghi-chu\.txt/ })).toBeVisible();
+  await upload(page, { name: "bang-tinh.csv", mimeType: "text/csv", buffer: Buffer.from("a,b\n1,2\n") });
+}
+
+async function renameBookmark(page: Page) {
+  await page.getByRole("button", { name: /^Mục 1\.1/ }).click();
+  await page.getByRole("textbox", { name: /^(Tên|Name)$/ }).fill("Mục 1.1 Tổng quan");
+}
+
+async function addSecondVersion(page: Page) {
+  await expect(page.locator("canvas")).toHaveCount(1, { timeout: 20_000 });
+  await upload(page, pdfFile("ban-moi.pdf", (await textPdf({ seed: 2 })).bytes));
+  await expect(page.locator("canvas")).toHaveCount(2, { timeout: 20_000 });
+}
 
 /** Uploads `files` files of `pages` pages whose names start with `stem`, and waits for the preview. */
 export async function load(page: Page, route: Route, { stem = "tai-lieu", files = route.loaded!.files, pages = 2 } = {}) {
   const { file, prepare } = route.loaded!;
   if (file) {
-    const { name, ...content } = file();
+    const { name, ...content } = await file();
     await upload(page, { ...content, name: `${stem}${name.slice(name.lastIndexOf("."))}` });
   } else if (route.loaded!.kind === "image") {
     await upload(page, pngFile(`${stem}.png`, makePng()));
