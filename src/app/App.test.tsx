@@ -3,12 +3,18 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { setLocale } from "../platform/i18n";
+import { tools } from "../platform/registry";
+import type { ToolManifest } from "../platform/tool";
 import { idleJob } from "../test/job";
 import { App } from "./App";
 
 // jsdom has no Worker, which a tool prepares when it opens.
 const job = idleJob();
 vi.mock("../platform/useJob", () => ({ useJob: () => job }));
+vi.mock("../platform/instance", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  jobRunner: { prepare: () => () => {} },
+}));
 
 async function goTo(hash: string) {
   await act(async () => {
@@ -35,9 +41,11 @@ describe("App", () => {
   it("lists every tool on the home page, by category", () => {
     render(<App />);
     expect(screen.getByRole("heading", { level: 1, name: "Công cụ PDF" })).toBeInTheDocument();
-    expect(names("Sắp xếp trang")).toEqual(["#/merge", "#/split", "#/organize"]);
-    expect(names("Chuyển sang PDF")).toEqual(["#/images-to-pdf", "#/scan-to-pdf"]);
-    expect(names("Chỉnh sửa")).toEqual(["#/page-numbers", "#/crop"]);
+    const links = (category: ToolManifest["category"]) =>
+      tools.filter((tool) => tool.category === category).map(({ id }) => `#/${id}`);
+    expect(names("Sắp xếp trang")).toEqual(links("organize"));
+    expect(names("Chuyển sang PDF")).toEqual(links("to-pdf"));
+    expect(names("Chỉnh sửa")).toEqual(links("edit"));
     expect(screen.queryByText("Bảo mật")).not.toBeInTheDocument();
     expect(screen.getByText("By KimHuu")).toBeInTheDocument();
   });
