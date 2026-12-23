@@ -8,7 +8,7 @@ export interface ImagesToPdfInput {
   readonly outputName: string;
 }
 
-const MIME_TYPES: ReadonlySet<string> = new Set(["image/jpeg", "image/png"]);
+const MIME_TYPES: ReadonlySet<string> = new Set(["image/jpeg", "image/png", "image/webp", "image/bmp"]);
 
 /** Free of PDF engines, so tools can check their input before starting a job. */
 export function validateImagesToPdfInput({ images }: ImagesToPdfInput): void {

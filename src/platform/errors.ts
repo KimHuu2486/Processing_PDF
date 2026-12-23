@@ -66,6 +66,8 @@ export function describeError(error: unknown): string {
 
 export function toJobError(error: unknown): JobError {
   if (error instanceof JobError) return error;
+  // Safari evaluates a worker's entry again when a chunk imports it, which makes a second class.
+  if (error instanceof Error && error.name === "JobError" && "info" in error) return error as JobError;
   if (isAbortError(error)) return new JobError("cancelled");
   const diagnostic = describeError(error);
   if (error instanceof RangeError && /allocation|memory|array length|array buffer/i.test(diagnostic)) {

@@ -1,5 +1,5 @@
 import { loadPdf } from "../../pdf/document";
-import { savePageSelection } from "../../pdf/pageSelection";
+import { savePageSelection } from "../../pdf/savePageSelection";
 import { defineOperation } from "../../platform/operation";
 import { extractPagesOperation, message } from "./operation";
 

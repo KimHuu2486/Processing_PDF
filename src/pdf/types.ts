@@ -1,7 +1,7 @@
 import type { InputFile } from "../platform/job";
 
 export type PageRotation = 0 | 90 | 180 | 270;
-export type ImageMimeType = "image/jpeg" | "image/png";
+export type ImageMimeType = "image/jpeg" | "image/png" | "image/webp" | "image/bmp";
 export type ExifOrientation = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
 
 export interface ImageInput extends InputFile {

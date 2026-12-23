@@ -2,7 +2,7 @@ import { uniqueNames } from "../../pdf/attachments";
 import { loadPdf } from "../../pdf/document";
 import { readExtras } from "../../pdf/documentExtras";
 import { suffixedFileName } from "../../pdf/naming";
-import { savePageSelection } from "../../pdf/pageSelection";
+import { savePageSelection } from "../../pdf/savePageSelection";
 import { invalidInput, validatePageRange } from "../../pdf/validation";
 import type { OutputFile } from "../../platform/job";
 import type { Message } from "../../platform/messages";

@@ -1,5 +1,5 @@
 import { loadPdf } from "../../pdf/document";
-import { savePageSelection } from "../../pdf/pageSelection";
+import { savePageSelection } from "../../pdf/savePageSelection";
 import { invalidInput, validatePageIndices } from "../../pdf/validation";
 import { defineOperation } from "../../platform/operation";
 import { message, removePagesOperation } from "./operation";

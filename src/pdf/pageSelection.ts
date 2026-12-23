@@ -1,43 +1,38 @@
-import { PDFDocument } from "@cantoo/pdf-lib";
-
-import type { OperationContext, OutputFile } from "../platform/job";
+import type { OperationContext } from "../platform/job";
 import type { Message } from "../platform/messages";
-import type { CopyWarning } from "./copyWarnings";
-import { savePdf } from "./document";
-import { type DocumentExtras, readExtras, restoreExtras } from "./documentExtras";
-import { copySelectedPages } from "./pageCopy";
-import { validatePageIndices } from "./validation";
+import { invalidInput, validatePageIndices } from "./validation";
 
-export interface SelectionOptions {
-  readonly name: string;
-  readonly attachments: "keep" | "drop";
-  /** Pass it when one source is used for several results. */
-  readonly extras?: DocumentExtras;
-  /** Called for each page, once it is in the result. */
-  readonly onPage?: (current: number, total: number) => void;
+/** Zero-based pages in output order; every page when left out. */
+export type PageSelection = readonly number[] | undefined;
+
+/** The part that can be checked without opening the document. */
+export function validatePageSelection(pages: PageSelection): void {
+  if (!pages) return;
+  if (pages.length === 0 || new Set(pages).size !== pages.length) throw invalidInput();
+  validatePageIndices(pages, Number.POSITIVE_INFINITY);
 }
 
-/** Writes the given zero-based pages, in order, to a new file. */
-export async function savePageSelection(
-  source: PDFDocument,
+export function selectPages(pages: PageSelection, pageCount: number): readonly number[] {
+  if (!pages) return Array.from({ length: pageCount }, (_, index) => index);
+  validatePageSelection(pages);
+  validatePageIndices(pages, pageCount);
+  return pages;
+}
+
+/** Handles pages one after another and reports each finished one. */
+export async function eachPage(
   indices: readonly number[],
-  { name, attachments, extras = readExtras(source), onPage }: SelectionOptions,
   context: OperationContext,
-): Promise<{ file: OutputFile; warnings: readonly Message[] }> {
-  validatePageIndices(indices, source.getPageCount());
-  const target = await PDFDocument.create({ updateMetadata: false });
-  const { pages, warnings } = await copySelectedPages(source, indices, target);
-  const pageMap = new Map<number, number>();
-  pages.forEach((page, position) => {
-    target.addPage(page);
-    if (!pageMap.has(indices[position])) pageMap.set(indices[position], position);
-    onPage?.(position + 1, pages.length);
-  });
-  const losses = restoreExtras(target, [{ extras, pageMap }], { attachments });
-  const copyWarnings = warnings.map(({ code, pageIndex }): CopyWarning => ({
-    code,
-    page: (pageMap.get(pageIndex) ?? 0) + 1,
-  }));
-  const output = await savePdf(target, name, context, copyWarnings);
-  return { file: output.files[0], warnings: [...(output.warnings ?? []), ...losses] };
+  message: (params: { page: number; total: number }) => Message,
+  handle: (index: number, position: number) => Promise<void>,
+): Promise<void> {
+  for (const [position, index] of indices.entries()) {
+    context.signal.throwIfAborted();
+    await handle(index, position);
+    context.progress({
+      phase: "processing",
+      fraction: (position + 1) / indices.length,
+      message: message({ page: position + 1, total: indices.length }),
+    });
+  }
 }
