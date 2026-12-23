@@ -5,7 +5,7 @@ const baseURL = process.env.E2E_BASE_URL ?? `http://127.0.0.1:${port}/`;
 const serve = "node e2e/support/static-server.ts";
 
 // Node-only helper tests and layout matrices do not need every engine.
-const chromiumOnly = ["**/support/**", "**/responsive.spec.ts"];
+const chromiumOnly = ["**/support/**", "**/responsive.spec.ts", "**/languages.spec.ts", "**/intake.spec.ts"];
 
 export default defineConfig({
   testDir: "./e2e",
