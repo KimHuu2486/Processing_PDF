@@ -259,6 +259,18 @@ export async function colorPdf(seed = 1) {
   return { bytes: await bytesOf(document), token };
 }
 
+/** One page with a photo that has far more pixels than its size on the page needs. */
+export async function photoPdf(seed = 1): Promise<Buffer> {
+  const document = await create();
+  const next = random(seed);
+  const shades = Array.from({ length: 997 }, () => next() * 255);
+  const photo = await document.embedJpg(
+    encodeJpeg(1600, 1200, 3, (x, y) => [0, 1, 2].map((channel) => shades[(x * 7 + y * 31 + channel * 101) % 997])),
+  );
+  document.addPage([595, 842]).drawImage(photo, { x: 72, y: 500, width: 240, height: 180 });
+  return bytesOf(document);
+}
+
 /** Pages full of text lines, each page turned by its own angle in degrees. */
 export async function tiltedPdf(angles: number[]): Promise<Buffer> {
   const document = await create();

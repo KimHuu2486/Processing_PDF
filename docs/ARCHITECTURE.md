@@ -178,7 +178,9 @@ execution with both operations:
 { kind: "hybrid", local, server, prefer: (input) => (input.useServer ? "server" : "local") }
 ```
 
-- Start on the browser path. The server runs only when the user chooses it.
+- Start on the browser path. The server runs only when the user chooses it. Example: `compress`.
+- `tool` of a `ServerOperation` can be a function of the input when settings lead to different tools of
+  the API.
 - The input type is shared. `server` is a `ServerOperation` whose `toRequest` picks the file and the
   options of the API, and whose `toOutput` turns the result into files and warnings.
 - Call `serverTransport.prewarm()` when the user chooses the server, and the function it returns when

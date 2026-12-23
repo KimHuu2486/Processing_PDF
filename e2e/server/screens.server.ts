@@ -16,6 +16,7 @@ const NAME = "a".repeat(120);
 
 const pdf = () => makePdf(2);
 const TOOLS = [
+  { route: "compress", vi: ["Giảm dung lượng", "Giảm dung lượng"], en: ["Compress PDF", "Compress PDF"], file: pdf, type: ".pdf" },
   { route: "repair", vi: ["Sửa tệp lỗi", "Sửa tệp"], en: ["Repair PDF", "Repair PDF"], file: async () => (await damagedPdfs()).truncated, type: ".pdf" },
   { route: "deskew", vi: ["Chỉnh thẳng trang", "Chỉnh thẳng trang"], en: ["Deskew pages", "Straighten pages"], file: pdf, type: ".pdf" },
   { route: "word-to-pdf", vi: ["Word sang PDF", "Chuyển sang PDF"], en: ["Word to PDF", "Convert to PDF"], file: async () => docx(["a"]), type: ".docx" },

@@ -21,8 +21,8 @@ export interface ServerResult {
 }
 
 export interface ServerOperation<I> {
-  /** Name of the tool in the API. */
-  readonly tool: string;
+  /** Name of the tool in the API, which can depend on the settings. */
+  readonly tool: string | ((input: I) => string);
   /** Named in the consent question. */
   readonly title: Localized;
   toRequest(input: I): ServerRequest;
@@ -456,13 +456,14 @@ export function createServerTransport({ origin, blocked }: ServerTransportOption
     },
     async run(operation, input, grant, context) {
       const request = operation.toRequest(input);
+      const tool = typeof operation.tool === "string" ? operation.tool : operation.tool(input);
       const revoked = redeemUploadGrant(grant, [request.file]);
       checkConnection();
       const signal = AbortSignal.any([context.signal, revoked]);
       let exit: ReturnType<typeof removeOnExit> | undefined;
       try {
         await waitUntilReady(signal, context);
-        const check = () => checkTool(operation.tool, request.file, signal);
+        const check = () => checkTool(tool, request.file, signal);
         const limits = await check().catch(async (error: unknown) => {
           if (!(error instanceof NoAnswer)) throw error;
           // It stopped since it last answered. The file is still here, so waiting again is safe.
@@ -470,7 +471,7 @@ export function createServerTransport({ origin, blocked }: ServerTransportOption
           await waitUntilReady(signal, context);
           return check();
         });
-        const job = await submit(operation.tool, request, signal, context);
+        const job = await submit(tool, request, signal, context);
         exit = removeOnExit(job, signal);
         const { bytes, pages, report } = await finish(job, limits, signal, context);
         const blob = await download(job, bytes, limits, signal, context);

@@ -18,6 +18,10 @@ export interface CompressInput {
   readonly file: InputFile;
   readonly level: keyof typeof COMPRESSION_LEVELS;
   readonly outputName: string;
+  /** Uploads the file to compress it on the server. */
+  readonly useServer?: boolean;
+  /** Orders the file for viewing on the web instead of compressing it. Only the server can do this. */
+  readonly forWeb?: boolean;
 }
 
 export const compressOperation = operationRef<CompressInput>("compress", ({ level }) => {

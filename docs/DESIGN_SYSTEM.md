@@ -170,7 +170,7 @@ Parameters open the tool in the right state from search, workflows and links.
 | 13 | `compress` `?mode=lossless` | Choice “Giữ nguyên chất lượng” | 48 | `bookmarks` | Tree list with page preview |
 | 14 | `page-colors` `?mode=grayscale` | Choice “Thang xám” | 49 | `protect` | Password form |
 | 15 | `deskew` | Before/after preview | 50 | `unlock` | Current password, then save |
-| 16 | `compress` `?web=1` | Checkbox “Mở nhanh khi xem trên web” | 51 | `protect` `?mode=change` | Shown when the opened file already has a password |
+| 16 | `compress` `?web=1` | Checkbox “Mở nhanh khi xem trên web”, a job of its own on the server: it hides the level | 51 | `protect` `?mode=change` | Shown when the opened file already has a password |
 | 17 | `metadata` `?action=clear` | Button “Xóa tất cả thông tin” | 52 | `protect` `?mode=permissions` | Disclosure “Giới hạn quyền”; upload consent |
 | 18 | `images-to-pdf` | Accepts jpg, png, webp, bmp | 53 | `redact` | Editor with mark, review, apply steps |
 | 19 | `word-to-pdf` | File, then convert | 54 | `sanitize` | Checklist of what will be removed |

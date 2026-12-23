@@ -6,7 +6,7 @@ const tool: ToolManifest = {
   id: "compress",
   capabilities: [11, 13, 16],
   category: "optimize",
-  execution: "local",
+  execution: "hybrid",
   title: { vi: "Giảm dung lượng", en: "Compress PDF" },
   shortTitle: { vi: "Giảm dung lượng", en: "Compress" },
   description: {

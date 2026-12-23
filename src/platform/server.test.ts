@@ -160,6 +160,13 @@ describe("a job on the server", () => {
     expect(seen[3].message).toEqual({ key: "core.job.queued-behind", params: { count: 2 } });
   });
 
+  it("can choose the tool of the server by the input", async () => {
+    fakeServer({});
+    const { finish } = setup();
+    expect((await finish({ tool: ({ name }) => (name === file.name ? "repair" : "other") })).output).toBeDefined();
+    expect(FakeUpload.sent[0].url).toBe(`${ORIGIN}/v1/jobs/repair`);
+  });
+
   it("does not tell the server the name of the file", async () => {
     fakeServer({});
     await setup().finish();

@@ -1,4 +1,5 @@
 // Every server tool with a real file, a real conversion and a look into the result.
+import type { Page } from "@playwright/test";
 import { strFromU8, unzipSync } from "fflate";
 
 import {
@@ -7,6 +8,7 @@ import {
   docx,
   encryptedPdfs,
   makePdf,
+  photoPdf,
   pptx,
   tablePdf,
   textPdf,
@@ -14,7 +16,7 @@ import {
   unembeddedFontPdf,
   xlsx,
 } from "../fixtures";
-import { pdfFile } from "../support/app";
+import { openTool, pdfFile, upload, type UploadFile } from "../support/app";
 import { validatePdf } from "../support/validate-pdf";
 import { BACKEND } from "./origin";
 import { button, downloadResult, expect, openWith, start, test } from "./support";
@@ -36,6 +38,76 @@ test("the limits shown on the screens are those of the server", async ({ page, r
     await page.goto(`./#/${id}`);
     await expect(page.getByText(`tối đa ${maxBytes / 1024 / 1024} MB và ${maxPages} trang`), id).toBeVisible();
   }
+  for (const id of ["compress", "optimize", "linearize"]) {
+    expect(tools.find((tool) => tool.id === id), id).toMatchObject({
+      available: true, maxBytes: 20 * 1024 * 1024, maxPages: 100,
+    });
+  }
+});
+
+test.describe("compress", () => {
+  const openCompress = async (page: Page, file: UploadFile, query = "") => {
+    await openTool(page, `compress${query}`, "Giảm dung lượng");
+    await upload(page, file);
+    await expect(page.getByRole("checkbox", { name: "Mở nhanh khi xem trên web" })).toBeVisible();
+  };
+  const useServer = (page: Page) => page.getByText("Dùng máy chủ", { exact: true }).click();
+
+  test("starts in the browser and sends nothing", async ({ page, traffic }) => {
+    await openCompress(page, pdfFile("anh.pdf", await photoPdf()));
+    await button(page, "Giảm dung lượng").click();
+    await downloadResult(page);
+    expect(traffic.calls).toEqual([]);
+  });
+
+  test("reduces pictures on the server", async ({ page, traffic }) => {
+    const source = await photoPdf();
+    await openCompress(page, pdfFile("anh.pdf", source));
+    await useServer(page);
+    await start(page, "Giảm dung lượng");
+    const { name, bytes } = await downloadResult(page);
+    expect(name).toBe("anh_compressed.pdf");
+    expect(bytes.length).toBeLessThan(source.length * 0.85);
+    expect((await validatePdf(bytes)).pageCount).toBe(1);
+    await expect(page.getByRole("heading", { name: /^Giảm từ .+ xuống .+, bớt \d+%$/ })).toBeVisible();
+    expect(traffic.count("POST /v1/jobs/compress")).toBe(1);
+  });
+
+  test("keeps the quality when asked", async ({ page, traffic }) => {
+    const source = await photoPdf();
+    await openCompress(page, pdfFile("anh.pdf", source), "?mode=lossless");
+    await useServer(page);
+    await start(page, "Giảm dung lượng");
+    const { bytes } = await downloadResult(page);
+    expect(bytes.length).toBeLessThanOrEqual(source.length);
+    // The photo itself is most of the file and must not shrink.
+    expect(bytes.length).toBeGreaterThan(source.length * 0.9);
+    await validatePdf(bytes);
+    expect(traffic.count("POST /v1/jobs/optimize")).toBe(1);
+  });
+
+  test("orders a file for the web", async ({ page }) => {
+    await openCompress(page, pdfFile("a.pdf", await makePdf(3)), "?web=1");
+    await start(page, "Sắp xếp để mở nhanh");
+    const { name, bytes } = await downloadResult(page);
+    expect(name).toBe("a_web.pdf");
+    expect(bytes.subarray(0, 1024).toString("latin1")).toContain("/Linearized");
+    expect((await validatePdf(bytes)).pageCount).toBe(3);
+    await expect(page.getByRole("heading", { name: "Đã sắp xếp để mở nhanh trên web" })).toBeVisible();
+  });
+
+  test("goes on in the browser when the server sleeps", async ({ page, server, traffic }) => {
+    await page.clock.install();
+    await server.set("asleep");
+    await openCompress(page, pdfFile("anh.pdf", await photoPdf()));
+    await useServer(page);
+    await start(page, "Giảm dung lượng");
+    await expect(page.getByText("Đang khởi động máy chủ")).toBeVisible();
+    await page.clock.runFor(95_000);
+    await button(page, "Xử lý trên máy này").click();
+    await downloadResult(page);
+    expect(traffic.count(/^POST/)).toBe(0);
+  });
 });
 
 test("repair recovers a cut file and says that something is missing", async ({ page }) => {
