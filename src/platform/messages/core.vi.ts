@@ -62,6 +62,10 @@ const messages = {
   "core.copy.reference-removed": "Trang {pages} của tệp kết quả: đã bỏ một số dữ liệu gắn với trang khác.",
   "core.copy.unused-resources-kept": "Trang {pages} của tệp kết quả: tệp có thể vẫn chứa nội dung ẩn của các trang đã bỏ. Đừng chia sẻ tệp nếu các trang đó có dữ liệu nhạy cảm.",
   "core.copy.other": "Trang {pages} của tệp kết quả: một số dữ liệu không được giữ lại.",
+  "core.copy.bookmarks-removed": "Các mục dấu trang trỏ tới trang không có trong tệp này đã được bỏ.",
+  "core.copy.attachments-removed": "Tệp đính kèm của tài liệu gốc không được giữ lại.",
+  "core.copy.page-labels-removed": "Nhãn số trang riêng của tài liệu gốc (như i, ii, iii) không được giữ lại.",
+  "core.copy.layers-removed": "Các lớp của tài liệu gốc không được giữ lại, nên nội dung trong lớp ẩn có thể hiện ra.",
 
   "core.action.cancel": "Hủy",
   "core.action.continue": "Tiếp tục",

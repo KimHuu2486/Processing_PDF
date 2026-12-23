@@ -11,6 +11,10 @@ const messages = {
   "organize.submit": "Tạo PDF đã sắp xếp",
   "organize.progress": "Đang sắp xếp trang {current}/{total}",
   "organize.error.last-page": "PDF kết quả phải còn ít nhất một trang.",
+  "organize.insert-progress": "Đang chèn trang trắng {current}/{total}",
+  "organize.reverse-progress": "Đang đảo ngược trang {current}/{total}",
+  "organize.error.insert": "Chọn vị trí và số trang trắng cần chèn, từ 1 đến 1000 trang.",
+  "organize.error.paper-size": "Khổ giấy phải từ 3 đến 14400 pt mỗi chiều.",
 } as const;
 
 export default messages;

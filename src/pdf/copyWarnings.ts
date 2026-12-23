@@ -17,7 +17,7 @@ const MESSAGE_KEYS: ReadonlyMap<string, keyof CoreCatalog> = new Map([
 ]);
 
 /** `1, 2, 3, 5` becomes `1–3, 5`. */
-function formatPages(pages: Iterable<number>): string {
+export function formatPages(pages: Iterable<number>): string {
   const ranges: [number, number][] = [];
   for (const page of [...new Set(pages)].sort((a, b) => a - b)) {
     const last = ranges.at(-1);

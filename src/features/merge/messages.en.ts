@@ -11,6 +11,7 @@ const messages = {
   "merge.submit": "Merge PDF",
   "merge.progress": "Merging file {file}/{files} · page {page}/{pages}",
   "merge.error.too-few": "At least two PDF files are needed to merge.",
+  "merge.alternate-progress": "Mixing pages from file {file} of {files}",
 } as const satisfies Record<keyof typeof vi, string>;
 
 export default messages;
