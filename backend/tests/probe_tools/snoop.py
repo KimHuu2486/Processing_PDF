@@ -1,6 +1,7 @@
 """Stands for a compromised parser: looks everywhere for the documents of others."""
 
 import os
+import socket
 import stat
 import tempfile
 import time
@@ -65,6 +66,13 @@ def _write(folder: str) -> str:
         return os.strerror(error.errno or 0)
 
 
+def _bind() -> str:
+    """Leaves the name behind, as LibreOffice does."""
+    with socket.socket(socket.AF_UNIX) as item:
+        item.bind(f"/tmp/OSL_PIPE_{os.getuid()}_SingleOfficeIPC_test")
+    return "allowed"
+
+
 def run(ctx: ToolContext) -> dict[str, Any]:
     options: Options = ctx.options
     ctx.stage("processing")
@@ -93,7 +101,9 @@ def run(ctx: ToolContext) -> dict[str, Any]:
             "own": _write(str(ctx.work_dir)),
             "root": _write(root),
             "shm": _write("/dev/shm"),
+            "tmp": _write("/tmp"),
         },
+        "socket": _bind(),
     }
 
 

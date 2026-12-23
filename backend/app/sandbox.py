@@ -52,6 +52,10 @@ _FILE_RIGHTS = _EXECUTE | _WRITE_FILE | _READ_FILE | _TRUNCATE
 _READ = _EXECUTE | _READ_FILE | _READ_DIR
 _READABLE = ("/usr", "/lib", "/lib64", "/bin", "/etc", "/opt", "/proc", "/sys",
              "/var/cache/fontconfig", "/var/lib/libreoffice")  # fmt: skip
+# LibreOffice insists on a socket here and replaces it when it restarts itself.
+# Files cannot be created or read, and nothing of value has a name here.
+_SOCKET_DIR = Path("/tmp")  # noqa: S108
+_REMOVE_FILE, _MAKE_SOCKET = 1 << 5, 1 << 9
 _DEVICES = ("/dev/null", "/dev/zero", "/dev/full", "/dev/random", "/dev/urandom")
 
 SYSCALLS: dict[str, dict[str, int]] = {
@@ -208,6 +212,7 @@ def restrict_files(work_dir: Path) -> bool:
         # The interpreter and its packages can be installed elsewhere.
         rules |= {Path(name): _READ for name in (sys.prefix, sys.base_prefix)}
         rules |= {backend: _READ_DIR, backend / "app": _READ, backend / "tests": _READ}
+        rules[_SOCKET_DIR] = _MAKE_SOCKET | _REMOVE_FILE
         rules[work_dir] = handled
         for path, rights in rules.items():
             if path.exists() and not _allow(ruleset, path, rights & handled):
@@ -235,6 +240,14 @@ def _allow(ruleset: int, path: Path, rights: int) -> bool:
         )
     finally:
         os.close(descriptor)
+
+
+def remove_sockets() -> None:
+    """Delete the names that LibreOffice left. Called by the API process."""
+    for path in _SOCKET_DIR.glob(f"OSL_PIPE_{os.getuid()}_SingleOfficeIPC_*"):
+        with contextlib.suppress(OSError):
+            if path.is_socket():
+                path.unlink()
 
 
 def limit_resources(cpu_seconds: int, address_space_bytes: int | None) -> None:

@@ -163,3 +163,17 @@ def start_server(tmp_path: Path) -> Iterator[StartServer]:
     for item in started:
         item.stop(signal.SIGKILL)
         item.http.close()
+
+
+def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
+    """Engines exist only in the image. There, a missing one must fail the tests."""
+    if os.environ.get("PDF_TOOLS_IN_IMAGE"):
+        return
+    engines = {
+        "needs_libreoffice": Path("/usr/bin/soffice"),
+        "needs_verapdf": Path("/opt/verapdf/bin"),
+    }
+    for item in items:
+        for marker, program in engines.items():
+            if item.get_closest_marker(marker) and not program.exists():
+                item.add_marker(pytest.mark.skip(reason=f"{program} is not installed"))

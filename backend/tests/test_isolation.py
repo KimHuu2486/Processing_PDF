@@ -82,9 +82,11 @@ def test_only_the_running_job_has_a_directory(server: Server) -> None:
 def test_landlock_limits_a_tool_to_its_own_directory(server: Server, marker: str) -> None:
     job = snoop(server, make_pdf(1), marker)
     denied = "Permission denied"
-    assert job.wait()["result"]["report"]["write"] == {
-        "own": "allowed", "root": denied, "shm": denied,
-    }  # fmt: skip
+    report = job.wait()["result"]["report"]
+    assert report["write"] == {"own": "allowed", "root": denied, "shm": denied, "tmp": denied}
+    # The one exception, which LibreOffice needs. The service removes the name.
+    assert report["socket"] == "allowed"
+    assert not list(Path("/tmp").glob("OSL_PIPE_*_SingleOfficeIPC_test"))
     job.delete()
 
 

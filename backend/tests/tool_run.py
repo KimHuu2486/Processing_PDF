@@ -14,10 +14,11 @@ TOOLS = Registry.discover("app.tools")
 def run_tool(
     tool: str, data: bytes, options: dict[str, Any] | None = None, password: str | None = None
 ) -> tuple[Outcome, bytes]:
+    declared = TOOLS.tools[tool]
     with tempfile.TemporaryDirectory() as name:
         directory = Path(name)
         (directory / "input").write_bytes(data)
-        request = RunRequest(TOOLS.tools[tool], "pdf", directory, options or {}, password)
+        request = RunRequest(declared, declared.accepts[0].id, directory, options or {}, password)
         runner = Runner(400 * 1024 * 1024, 10)
         outcome = asyncio.run(runner.run(request, lambda _: None, asyncio.Event()))
         output = directory / "output"

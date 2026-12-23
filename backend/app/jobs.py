@@ -12,7 +12,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, BinaryIO, Literal
 
-from app import logs
+from app import logs, sandbox
 from app.errors import ApiError, ErrorCode
 from app.limits import OutboundBudget
 from app.runner import Outcome, Runner, RunRequest, probe_network_isolation
@@ -280,6 +280,7 @@ class JobManager:
             result = open_result(job.directory) if outcome.error is None else None
         finally:
             await asyncio.to_thread(remove, job.directory)
+            sandbox.remove_sockets()
         error = "cancelled" if job.cancel.is_set() else outcome.error
         if result is not None:
             job.document = result

@@ -1,7 +1,5 @@
 """Checks of the input that need a parser. Runs in a child process."""
 
-import pikepdf
-
 from app.archives import ArchiveLimits, check_archive
 from app.errors import ToolError
 from app.tool import ToolContext
@@ -16,6 +14,9 @@ def inspect_input(ctx: ToolContext, tolerates_damage: bool) -> int | None:
 
 
 def _count_pages(ctx: ToolContext, tolerates_damage: bool) -> int | None:
+    # Office tools need the memory for LibreOffice.
+    import pikepdf
+
     try:
         with pikepdf.open(ctx.input_path, password=ctx.password or "") as pdf:
             pages = len(pdf.pages)
