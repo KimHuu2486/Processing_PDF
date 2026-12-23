@@ -1,0 +1,322 @@
+"""Job state, the queue and the life of temporary files. Everything is in memory."""
+
+import asyncio
+import contextlib
+import hashlib
+import hmac
+import logging
+import os
+import secrets
+import time
+from collections import deque
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any, Literal
+
+from app import logs
+from app.errors import ApiError, ErrorCode
+from app.limits import OutboundBudget
+from app.runner import Outcome, Runner, RunRequest, probe_network_isolation
+from app.settings import Settings
+from app.tool import Tool
+from app.workspace import Workspace, remove
+
+Status = Literal["uploading", "queued", "running", "succeeded", "failed", "cancelled"]
+_ACTIVE: frozenset[Status] = frozenset({"uploading", "queued", "running"})
+_RETRY_SECONDS = 30
+_TICK_SECONDS = 1.0
+
+
+@dataclass(eq=False)
+class Job:
+    id: str
+    tool: Tool
+    directory: Path
+    token_digest: bytes
+    expires: float
+    last_seen: float
+    status: Status = "uploading"
+    stage: str | None = None
+    input_bytes: int = 0
+    request: RunRequest | None = None
+    outcome: Outcome | None = None
+    error: ApiError | None = None
+    reserved_bytes: int = 0
+    cancel: asyncio.Event = field(default_factory=asyncio.Event)
+    ended: asyncio.Event = field(default_factory=asyncio.Event)
+
+
+@dataclass(frozen=True)
+class Download:
+    descriptor: int
+    size: int
+    seconds_left: float
+
+
+def _digest(token: str) -> bytes:
+    return hashlib.sha256(token.encode()).digest()
+
+
+class JobManager:
+    def __init__(self, settings: Settings) -> None:
+        self._settings = settings
+        self._workspace = Workspace(settings.work_dir)
+        self._runner = Runner(settings.memory_limit_bytes, settings.inspect_timeout_seconds)
+        self._budget = OutboundBudget(settings.daily_outbound_bytes)
+        self._jobs: dict[str, Job] = {}
+        self._queue: deque[Job] = deque()
+        self._running: Job | None = None
+        self._downloading_bytes = 0
+        self._wake = asyncio.Event()
+        self._tasks: list[asyncio.Task[None]] = []
+        self._tick = min(_TICK_SECONDS, settings.sweep_seconds)
+        self._shutting_down = False
+        self.network_isolated = False
+
+    # Life of the service
+
+    async def start(self) -> None:
+        self._workspace.open()
+        self.network_isolated = await probe_network_isolation()
+        if not self.network_isolated:
+            logs.event("network-isolation-unavailable", level=logging.WARNING)
+        self._tasks = [asyncio.create_task(self._work()), asyncio.create_task(self._housekeeping())]
+
+    def begin_shutdown(self) -> None:
+        """Refuse new jobs and stop the current ones. Safe to call twice."""
+        if self._shutting_down:
+            return
+        self._shutting_down = True
+        logs.event("shutdown-started")
+        for job in list(self._jobs.values()):
+            self._cancel(job)
+
+    async def close(self) -> None:
+        self.begin_shutdown()
+        with contextlib.suppress(TimeoutError):
+            async with asyncio.timeout(10):
+                for job in list(self._jobs.values()):
+                    if job.status == "running":
+                        await job.ended.wait()
+        for task in self._tasks:
+            task.cancel()
+        await asyncio.gather(*self._tasks, return_exceptions=True)
+        for job in list(self._jobs.values()):
+            self._forget(job)
+        self._workspace.sweep(())
+
+    # Admission
+
+    def is_available(self, tool: Tool) -> bool:
+        return self.network_isolated or tool.network_isolation == "preferred"
+
+    def check_admission(self, tool: Tool) -> None:
+        """Raise when a job cannot be accepted. Needs nothing from the request body."""
+        if self._shutting_down:
+            raise ApiError("server-restarting", retry_after=_RETRY_SECONDS)
+        if not self.is_available(tool):
+            raise ApiError("tool-unavailable")
+        if self._budget.exhausted:
+            raise ApiError("daily-limit", retry_after=self._budget.seconds_until_reset())
+        active = sum(job.status in _ACTIVE for job in self._jobs.values())
+        stored = self._downloading_bytes + sum(job.reserved_bytes for job in self._jobs.values())
+        if active > self._settings.max_waiting or stored >= self._settings.max_stored_bytes:
+            raise ApiError("queue-full", retry_after=_RETRY_SECONDS)
+
+    def reserve(self, tool: Tool) -> tuple[Job, str]:
+        """Take a place in the queue before the upload starts."""
+        self.check_admission(tool)
+        job_id, token = secrets.token_hex(16), secrets.token_urlsafe(16)
+        now = time.monotonic()
+        job = Job(
+            id=job_id,
+            tool=tool,
+            directory=self._workspace.create(job_id),
+            token_digest=_digest(token),
+            # One tick early, so the promised time is never exceeded.
+            expires=now + self._settings.retention_seconds - self._tick,
+            last_seen=now,
+        )
+        self._jobs[job_id] = job
+        return job, token
+
+    def submit(self, job: Job, request: RunRequest, input_bytes: int) -> None:
+        if job.cancel.is_set():
+            raise ApiError("server-restarting", retry_after=_RETRY_SECONDS)
+        job.request, job.input_bytes = request, input_bytes
+        job.status, job.last_seen = "queued", time.monotonic()
+        self._queue.append(job)
+        self._wake.set()
+
+    def abandon(self, job: Job) -> None:
+        """Drop a job whose upload did not succeed."""
+        self._forget(job)
+
+    # Access by clients
+
+    def find(self, job_id: str, token: str | None) -> Job:
+        job = self._jobs.get(job_id)
+        if job is None or job.status == "uploading":
+            raise ApiError("job-not-found")
+        if token is None or not hmac.compare_digest(_digest(token), job.token_digest):
+            raise ApiError("invalid-token")
+        return job
+
+    def poll(self, job: Job) -> dict[str, Any]:
+        job.last_seen = time.monotonic()
+        body: dict[str, Any] = {"status": job.status, "stage": job.stage, "position": None}
+        if job.status == "running":
+            body["position"] = 0
+        elif job.status == "queued":
+            body["position"] = self._queue.index(job) + (self._running is not None)
+        if job.error is not None:
+            body["error"] = job.error.payload()
+        if job.status == "succeeded" and job.outcome is not None:
+            body["result"] = {
+                "filename": job.tool.output.filename,
+                "mediaType": job.tool.output.media_type,
+                "bytes": job.outcome.output_bytes,
+                "pages": job.outcome.pages,
+                "report": job.outcome.report,
+            }
+        return body
+
+    def take_result(self, job: Job) -> Download:
+        """Hand over the result. The job and its directory are gone afterwards."""
+        if job.error is not None:
+            raise job.error
+        if job.status != "succeeded":
+            raise ApiError("not-ready", retry_after=2)
+        # The child wrote this file, so a link must not be followed.
+        descriptor = os.open(job.directory / "output", os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC)
+        size = job.reserved_bytes
+        job.reserved_bytes = 0
+        self._downloading_bytes += size
+        self._forget(job)
+        return Download(descriptor, size, max(0.0, job.expires - time.monotonic()))
+
+    def download_ended(self, size: int) -> None:
+        self._downloading_bytes -= size
+
+    async def delete(self, job: Job) -> None:
+        """Cancel and delete. Returns when the files are gone."""
+        was_running = job.status == "running"
+        self._jobs.pop(job.id, None)
+        self._cancel(job)
+        if was_running:
+            await job.ended.wait()
+        self._forget(job)
+
+    # Internals
+
+    def _cancel(self, job: Job) -> None:
+        job.cancel.set()
+        if job.status == "queued":
+            self._queue.remove(job)
+            self._end(job, "cancelled")
+            remove(job.directory)
+
+    def _forget(self, job: Job) -> None:
+        self._jobs.pop(job.id, None)
+        if job.reserved_bytes:
+            self._budget.refund(job.reserved_bytes)
+            job.reserved_bytes = 0
+        if job.status != "running":
+            remove(job.directory)
+
+    def _end(
+        self, job: Job, error: ErrorCode | None, details: dict[str, Any] | None = None
+    ) -> None:
+        if error is None:
+            job.status = "succeeded"
+        else:
+            job.status = "cancelled" if error == "cancelled" else "failed"
+            retry_after = self._budget.seconds_until_reset() if error == "daily-limit" else None
+            job.error = ApiError(error, details=details, retry_after=retry_after)
+        # The password and the options are not needed any more.
+        job.request = None
+        job.stage = None
+        job.ended.set()
+
+    async def _work(self) -> None:
+        while True:
+            await self._wake.wait()
+            if not self._queue:
+                self._wake.clear()
+                continue
+            job = self._queue.popleft()
+            self._running = job
+            started = time.monotonic()
+            try:
+                await self._execute(job)
+            except Exception:
+                logs.event("job-crashed", level=logging.ERROR, exc_info=True, job=job.id)
+                self._end(job, "internal-error")
+            finally:
+                self._running = None
+                if job.status != "succeeded" or job.id not in self._jobs:
+                    if job.status == "running":
+                        self._end(job, "cancelled")
+                    if job.id not in self._jobs:
+                        self._forget(job)
+                    remove(job.directory)
+                self._log(job, time.monotonic() - started)
+
+    async def _execute(self, job: Job) -> None:
+        assert job.request is not None
+        job.status, job.stage = "running", "starting"
+
+        def on_stage(stage: str) -> None:
+            job.stage = stage
+
+        job.outcome = outcome = await self._runner.run(job.request, on_stage, job.cancel)
+        for entry in job.directory.iterdir():
+            if entry.name != "output":
+                if entry.is_dir() and not entry.is_symlink():
+                    remove(entry)
+                else:
+                    entry.unlink()
+        error = "cancelled" if job.cancel.is_set() else outcome.error
+        if error is None and not self._budget.reserve(outcome.output_bytes):
+            error = "daily-limit"
+        if error is None:
+            job.reserved_bytes = outcome.output_bytes
+        self._end(job, error, outcome.details)
+
+    @staticmethod
+    def _log(job: Job, seconds: float) -> None:
+        outcome = job.outcome or Outcome()
+        logs.event(
+            "job-finished",
+            job=job.id,
+            tool=job.tool.id,
+            status=job.status,
+            sizeBucket=logs.size_bucket(job.input_bytes),
+            pages=outcome.pages,
+            durationMs=round(seconds * 1000),
+            exitCode=outcome.exit_code,
+            error=job.error.code if job.error else None,
+            exception=outcome.exception,
+        )
+
+    async def _housekeeping(self) -> None:
+        next_sweep = 0.0
+        while True:
+            await asyncio.sleep(self._tick)
+            try:
+                now = time.monotonic()
+                for job in list(self._jobs.values()):
+                    if now >= job.expires:
+                        self._cancel(job)
+                        self._forget(job)
+                    elif (
+                        job.status in ("queued", "running")
+                        and now - job.last_seen > self._settings.lease_seconds
+                    ):
+                        self._cancel(job)
+                if now >= next_sweep:
+                    next_sweep = now + self._settings.sweep_seconds
+                    kept = {*self._jobs, *([self._running.id] if self._running else [])}
+                    self._workspace.sweep(kept)
+            except Exception:
+                logs.event("housekeeping-failed", level=logging.ERROR, exc_info=True)
