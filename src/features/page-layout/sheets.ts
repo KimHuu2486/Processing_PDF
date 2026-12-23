@@ -8,22 +8,9 @@ import { pruneObjects } from "../../pdf/pruneObjects";
 import { JobError } from "../../platform/errors";
 import type { InputFile, JobOutput, OperationContext } from "../../platform/job";
 import { message } from "./operation";
+import type { Sheet } from "./sheetLayout";
 
 const ANNOTS = PDFName.of("Annots");
-
-export interface Cell {
-  readonly x: number;
-  readonly y: number;
-  readonly width: number;
-  readonly height: number;
-}
-
-export interface Sheet {
-  readonly width: number;
-  readonly height: number;
-  /** A source page, or undefined for an empty place, in each cell. */
-  readonly places: ReadonlyArray<{ readonly pageIndex: number | undefined; readonly cell: Cell }>;
-}
 
 /** Positions on the old page mean nothing on a sheet. */
 const withoutViews = (bookmarks: readonly Bookmark[]): Bookmark[] =>
