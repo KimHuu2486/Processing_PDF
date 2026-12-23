@@ -20,12 +20,12 @@ function LoadedPdfFileThumbnail({
   return (
     <>
       {preview.loading && (
-        <p className="text-sm text-slate-500" role="status">
+        <p className="text-sm text-slate-600" role="status">
           {t("core.preview.loading")}
         </p>
       )}
       {preview.error && (
-        <p className="text-pretty text-center text-sm text-slate-500">
+        <p className="text-pretty text-center text-sm text-slate-600">
           {t("core.preview.failed")}
         </p>
       )}
@@ -77,7 +77,7 @@ export function PdfFileThumbnail({
       {shouldLoad ? (
         <LoadedPdfFileThumbnail file={file} maxWidth={maxWidth} />
       ) : (
-        <p className="text-sm text-slate-500">{t("core.preview.deferred")}</p>
+        <p className="text-sm text-slate-600">{t("core.preview.deferred")}</p>
       )}
       <figcaption className="sr-only">{label ?? t("core.preview.first-page")}</figcaption>
     </figure>

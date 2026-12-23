@@ -265,7 +265,7 @@ export default function CropTool() {
                   <p className="truncate font-semibold text-slate-900">
                     {source.file.name}
                   </p>
-                  <p className="text-sm text-slate-500 tabular-nums">
+                  <p className="text-sm text-slate-600 tabular-nums">
                     {t("core.tool.pages-and-size", {
                       count: source.pageCount,
                       size: formatBytes(source.file.size),

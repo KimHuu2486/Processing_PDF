@@ -312,7 +312,7 @@ export default function PageNumbersTool() {
                   </div>
                 )}
               </div>
-              <p className="mt-3 text-pretty text-xs text-slate-500">
+              <p className="mt-3 text-pretty text-xs text-slate-600">
                 {t("page-numbers.preview-hint")}
               </p>
             </section>

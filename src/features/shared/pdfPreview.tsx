@@ -161,7 +161,7 @@ export function PdfPageCanvas({
 
   if (hasError) {
     return (
-      <div className="flex min-h-32 items-center justify-center text-sm text-slate-500">
+      <div className="flex min-h-32 items-center justify-center text-sm text-slate-600">
         {t("core.preview.page-failed")}
       </div>
     );
@@ -235,7 +235,7 @@ export function LazyPdfPageCanvas({
       {isVisible ? (
         <PdfPageCanvas {...canvasProps} onSize={handleSize} />
       ) : (
-        <span className="text-xs text-slate-500">{t("core.preview.page-waiting")}</span>
+        <span className="text-xs text-slate-600">{t("core.preview.page-waiting")}</span>
       )}
     </div>
   );
