@@ -112,7 +112,6 @@ export function actionButton(page: Page, { loaded }: Route) {
 
 /** Runs the loaded tool and waits for its result. */
 export async function run(page: Page, route: Route) {
-  await route.loaded!.prepare?.(page);
   await actionButton(page, route).click();
   await expect(resultControl(page, route)).toBeVisible({ timeout: 20_000 });
 }
