@@ -14,6 +14,7 @@ import { ToolFiles } from "../shared/ToolFiles";
 import { ToolPage } from "../shared/ToolPage";
 import { usePageChoice } from "../shared/usePageChoice";
 import { usePdfSource } from "../shared/usePdfSource";
+import { usePreparedOperations } from "../shared/usePreparedOperations";
 import { useToolJob } from "../shared/useToolJob";
 import { canSaveWebp } from "./canSaveWebp";
 import { extractImagesOperation } from "./extractImages";
@@ -46,6 +47,7 @@ export default function PdfToImagesTool() {
   const { source, admission, close } = usePdfSource();
   const pageCount = source?.pageCount ?? 0;
   const pages = usePageChoice(pageCount);
+  usePreparedOperations(executions);
   const job = useToolJob(executions[mode], {
     changes: [source, mode, format, resolution, quality, pages.text],
     canReturnSeveral: true,

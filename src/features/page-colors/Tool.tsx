@@ -17,6 +17,7 @@ import { ToolPage } from "../shared/ToolPage";
 import { useOutputName } from "../shared/useOutputName";
 import { usePageChoice } from "../shared/usePageChoice";
 import { usePdfSource } from "../shared/usePdfSource";
+import { usePreparedOperations } from "../shared/usePreparedOperations";
 import { useToolJob } from "../shared/useToolJob";
 import {
   grayscaleOperation,
@@ -47,6 +48,7 @@ export default function PageColorsTool() {
   const pageCount = source?.pageCount ?? 0;
   const pages = usePageChoice(pageCount);
   const name = useOutputName(suffixedFileName(source?.file.name ?? "", mode === "invert" ? "_inverted" : "_gray"));
+  usePreparedOperations(executions);
   const job = useToolJob(executions[mode], { changes: [source, mode, pages.text, name.fileName] });
   const isLocked = job.isProcessing;
 

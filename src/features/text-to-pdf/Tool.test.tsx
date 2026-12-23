@@ -10,6 +10,7 @@ import TextToPdfTool from "./Tool";
 
 const job = idleJob();
 const used = vi.hoisted(() => ({ execution: vi.fn() }));
+vi.mock("../shared/usePreparedOperations", () => ({ usePreparedOperations: () => {} }));
 vi.mock("../../platform/useJob", () => ({
   useJob: (execution: { local: { id: string } }) => {
     used.execution(execution.local.id);

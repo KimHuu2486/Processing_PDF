@@ -14,10 +14,12 @@ import {
 } from "@cantoo/pdf-lib";
 
 import { type OutlineEntry, setOutline } from "../../pdf/outline";
-import { embedTextFont } from "../../pdf/textFont";
+import { embedTextFont, preloadTextFont } from "../../pdf/textFont";
 import type { OperationContext } from "../../platform/job";
 import type { Message } from "../../platform/messages";
 import { DEFAULT_FONT_SIZE, message, PAGE_SIZES, type TextToPdfInput } from "./operation";
+
+preloadTextFont();
 
 export interface TextStyle {
   readonly bold?: boolean;

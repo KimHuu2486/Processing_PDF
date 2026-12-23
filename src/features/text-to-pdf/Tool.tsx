@@ -17,6 +17,7 @@ import { ToolPage } from "../shared/ToolPage";
 import { useFieldChecks } from "../shared/useFieldChecks";
 import { useFileAdmission } from "../shared/useFileAdmission";
 import { useOutputName } from "../shared/useOutputName";
+import { usePreparedOperations } from "../shared/usePreparedOperations";
 import { useToolJob } from "../shared/useToolJob";
 import {
   DEFAULT_FONT_SIZE,
@@ -58,6 +59,7 @@ export default function TextToPdfTool() {
   const format = chosenFormat ?? (!isTyping && file && isMarkdown(file.name) ? "md" : "txt");
   const sourceName = isTyping ? t("text-to-pdf.typed-name") : (file?.name ?? "");
   const name = useOutputName(suffixedFileName(`${sourceName}${isTyping ? ".txt" : ""}`, ""));
+  usePreparedOperations(executions);
   const job = useToolJob(executions[format], {
     changes: [from, file, typed, format, pageSize, fontSize, name.fileName],
     hasEdits: isTyping && typed !== "",
