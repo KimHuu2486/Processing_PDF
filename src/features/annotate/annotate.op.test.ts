@@ -187,6 +187,15 @@ describe("annotations of the file", () => {
     expect(text.includes("o-lai")).toBe(true);
   });
 
+  it("leave links and form fields to their own tools", async () => {
+    const document = await documentOf(plainPages(1));
+    addLink(document.getPage(0), document.getPage(0));
+    const file = await fileOf(document);
+    const refused = { info: { message: { key: "annotate.error.shape" } } };
+    await expect(run(file, { removed: ["0:0"] })).rejects.toMatchObject(refused);
+    await expect(run(file, { changed: [{ id: "0:0", contents: "x" }] })).rejects.toMatchObject(refused);
+  });
+
   it("cannot be changed or removed when locked", async () => {
     const { document } = await annotated({ Subtype: "Highlight", QuadPoints: QUAD_BOTTOM_FIRST, C: [1, 1, 0], F: 4 + 128 });
     await expect(run(await fileOf(document), { removed: ["0:0"] })).rejects.toMatchObject({ info: { message: { key: "annotate.error.shape" } } });

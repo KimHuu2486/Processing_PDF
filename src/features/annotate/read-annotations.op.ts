@@ -8,12 +8,9 @@ import { pageToDisplayed } from "../../pdf/pageFrame";
 import { resolve } from "../../pdf/pageResources";
 import { isSigned } from "../../pdf/signatures";
 import { defineOperation } from "../../platform/operation";
-import { isLocked, isReply, noteCorner, repliesOf, shapeOf, textOf } from "./annotationDict";
+import { isAnnotation, isLocked, isReply, noteCorner, repliesOf, shapeOf, textOf } from "./annotationDict";
 import { NOTE_SIZE } from "./markGeometry";
 import { type AnnotationReport, isShape, readAnnotationsOperation, type ReportedAnnotation } from "./operation";
-
-/** Links and form fields have tools of their own, and pop-ups only show the text of others. */
-const NOT_LISTED = new Set(["Link", "Widget", "Popup", ""]);
 
 export default defineOperation(readAnnotationsOperation, async ({ file }) => {
   const document = await loadPdf(file);
@@ -21,7 +18,7 @@ export default defineOperation(readAnnotationsOperation, async ({ file }) => {
   const repliesTo = repliesOf(all);
   const annotations = all.flatMap((annotation): ReportedAnnotation[] => {
     const { id, page, pageIndex, dict, kind } = annotation;
-    if (NOT_LISTED.has(kind) || isHidden(page, annotation) || isReply(annotation)) return [];
+    if (!isAnnotation(annotation) || isHidden(page, annotation) || isReply(annotation)) return [];
     const rect = resolve(document.context, dict.get(PDFName.of("Rect")));
     const numbers = rect instanceof PDFArray ? rect.asArray().map((item) => resolve(document.context, item)) : [];
     if (numbers.length !== 4 || !numbers.every((item) => item instanceof PDFNumber)) return [];

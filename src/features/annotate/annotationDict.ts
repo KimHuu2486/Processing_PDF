@@ -233,6 +233,11 @@ export function shapeOf({ page, dict, kind }: FoundAnnotation): AnnotationShape 
 export const textOf = (page: PDFPage, dict: PDFDict, key: "Contents" | "T"): string =>
   (decodeText(get(page.doc.context, dict, key)) ?? "").replace(/\r\n?/g, "\n");
 
+/** Links and form fields have tools of their own, and pop-ups only show the text of others. */
+const NOT_LISTED = new Set(["Link", "Widget", "Popup", ""]);
+
+export const isAnnotation = ({ kind }: FoundAnnotation): boolean => !NOT_LISTED.has(kind);
+
 export function isLocked({ page, dict }: FoundAnnotation): boolean {
   const flags = get(page.doc.context, dict, "F");
   return flags instanceof PDFNumber && (flags.asNumber() & (READ_ONLY | LOCKED)) !== 0;

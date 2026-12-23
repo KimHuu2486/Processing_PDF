@@ -4,7 +4,7 @@ import { pruneObjects } from "../../pdf/pruneObjects";
 import { isSigned } from "../../pdf/signatures";
 import { invalidInput, validatePageIndices } from "../../pdf/validation";
 import { defineOperation } from "../../platform/operation";
-import { addAnnotation, isLocked, repliesOf, setContents, setShape, SUBTYPES, touch } from "./annotationDict";
+import { addAnnotation, isAnnotation, isLocked, repliesOf, setContents, setShape, SUBTYPES, touch } from "./annotationDict";
 import { annotateOperation, message } from "./operation";
 
 export default defineOperation(annotateOperation, async ({ file, added, changed, removed, author, outputName }, context) => {
@@ -15,7 +15,7 @@ export default defineOperation(annotateOperation, async ({ file, added, changed,
   const byId = new Map(all.map((annotation) => [annotation.id, annotation]));
   const find = (id: string) => {
     const annotation = byId.get(id);
-    if (!annotation || isLocked(annotation)) throw invalidInput(message("annotate.error.shape"));
+    if (!annotation || !isAnnotation(annotation) || isLocked(annotation)) throw invalidInput(message("annotate.error.shape"));
     return annotation;
   };
   const warnings = isSigned(document) ? [message("annotate.warning.signature")] : [];
