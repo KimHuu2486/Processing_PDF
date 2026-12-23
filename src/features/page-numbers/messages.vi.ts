@@ -1,4 +1,5 @@
 const messages = {
+  "page-numbers.summary": "{position}, bắt đầu từ {number}",
   "page-numbers.from": "Từ trang",
   "page-numbers.to": "Đến trang",
   "page-numbers.start-number": "Số bắt đầu",

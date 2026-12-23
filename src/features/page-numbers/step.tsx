@@ -71,7 +71,7 @@ function Form({ settings, onChange, pageCount, checks, isDisabled, preview }: St
                 isDisabled={isDisabled}
               />
             )}
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className="grid gap-4 @lg:grid-cols-2">
               <NumberField
                 label={t("page-numbers.font-size")}
                 value={fontSize}
@@ -167,7 +167,10 @@ export default defineStep<PageNumbersMessages>()({
   },
   summary: (settings, t) =>
     settings.mode === "numbers"
-      ? `${t(`page-numbers.position.${settings.position}`)}, ${formatNumber(Math.max(1, settings.startNumber), settings.style)}`
+      ? t("page-numbers.summary", {
+          position: t(`page-numbers.position.${settings.position}`),
+          number: formatNumber(Math.max(1, settings.startNumber), settings.style),
+        })
       : textsOf(settings).filter((text) => text.trim()).join(" · "),
   isSettings: shape<Settings>({
     mode: oneOf(MODES),

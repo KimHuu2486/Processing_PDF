@@ -38,7 +38,7 @@ export function HeaderFooterFields({ settings, onChange, isDisabled }: HeaderFoo
       {EDGES.map((edge) => (
         <fieldset key={edge} className="grid min-w-0 gap-2">
           <legend className="mb-2 font-semibold">{t(`page-numbers.${edge}`)}</legend>
-          <div className="grid gap-3 md:grid-cols-3">
+          <div className="grid gap-3 @lg:grid-cols-3">
             {PLACES.map((place) => (
               <TextField
                 key={place}

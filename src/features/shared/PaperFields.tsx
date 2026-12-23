@@ -42,7 +42,7 @@ export function PaperFields({ value, onChange, checks, isDisabled }: PaperFields
         ]}
       />
       {value.id === "custom" && (
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid gap-4 @lg:grid-cols-2">
           {side("width")}
           {side("height")}
         </div>

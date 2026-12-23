@@ -18,7 +18,8 @@ export interface SettingsFormProps {
 export function SettingsForm({ children, more }: SettingsFormProps) {
   const strings = useStrings();
   return (
-    <div className="grid gap-4">
+    // Its fields ask for the width of the form, which a side panel makes narrow in a wide window.
+    <div className="@container grid gap-4">
       {children}
       {more && (
         <Disclosure className="group">

@@ -1,6 +1,7 @@
 import type vi from "./messages.vi";
 
 const messages = {
+  "page-numbers.summary": "{position}, starting at {number}",
   "page-numbers.from": "From page",
   "page-numbers.to": "To page",
   "page-numbers.start-number": "First number",

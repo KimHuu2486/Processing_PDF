@@ -103,7 +103,7 @@ export function WatermarkForm({
             key="watermark"
             more={
               <>
-                <div className="grid gap-4 md:grid-cols-2">
+                <div className="grid gap-4 @lg:grid-cols-2">
                   {number(
                     t("watermark.angle"),
                     "angle",
@@ -148,7 +148,7 @@ export function WatermarkForm({
                   onChange={(text) => onChange({ text })}
                   isDisabled={isDisabled}
                 />
-                <div className="grid gap-4 md:grid-cols-2">
+                <div className="grid gap-4 @lg:grid-cols-2">
                   <ColorField
                     label={t("watermark.color")}
                     value={settings.color}
@@ -163,7 +163,7 @@ export function WatermarkForm({
             ) : (
               images && <ImageField chosen={images.logo} isDisabled={isDisabled} />
             )}
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className="grid gap-4 @lg:grid-cols-2">
               <Select
                 label={t("watermark.position")}
                 value={position}
@@ -188,7 +188,7 @@ export function WatermarkForm({
               options={BACKGROUND_KINDS.map((id) => ({ id, label: t(`watermark.background-kind.${id}`) }))}
             />)}
             {images && backgroundKind === "image" && <ImageField chosen={images.picture} isDisabled={isDisabled} />}
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className="grid gap-4 @lg:grid-cols-2">
               {backgroundKind === "color" ? (
                 <ColorField
                   label={t("watermark.color")}

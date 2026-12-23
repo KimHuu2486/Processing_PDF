@@ -172,7 +172,7 @@ function Form({
                 />
               </>
             ) : (
-              <div className="grid gap-4 md:grid-cols-2">
+              <div className="grid gap-4 @lg:grid-cols-2">
                 <Select
                   label={t("page-layout.orientation")}
                   value={settings.orientation}
