@@ -3,7 +3,8 @@ import { PDFDict, type PDFDocument, PDFHexString, PDFName, PDFString } from "@ca
 import type { Message } from "../platform/messages";
 import { coreMessage } from "../platform/messages";
 import { addAttachments, hasAttachments, readAttachments } from "./attachments";
-import { type Bookmark, mapBookmarks, readBookmarks, writeBookmarks } from "./bookmarks";
+import { mapBookmarks, readBookmarks, writeBookmarks } from "./bookmarks";
+import type { Bookmark } from "./bookmarkTree";
 import { resolve } from "./pageResources";
 
 /** What belongs to a document rather than to its pages. */

@@ -11,34 +11,9 @@ import {
   PDFString,
 } from "@cantoo/pdf-lib";
 
+import { type Bookmark, isSafeLink, MAX_BOOKMARK_DEPTH, VIEW_VALUES } from "./bookmarkTree";
 import { readNameTree } from "./nameTree";
 import { resolve } from "./pageResources";
-
-/** A view of the target page, such as `["Fit"]` or `["XYZ", left, top, zoom]`. */
-export type BookmarkView = readonly [string, ...(number | null)[]];
-
-export interface Bookmark {
-  readonly title: string;
-  /** Zero-based target page; null for a heading or a web link. */
-  readonly pageIndex: number | null;
-  readonly view?: BookmarkView;
-  readonly uri?: string;
-  /** Shows its children when the document opens. */
-  readonly open?: boolean;
-  readonly bold?: boolean;
-  readonly italic?: boolean;
-  /** Red, green and blue from 0 to 1. */
-  readonly color?: readonly [number, number, number];
-  /** Read only: it ran an action that this app does not write. */
-  readonly unsupported?: true;
-  readonly children: readonly Bookmark[];
-}
-
-/** Number of values after the name of each view. */
-export const VIEW_VALUES: ReadonlyMap<string, number> = new Map([
-  ["XYZ", 3], ["Fit", 0], ["FitH", 1], ["FitV", 1], ["FitR", 4], ["FitB", 0], ["FitBH", 1], ["FitBV", 1],
-]);
-export const MAX_BOOKMARK_DEPTH = 64;
 
 const name = (value: string) => PDFName.of(value);
 const ITALIC = 1;
@@ -96,7 +71,8 @@ export function readBookmarks(document: PDFDocument): Bookmark[] {
   const read = (item: PDFDict, children: Bookmark[]): Bookmark => {
     const action = dict(item.get(name("A")));
     const kind = get(action?.get(name("S")));
-    const uri = kind === name("URI") ? decodeText(get(action?.get(name("URI")))) : undefined;
+    const link = kind === name("URI") ? decodeText(get(action?.get(name("URI")))) : undefined;
+    const uri = link !== undefined && isSafeLink(link) ? link : undefined;
     const isJump = item.has(name("Dest")) || kind === name("GoTo");
     const place = item.has(name("Dest"))
       ? target(item.get(name("Dest")))
