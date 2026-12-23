@@ -81,6 +81,8 @@ def run(ctx: ToolContext) -> dict[str, Any]:
             with ctx.output_path.open("wb") as stream:
                 for _ in range(200):
                     stream.write(b"\0" * 1024 * 1024)
+        case "big-output":
+            ctx.output_path.write_bytes(os.urandom(30 * 1024 * 1024))
         case "flood":
             return {"x": "y" * 1_000_000}
         case "read-parent":

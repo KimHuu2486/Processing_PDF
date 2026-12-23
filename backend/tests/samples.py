@@ -4,7 +4,7 @@ import io
 import zipfile
 
 import pikepdf
-from pikepdf import Array, Dictionary, Name, Pdf
+from pikepdf import Dictionary, Name, Pdf
 
 
 def page_text(number: int) -> bytes:
@@ -52,5 +52,3 @@ def make_docx(entries: dict[str, bytes] | None = None) -> bytes:
             archive.writestr(name, data)
     return buffer.getvalue()
 
-
-__all__ = ["Array", "Dictionary", "Name", "Pdf"]
