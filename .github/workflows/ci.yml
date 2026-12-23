@@ -5,12 +5,14 @@ on:
     branches-ignore: [main]
   pull_request:
   workflow_dispatch:
+  # pages.yml runs this and deploys the dist artifact built and tested here.
+  workflow_call:
 
 permissions:
   contents: read
 
 jobs:
-  quality:
+  static:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -25,9 +27,6 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Install Playwright browsers
-        run: npx playwright install --with-deps
-
       - name: Typecheck
         run: npm run typecheck
 
@@ -37,8 +36,112 @@ jobs:
       - name: Unit and integration tests
         run: npm test
 
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
       - name: Production build
         run: npm run build
 
+      - name: Upload dist
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist
+          if-no-files-found: error
+
+  e2e:
+    needs: build
+    runs-on: ubuntu-latest
+    # Keep the tag equal to the installed Playwright version.
+    container:
+      image: mcr.microsoft.com/playwright:v1.62.0-noble
+      options: --init --ipc=host
+    env:
+      # Firefox refuses to run as root with another user's HOME.
+      HOME: /root
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [chromium, firefox, webkit, mobile]
+        shard: [1, 2]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install PDF validators
+        run: apt-get update && apt-get install -y --no-install-recommends qpdf poppler-utils
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Download dist
+        uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist
+
       - name: End-to-end tests
-        run: npm run test:e2e
+        env:
+          E2E_SKIP_BUILD: "1"
+          PLAYWRIGHT_BLOB_OUTPUT_NAME: report-${{ matrix.project }}-${{ matrix.shard }}.zip
+        run: npx playwright test --project=${{ matrix.project }} --shard=${{ matrix.shard }}/2 --workers=2
+
+      - name: Upload report part
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: blob-report-${{ matrix.project }}-${{ matrix.shard }}
+          path: blob-report
+          retention-days: 1
+
+  e2e-report:
+    needs: e2e
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Download report parts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: blob-report-*
+          path: all-blob-reports
+          merge-multiple: true
+
+      - name: Merge into one HTML report
+        run: npx playwright merge-reports --reporter=html all-blob-reports
+
+      - name: Upload HTML report
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: playwright-report
+          retention-days: 14
