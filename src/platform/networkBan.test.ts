@@ -22,7 +22,9 @@ describe("network access outside platform/server.ts", () => {
     expect(await banned(code, "src/features/merge/demo.op.ts")).toBe(1);
   }, 20_000);
 
-  it("is allowed in the transport", async () => {
+  it("is allowed in the transport and in the service worker", async () => {
     expect(await banned('void fetch("/x");', "src/platform/server.ts")).toBe(0);
+    expect(await banned('void fetch("/x");', "src/offline/sw.ts")).toBe(0);
+    expect(await banned('void fetch("/x");', "src/offline/offline.ts")).toBe(1);
   });
 });
