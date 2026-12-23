@@ -42,6 +42,7 @@ export const routes: Route[] = [
   { route: "flatten", title: "Cố định nội dung", titleEn: "Flatten PDF", picker: "Chọn tệp", loaded: { action: "Cố định nội dung", actionEn: "Flatten PDF", kind: "pdf", files: 1, file: async () => pdfFile("a.pdf", (await formPdf()).bytes) } },
   { route: "redact", title: "Che và xóa nội dung", titleEn: "Redact PDF", picker: "Chọn tệp", loaded: { action: "Xóa vĩnh viễn 1 vùng", actionEn: "Permanently remove 1 area", kind: "pdf", files: 1, prepare: (page) => drawOnPage(page), confirm: /^(Xóa vĩnh viễn|Permanently remove)$/ } },
   { route: "sign", title: "Ký PDF", titleEn: "Sign PDF", picker: "Chọn tệp", loaded: { action: "Ký PDF", actionEn: "Sign PDF", kind: "pdf", files: 1, prepare: typeSignature } },
+  { route: "create-form", title: "Tạo biểu mẫu", titleEn: "Create form", picker: "Chọn tệp", loaded: { action: "Tạo biểu mẫu", actionEn: "Create form", kind: "pdf", files: 1, prepare: (page) => page.getByRole("radio", { name: /^(Ô chữ|Text box)$/ }).click() } },
 ];
 
 /** Places a typed signature in the middle of the page. */

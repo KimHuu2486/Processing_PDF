@@ -8,10 +8,13 @@ import { displayedToPage, frameOf } from "../../pdf/pageFrame";
 import { resolve } from "../../pdf/pageResources";
 import { pruneObjects } from "../../pdf/pruneObjects";
 import { isSigned } from "../../pdf/signatures";
+import { preloadTextFont } from "../../pdf/textFont";
 import { invalidInput, validatePageIndices } from "../../pdf/validation";
 import type { Message } from "../../platform/messages";
 import { defineOperation } from "../../platform/operation";
 import { createFormOperation, type FieldPlace, message, type NewField, optionsOf, placesOf } from "./operation";
+
+preloadTextFont();
 
 const name = (value: string) => PDFName.of(value);
 const PRINT = 4;
