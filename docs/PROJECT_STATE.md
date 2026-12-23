@@ -27,6 +27,7 @@ Phase 0 is complete. Phase 1 (foundation) and the component part of Phase 2 are 
 | `27c3cfb` | Charts in Office conversions, refusal of disguised embedded objects, number columns in PDF to Excel | Branch before the last fix: host 461 pass, image 506 pass, smoke and probes pass. The coordinator's workbook now shows its chart. The coordinator found that a part declared as UTF-7 with spaces around the equals sign skipped the checks; fixed with a regression test and confirmed refused in the image |
 | `c1f38ea` | Screens: 02, 04-10, 39, 40, 42-45, 65-67 | 1152 unit tests; E2E without failures: Chromium 308, mobile 229, Firefox 135, WebKit 135, operations 19 on Chromium. The coordinator rendered a watermark and a two-per-sheet result from the app, with landscape and rotated pages: as in the preview. Open: the background mode of `watermark` once showed the crash screen in an earlier mobile run, cause unknown, not seen again in 150 opens |
 | `d86e5ae` | Screens: 11 (browser part), 14, 17, 18, 22-25, 27-29, 32, 33, 35, 47, 48, 63, 64, 68-70 | 1238 unit tests; E2E without failures: Chromium 465, mobile 353, Firefox 202, WebKit 202, operations 19 on Chromium. The coordinator opened a PowerPoint result in LibreOffice and compared a compressed file with its source: no pixel differs at 60 dpi. Not tested: the real print dialog for 24, Microsoft PowerPoint |
+| `c275685` | Viewer (62), installable and offline (74) | 1321 unit tests; E2E without failures: Chromium 504, mobile 388, Firefox 231, WebKit 231 (one of them rerun, because the container was read-only), operations 19 on Chromium. With the server switched off after one visit, the coordinator used a tool that had never been opened. Not tested: a real phone, a real installation, real print dialogs |
 
 ## Branches
 
@@ -49,7 +50,6 @@ Orca Run `run_88250ce04100`. Each worker has its own worktree and branch `KimHuu
 
 | Task | Model | Branch | Owns |
 |---|---|---|---|
-| Viewer (62), installable and offline (74) | Opus 5.6 | `v2-viewer-offline` | `src/features/viewer`, `public/`, service worker, `index.html` |
 | Job API client, consent, screens: 12, 15, 19-21, 30, 31, 34, 36, 54; `render.yaml`, `DEPLOYMENT.md` | Opus 5.6 | `v2-server-connect` | `src/platform`, those tool folders |
 | Screens: 49-53, 55-61, shared editor layer | Opus 5.6 | `v2-screens-secure` | Those tool folders, `src/features/shared/editor` |
 
