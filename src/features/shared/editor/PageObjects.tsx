@@ -188,7 +188,8 @@ export function PageObjects<T extends EditorObject>({
     <div
       ref={layer}
       data-page-objects
-      className={cn("@container absolute inset-0", canDraw && "cursor-crosshair touch-none")}
+      // Pages are white in every theme, so the selection keeps its dark colour.
+      className={cn("@container absolute inset-0 [--select:#1f5fbf]", canDraw && "cursor-crosshair touch-none")}
       onPointerDown={(event) => {
         if (canDraw && event.button === 0) begin(event);
       }}
