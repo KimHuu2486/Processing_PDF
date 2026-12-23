@@ -1,8 +1,16 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { JobError, toJobErrorInfo } from "./errors";
 
 describe("toJobErrorInfo", () => {
+  it("keeps the details of an error made by a second copy of this module", async () => {
+    vi.resetModules();
+    const copy = await import("./errors");
+    expect(copy.JobError).not.toBe(JobError);
+    const error = new copy.JobError("unsupported-file", { file: "a.webp" });
+    expect(toJobErrorInfo(error)).toEqual(error.info);
+  });
+
   it("keeps the structured fields of a JobError", () => {
     const error = new JobError("encrypted-pdf", { file: "a.pdf", diagnostic: "Encrypt dictionary" });
     expect(toJobErrorInfo(error)).toEqual({
