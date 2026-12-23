@@ -4,7 +4,7 @@ Resume point for the PDF Tools v2 expansion.
 
 ## Current phase
 
-Phase 0 is complete. Phase 1 (foundation) and the component part of Phase 2 are in progress.
+Phases 0 and 1 are complete. 37, 38, 46, 71 and 72 are being built, and the shared features 75, 76, 78 and 83 are being checked. All other capabilities have a screen; see `FEATURE_MATRIX.md`.
 
 ## Integration milestones
 
@@ -52,7 +52,7 @@ Orca Run `run_88250ce04100`. Each worker has its own worktree and branch `KimHuu
 | Task | Model | Branch | Owns |
 |---|---|---|---|
 | Batch (71), workflows (72), check of 73, 75-83, 85 | Opus 5.6 | `v2-batch-workflow` | `src/features/workflows`, additions to `src/platform` and `src/features/shared` |
-| Screens: 49-53, 55-61, shared editor layer | Opus 5.6 | `v2-screens-secure` | Those tool folders, `src/features/shared/editor` |
+| Edit (37), annotate (38), hyperlinks (46) | Opus 5.6 | `v2-edit-annotate` | `src/features/edit`, `src/features/annotate`, additions to the shared editor layer |
 
 ## Releases
 
@@ -70,8 +70,8 @@ Orca Run `run_88250ce04100`. Each worker has its own worktree and branch `KimHuu
 
 ## Next steps
 
-1. Build 37, 38, 46 and 62, which have no operations yet, on the shared editor layer.
-2. Rewrite `src/platform/server.ts` for the job API (it still assumes one request per job) and add the upload consent dialog.
-3. Add Office, compression and conversion tools to the backend as separate modules. First decide how to accept Office files with embedded workbooks, which the nested-archive check refuses, and keep a tool from reading the files of other jobs, since tools share the service's user.
-4. Build screens for the Phase 3 operations on the new layouts.
-5. Hardening: update Vite, Vitest and ESLint for the development-tool advisories reported by `npm audit`. Production dependencies report none.
+1. Merge batch and workflows (71, 72) and the check of 73, 75-83 and 85, then editing, annotations and links (37, 38, 46).
+2. Merge `main` into the integration branch and add `e2e/operations` to CI.
+3. Independent reviews of security and redaction, with real scans and Office exports.
+4. Update Vite, Vitest and ESLint for the development-tool advisories reported by `npm audit`. Production dependencies report none.
+5. Finish `SECURITY.md`, `CLAUDE.md` and the README.
