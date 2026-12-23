@@ -8,6 +8,7 @@ import {
 
 import { formatPages } from "../../pdf/copyWarnings";
 import { loadPdf } from "../../pdf/document";
+import { jpegHeader } from "../../pdf/jpegHeader";
 import { suffixedFileName } from "../../pdf/naming";
 import { createImageFinder } from "../../pdf/pageImages";
 import { resolve } from "../../pdf/pageResources";
@@ -25,18 +26,6 @@ interface Picture {
   readonly extension: string;
 }
 
-const START_OF_FRAME = new Set([0xc0, 0xc1, 0xc2, 0xc3, 0xc5, 0xc6, 0xc7, 0xc9, 0xca, 0xcb, 0xcd, 0xce, 0xcf]);
-
-/** Number of colour components, or undefined if this is not a whole JPEG header. */
-function jpegComponents(bytes: Uint8Array): number | undefined {
-  for (let at = 2; bytes[0] === 0xff && bytes[1] === 0xd8 && at + 9 < bytes.length; ) {
-    if (bytes[at] !== 0xff) return undefined;
-    if (START_OF_FRAME.has(bytes[at + 1])) return bytes[at + 9];
-    at += bytes[at + 1] === 0xff ? 1 : 2 + (bytes[at + 2] << 8) + bytes[at + 3];
-  }
-  return undefined;
-}
-
 /** The file as it was before it was put into the PDF, unless the PDF changes its look. */
 function originalPicture(context: PDFContext, stream: PDFStream): Picture | null {
   const has = (key: string) => resolve(context, stream.dict.get(PDFName.of(key))) !== undefined;
@@ -50,7 +39,7 @@ function originalPicture(context: PDFContext, stream: PDFStream): Picture | null
   const { bytes, imageFilter } = decoded;
   const blob = (type: string) => new Blob([bytes as Uint8Array<ArrayBuffer>], { type });
   if (imageFilter === "DCTDecode" || imageFilter === "DCT") {
-    const components = jpegComponents(bytes);
+    const components = jpegHeader(bytes)?.components;
     // Viewers undo the inversion of CMYK files themselves; for others /Decode matters.
     if (!components || (components !== 4 && has("Decode"))) return null;
     return { blob: blob("image/jpeg"), extension: ".jpg" };
