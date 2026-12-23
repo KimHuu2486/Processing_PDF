@@ -46,7 +46,9 @@ export function Menu({ trigger, title, sections }: MenuProps) {
           {shown.map((section, index) => (
             <MenuSection
               key={section.id}
-              id={section.id}
+              // Sections and items share one key space. A section with the id of its own item would
+              // contain itself, and the next update of the open menu would never end.
+              id={`section:${section.id}`}
               aria-label={section.title ?? title}
               selectionMode={section.selection ? "single" : "none"}
               disallowEmptySelection

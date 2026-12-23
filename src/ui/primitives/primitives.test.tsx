@@ -196,6 +196,20 @@ describe("Checkbox and Switch", () => {
 });
 
 describe("Menu", () => {
+  it("updates while open when a section and its item have the same id", async () => {
+    const menu = (label: string) => (
+      <Menu
+        trigger={<Button>More</Button>}
+        title="More"
+        sections={[{ id: "pin", items: [{ id: "pin", label }] }]}
+      />
+    );
+    const { user, rerender } = renderUi(menu("Ghim"));
+    await user.click(screen.getByRole("button", { name: "More" }));
+    rerender(menu("Pin"));
+    expect(screen.getByRole("menuitem", { name: "Pin" })).toBeInTheDocument();
+  });
+
   const items = (count: number, onAction = vi.fn()) =>
     Array.from({ length: count }, (_, index) => ({
       id: `i${index}`,

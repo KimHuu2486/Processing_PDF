@@ -42,6 +42,10 @@ for (const look of LOOKS) {
       else await load(page, route);
       expect(await violations(page)).toEqual([]);
       await run(page, route);
+      // The page scrolls to the result. Without room for everything, a row half under the sticky
+      // header would count as a small target.
+      const { width } = page.viewportSize()!;
+      await page.setViewportSize({ width, height: 2400 });
       expect(await violations(page)).toEqual([]);
     });
   }
