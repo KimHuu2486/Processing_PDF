@@ -259,6 +259,42 @@ export async function colorPdf(seed = 1) {
   return { bytes: await bytesOf(document), token };
 }
 
+/** Pages full of text lines, each page turned by its own angle in degrees. */
+export async function tiltedPdf(angles: number[]): Promise<Buffer> {
+  const document = await create();
+  const font = await document.embedFont(StandardFonts.Helvetica);
+  for (const angle of angles) {
+    const page = document.addPage([595, 842]);
+    const [cos, sin] = [Math.cos((angle * Math.PI) / 180), Math.sin((angle * Math.PI) / 180)];
+    for (let line = 0; line < 30; line += 1) {
+      const down = 330 - line * 22;
+      page.drawText("The quick brown fox jumps over the lazy dog and runs away", {
+        x: 297 - 200 * cos - down * sin,
+        y: 421 - 200 * sin + down * cos,
+        size: 14,
+        font,
+        rotate: degrees(angle),
+      });
+    }
+  }
+  return bytesOf(document);
+}
+
+/** One table with drawn lines around its cells. */
+export async function tablePdf(rows: string[][]): Promise<Buffer> {
+  const document = await create();
+  const page = document.addPage([595, 842]);
+  const [left, top, width, height] = [60, 760, 140, 28];
+  rows.forEach((row, line) =>
+    row.forEach((text, column) => {
+      const [x, y] = [left + column * width, top - (line + 1) * height];
+      page.drawRectangle({ x, y, width, height, borderWidth: 1, borderColor: rgb(0, 0, 0) });
+      page.drawText(text, { x: x + 8, y: y + 9, size: 12 });
+    }),
+  );
+  return bytesOf(document);
+}
+
 /** F16: standard and unknown fonts referenced without an embedded font program. */
 export async function unembeddedFontPdf(seed = 1) {
   const document = await create();

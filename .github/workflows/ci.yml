@@ -54,7 +54,10 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      # Set the repository variable to connect GitHub Pages to a backend. See docs/DEPLOYMENT.md.
       - name: Production build
+        env:
+          VITE_API_ORIGIN: ${{ vars.VITE_API_ORIGIN }}
         run: npm run build
 
       - name: Upload dist
@@ -104,6 +107,7 @@ jobs:
       - name: End-to-end tests
         env:
           E2E_SKIP_BUILD: "1"
+          VITE_API_ORIGIN: ${{ vars.VITE_API_ORIGIN }}
           PLAYWRIGHT_BLOB_OUTPUT_NAME: report-${{ matrix.project }}-${{ matrix.shard }}.zip
         run: npx playwright test --project=${{ matrix.project }} --shard=${{ matrix.shard }}/2 --workers=2
 
@@ -114,6 +118,45 @@ jobs:
           name: blob-report-${{ matrix.project }}-${{ matrix.shard }}
           path: blob-report
           retention-days: 1
+
+  # Runs on the host, because it starts the backend in a container of its own.
+  e2e-server:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install PDF validators
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends qpdf poppler-utils
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install browsers
+        run: npx playwright install --with-deps chromium firefox webkit
+
+      - name: Build the backend image
+        run: docker build --tag pdf-tools-backend:e2e backend
+
+      - name: End-to-end tests with the server
+        env:
+          E2E_BACKEND_IMAGE: pdf-tools-backend:e2e
+        run: npm run test:e2e:server
+
+      - name: Upload report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report-server
+          path: playwright-report
+          retention-days: 14
 
   e2e-report:
     needs: e2e

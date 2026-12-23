@@ -6,6 +6,7 @@
 | `npm run lint` | ESLint, no warnings allowed |
 | `npm test` | Vitest unit and component tests (`src/**`) |
 | `npm run test:e2e` | Production build, then Playwright on four projects |
+| `npm run test:e2e:server` | The tools that need the server, against the real backend in Docker |
 
 E2E needs `npx playwright install` once, plus `qpdf` and `poppler-utils`. Without the two
 PDF tools, tests that validate output are skipped locally and fail in CI (`CI` set).
@@ -23,6 +24,31 @@ PDF tools, tests that validate output are skipped locally and fail in CI (`CI` s
 used by Render and GitHub Pages. A server already on the port is an error unless
 `E2E_REUSE_SERVER` is set, so another worktree's build is never tested by accident.
 
+## Tools that need the server
+
+`npm run test:e2e:server` builds the app for a local backend, builds the backend image and starts it
+with the memory of the free plan. The first image build downloads LibreOffice and Java.
+
+```
+browser ─ app :4189        browser ─ proxy :4190 ─ backend container :18330
+```
+
+The proxy gives each test another client address, so the real limits apply per test. With
+`server.set("asleep" | "down" | "cut")` it fails like a hosting service does.
+
+| Spec | Content |
+|---|---|
+| `tools.server.ts` | Every tool with a real conversion; the result is opened and checked |
+| `jobs.server.ts` | Consent, sleeping and missing server, full queue, limits, cancelling, lost network, Local-only mode |
+| `screens.server.ts` | Widths, accessibility, both themes and languages, keyboard |
+
+- One worker, because the backend runs one job at a time and some tests fill its queue.
+- `E2E_BACKEND_IMAGE=<image>` uses an existing image. `E2E_SKIP_BUILD=1` reuses the last app build.
+- `E2E_PORT`, `E2E_API_PORT` and `E2E_BACKEND_PORT` change the ports. A changed `E2E_API_PORT` needs a new app build.
+- If a run is killed, stop the container with `docker stop pdf-tools-e2e`.
+- Import `test` from `e2e/server/support`. It fails a test that contacts anything except the app and
+  its server, or that puts a job token into an address.
+
 ## Operations in real browsers
 
 `npx playwright test -c e2e/operations --project=chromium` runs operations without a tool
@@ -38,7 +64,7 @@ this suite yet.
 - One `e2e/<tool>.spec.ts` per tool; shell behaviour goes in `shell.spec.ts`.
 - Import `test` and `expect` from `./support/test`. Its automatic privacy check fails any test
   that requests something other than app files, sends a body, opens a socket or hits the CSP.
-  Only a tool that is meant to upload may set `test.use({ privacy: false })`.
+  Tools that upload are tested in `e2e/server` instead.
 - Navigate with relative URLs (`./#/merge`). `openTool`, `upload` and `expectPdfDownload` are
   in `./support/app`; `expectPdfDownload` also runs `validatePdf`.
 - `validatePdf(bytes)` (`./support/validate-pdf`) requires a clean `qpdf --check` and returns
@@ -76,5 +102,5 @@ The container runs as root, so the copy ends up with root-owned files; add
 ## CI
 
 `ci.yml` runs `static` (typecheck, lint, unit), `build`, `e2e` (four projects, two shards
-each, in the Playwright container, against the uploaded `dist`) and `e2e-report` (one merged
+each, in the Playwright container, against the uploaded `dist`), `e2e-server` (the server tools against the backend container) and `e2e-report` (one merged
 HTML report). `pages.yml` calls it and deploys that same `dist`.
