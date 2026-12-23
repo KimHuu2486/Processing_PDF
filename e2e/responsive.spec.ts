@@ -1,7 +1,7 @@
 import type { Locator, Page } from "@playwright/test";
 
 import { fitsViewport, openTool } from "./support/app";
-import { actionButton, downloadControl, load, routes, run, setLook, titleIn, type Look } from "./support/states";
+import { actionButton, load, resultControl, routes, run, setLook, titleIn, type Look } from "./support/states";
 import { expect, test } from "./support/test";
 
 const WIDTHS = [320, 360, 375, 390, 412, 430, 768, 1024, 1280, 1440, 1920];
@@ -55,7 +55,7 @@ for (const route of routes) {
     await run(page, route);
     for (const width of WIDTHS) {
       await resize(page, width);
-      await expectLayout(page, width, downloadControl(page, route));
+      await expectLayout(page, width, resultControl(page, route));
     }
   });
 }

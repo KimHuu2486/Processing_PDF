@@ -15,20 +15,22 @@ const MAX_HEIGHT = 420;
 
 export interface PreviewPaperProps {
   size: PageSize;
+  maxWidth?: number;
+  maxHeight?: number;
   /** Gets the width in screen pixels. Position content in shares of the paper. */
   children: (width: number) => ReactNode;
 }
 
 /** A sheet of paper that fits the screen. */
-export function PreviewPaper({ size, children }: PreviewPaperProps) {
+export function PreviewPaper({ size, maxWidth = MAX_WIDTH, maxHeight = MAX_HEIGHT, children }: PreviewPaperProps) {
   const [measure, space] = useElementSize();
   const aspect = size.width / size.height;
-  const width = Math.floor(Math.min(space.width, MAX_WIDTH, MAX_HEIGHT * aspect));
+  const width = Math.floor(Math.min(space.width, maxWidth, maxHeight * aspect));
   return (
     <div ref={measure} className="flex min-w-0 justify-center">
       {/* Paper is white in both themes, so marks on it keep the blue of the light one. */}
       <div
-        className="relative overflow-hidden bg-white ring-1 ring-border [--select:#1f5fbf]"
+        className="relative isolate overflow-hidden bg-white ring-1 ring-border [--select:#1f5fbf]"
         style={{ width, aspectRatio: aspect }}
       >
         {width > 0 && children(width)}

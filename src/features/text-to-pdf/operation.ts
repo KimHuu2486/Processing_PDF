@@ -3,7 +3,8 @@ import type { InputFile } from "../../platform/job";
 import { messagesOf } from "../../platform/messages";
 import { operationRef } from "../../platform/operation";
 
-export const message = messagesOf<typeof import("./messages.vi").default>();
+export type TextToPdfMessages = typeof import("./messages.vi").default;
+export const message = messagesOf<TextToPdfMessages>();
 
 /** Points, portrait. */
 export const PAGE_SIZES = { a4: [595.28, 841.89], letter: [612, 792] } as const;

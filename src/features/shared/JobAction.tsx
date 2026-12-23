@@ -81,9 +81,15 @@ export function JobAction({
       const { files } = job;
       const [first] = files;
       const isSingle = files.length === 1;
+      const startOver = {
+        label: t("core.result.start-over"),
+        onAction: () => (job.isUnsaved ? setAsking(true) : onStartOver()),
+      };
       const results = files.map(({ name, blob, mimeType }) => new File([blob], name, { type: mimeType }));
       const warnings = job.warnings.map(text);
       if (zip.status === "failed") warnings.push(t("core.result.zip-failed"));
+      // The screen itself shows what was found, and there is nothing to download.
+      if (!first) return { kind: "done", title: doneTitle, note, warnings, startOver };
       return {
         kind: "done",
         title: doneTitle,
@@ -115,10 +121,7 @@ export function JobAction({
               onAction: () => sendFilesTo(id, results),
             })),
         },
-        startOver: {
-          label: t("core.result.start-over"),
-          onAction: () => (job.isUnsaved ? setAsking(true) : onStartOver()),
-        },
+        startOver,
       };
     }
     return {

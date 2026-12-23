@@ -1,9 +1,10 @@
+import { globSync } from "node:fs";
+
 import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
 
 import { makePdf } from "./fixtures";
 import { fitsViewport, openTool, pdfFile, upload } from "./support/app";
-import { routes } from "./support/states";
 import { expect, test } from "./support/test";
 
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
@@ -20,9 +21,7 @@ async function choose(page: Page, item: string) {
 test("the home page lists every tool that works, and nothing else", async ({ page }) => {
   await openTool(page, "", "Công cụ PDF");
   const links = page.getByRole("main").getByRole("listitem").getByRole("link");
-  // Some tools have several routes, one for each mode.
-  const tools = new Set(routes.filter(({ loaded }) => loaded).map(({ route }) => route.split("?")[0]));
-  await expect(links).toHaveCount(tools.size);
+  await expect(links).toHaveCount(globSync("src/features/*/tool.ts").length);
   await expect(page.getByText("By KimHuu", { exact: true })).toBeVisible();
   expect(await fitsViewport(page)).toBe(true);
   expect(await violations(page)).toEqual([]);

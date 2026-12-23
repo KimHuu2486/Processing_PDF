@@ -1,6 +1,6 @@
 // Page actions shared by the tool specs.
 import { PDFDocument } from "@cantoo/pdf-lib";
-import type { Download, Page } from "@playwright/test";
+import type { Download, Locator, Page } from "@playwright/test";
 import { unzipSync } from "fflate";
 
 import { makePng } from "../fixtures";
@@ -35,21 +35,23 @@ export async function upload(page: Page, files: UploadFile | UploadFile[]) {
   await page.locator('input[type="file"]').first().setInputFiles(files);
 }
 
-async function readDownload(download: Download): Promise<Buffer> {
+/** Bytes of what a link or button downloads. */
+export async function downloadBytes(page: Page, control: Locator): Promise<{ download: Download; bytes: Buffer }> {
+  await expect(control).toBeVisible({ timeout: 20_000 });
+  const downloadPromise = page.waitForEvent("download");
+  await control.click();
+  const download = await downloadPromise;
   const chunks: Buffer[] = [];
   for await (const chunk of await download.createReadStream()) chunks.push(Buffer.from(chunk));
-  return Buffer.concat(chunks);
+  return { download, bytes: Buffer.concat(chunks) };
 }
 
 /** Downloads a result of several PDF files. Returns the text of each page by file name, without line ends. */
 export async function expectZipDownload(page: Page): Promise<Record<string, string[]>> {
-  const button = page.getByRole("button", { name: "Tải tất cả (ZIP)" });
-  await expect(button).toBeVisible({ timeout: 20_000 });
-  const downloadPromise = page.waitForEvent("download");
-  await button.click();
-  const entries = Object.entries(unzipSync(await readDownload(await downloadPromise)));
+  const { bytes } = await downloadBytes(page, page.getByRole("button", { name: "Tải tất cả (ZIP)" }));
+  const entries = Object.entries(unzipSync(bytes));
   return Object.fromEntries(
-    await Promise.all(entries.map(async ([name, bytes]) => [name, textOf(await validatePdf(Buffer.from(bytes)))] as const)),
+    await Promise.all(entries.map(async ([name, file]) => [name, textOf(await validatePdf(Buffer.from(file)))] as const)),
   );
 }
 
@@ -59,12 +61,8 @@ export const textOf = ({ pages }: PdfReport) => pages.map((text) => text.trim())
 /** Downloads the result and runs it through validatePdf before returning its bytes and text. */
 export async function expectPdfDownload(page: Page): Promise<{ download: Download; bytes: Buffer; pages: string[] }> {
   const link = page.getByRole("link", { name: "Tải xuống", exact: true });
-  await expect(link).toBeVisible({ timeout: 20_000 });
-  const downloadPromise = page.waitForEvent("download");
-  await link.click();
-  const download = await downloadPromise;
+  const { download, bytes } = await downloadBytes(page, link);
   expect(download.suggestedFilename()).toMatch(/\.pdf$/i);
-  const bytes = await readDownload(download);
   expect(bytes.subarray(0, 4).toString("ascii")).toBe("%PDF");
   return { download, bytes, pages: textOf(await validatePdf(bytes)) };
 }
@@ -107,4 +105,18 @@ export async function removeFile(page: Page, name: string) {
 export async function pageSizes(bytes: Buffer): Promise<[number, number][]> {
   const document = await PDFDocument.load(bytes);
   return document.getPages().map((page) => [Math.round(page.getWidth()), Math.round(page.getHeight())]);
+}
+
+/** Picks an option of a segmented control, by clicking what the user sees. */
+export async function choose(page: Page, option: string): Promise<void> {
+  await page.locator("label").filter({ has: page.getByRole("radio", { name: option, exact: true }) }).click();
+}
+
+/** Counts calls of the print dialog on the page's frame instead of opening it. */
+export async function holdPrinting(page: Page): Promise<void> {
+  await page.locator("iframe").evaluate((frame) => {
+    (frame as HTMLIFrameElement).contentWindow!.print = () => {
+      frame.dataset.printed = `${Number(frame.dataset.printed ?? 0) + 1}`;
+    };
+  });
 }

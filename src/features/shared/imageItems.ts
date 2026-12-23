@@ -9,6 +9,8 @@ export type SelectedImage = {
   file: File;
   previewUrl: string;
   rotation: PageRotation;
+  /** Something that the image refers to is outside its file and does not show. */
+  isPartial?: boolean;
 };
 
 function imageError(key: "core.input.image-corrupt" | "core.input.image-undecodable") {
