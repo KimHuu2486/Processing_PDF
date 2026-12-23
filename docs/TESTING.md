@@ -102,5 +102,5 @@ The container runs as root, so the copy ends up with root-owned files; add
 ## CI
 
 `ci.yml` runs `static` (typecheck, lint, unit), `build`, `e2e` (four projects, two shards
-each, in the Playwright container, against the uploaded `dist`), `e2e-server` (the server tools against the backend container) and `e2e-report` (one merged
-HTML report). `pages.yml` calls it and deploys that same `dist`.
+each, in the Playwright container, against the uploaded `dist`), `e2e-server` (the server tools against
+the backend container) and `e2e-report` (one merged HTML report). `pages.yml` calls it and deploys that same `dist`.
