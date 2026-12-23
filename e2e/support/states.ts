@@ -21,6 +21,8 @@ export interface Route {
     file?: () => UploadFile | Promise<UploadFile>;
     /** Steps between opening the file and the main action. */
     prepare?: (page: Page) => Promise<void>;
+    /** Button of the question that the action asks first. */
+    confirm?: RegExp;
     /** Opens the result. */
     password?: string;
   };
@@ -38,7 +40,19 @@ export const routes: Route[] = [
   { route: "protect", title: "Đặt mật khẩu", titleEn: "Protect PDF", picker: "Chọn tệp", loaded: { action: "Đặt mật khẩu", actionEn: "Protect PDF", kind: "pdf", files: 1, file: async () => pdfFile("a.pdf", await makePdf(2)), prepare: (page) => page.getByLabel(/^(Mật khẩu mở tệp|Password to open the file)$/).fill("mat-khau"), password: "mat-khau" } },
   { route: "unlock", title: "Gỡ mật khẩu", titleEn: "Unlock PDF", picker: "Chọn tệp", loaded: { action: "Gỡ mật khẩu", actionEn: "Remove password", kind: "pdf", files: 1, file: async () => pdfFile("a.pdf", (await encryptedPdfs()).userPassword.bytes), prepare: (page) => page.getByLabel(/^(Mật khẩu của tệp|Password of the file)$/).fill("mat-khau") } },
   { route: "flatten", title: "Cố định nội dung", titleEn: "Flatten PDF", picker: "Chọn tệp", loaded: { action: "Cố định nội dung", actionEn: "Flatten PDF", kind: "pdf", files: 1, file: async () => pdfFile("a.pdf", (await formPdf()).bytes) } },
+  { route: "redact", title: "Che và xóa nội dung", titleEn: "Redact PDF", picker: "Chọn tệp", loaded: { action: "Xóa vĩnh viễn 1 vùng", actionEn: "Permanently remove 1 area", kind: "pdf", files: 1, prepare: (page) => drawOnPage(page), confirm: /^(Xóa vĩnh viễn|Permanently remove)$/ } },
 ];
+
+/** Draws a box in the middle of the page on screen, in shares of its size. */
+export async function drawOnPage(page: Page, [left, top, right, bottom] = [0.2, 0.05, 0.7, 0.15]) {
+  const layer = page.locator("[data-page-objects]");
+  await layer.scrollIntoViewIfNeeded();
+  const box = (await layer.boundingBox())!;
+  await page.mouse.move(box.x + box.width * left, box.y + box.height * top);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width * right, box.y + box.height * bottom, { steps: 4 });
+  await page.mouse.up();
+}
 
 /** Uploads `files` files of `pages` pages whose names start with `stem`, and waits for the preview. */
 export async function load(page: Page, route: Route, { stem = "tai-lieu", files = route.loaded!.files, pages = 2 } = {}) {
@@ -71,6 +85,8 @@ export async function run(page: Page, route: Route) {
     await page.keyboard.press("Shift+ArrowDown");
   }
   await actionButton(page, route).click();
+  const { confirm } = route.loaded!;
+  if (confirm) await page.getByRole("alertdialog").getByRole("button", { name: confirm }).click();
   await expect(page.getByRole("link", { name: /^(Tải xuống|Download)$/ })).toBeVisible({ timeout: 20_000 });
 }
 
