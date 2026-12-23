@@ -9,6 +9,7 @@ import {
   ResultDownload,
   ToolLayout,
 } from "../../components";
+import type { Message } from "../../platform/messages";
 import {
   defaultOutputName,
   fileToImageInput,
@@ -30,7 +31,7 @@ import { bytesLabel, makeJobId } from "../shared/toolUtils";
 export function ImagesToPdfTool() {
   const [items, setItems] = useState<SelectedImage[]>([]);
   const [outputName, setOutputName] = useState("images.pdf");
-  const [inputError, setInputError] = useState<string | null>(null);
+  const [inputError, setInputError] = useState<Message | string | null>(null);
   const itemsRef = useRef(items);
   const job = usePdfJob();
 

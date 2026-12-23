@@ -9,6 +9,7 @@ import {
   ResultDownload,
   ToolLayout,
 } from "../../components";
+import type { Message } from "../../platform/messages";
 import {
   defaultOutputName,
   sanitizePdfFilename,
@@ -33,7 +34,7 @@ export function SplitTool() {
   const [end, setEnd] = useState(1);
   const [outputName, setOutputName] = useState("pages_1-1.pdf");
   const [outputNameCustomized, setOutputNameCustomized] = useState(false);
-  const [inputError, setInputError] = useState<string | null>(null);
+  const [inputError, setInputError] = useState<Message | string | null>(null);
   const job = usePdfJob();
   const admission = useFileAdmission({
     kind: "pdf",

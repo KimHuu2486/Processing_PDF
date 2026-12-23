@@ -11,6 +11,7 @@ import {
   SortableGrid,
   ToolLayout,
 } from "../../components";
+import type { Message } from "../../platform/messages";
 import {
   defaultOutputName,
   sanitizePdfFilename,
@@ -46,7 +47,7 @@ export function OrganizeTool() {
   const [source, setSource] = useState<OrganizeSource | null>(null);
   const [pages, setPages] = useState<PageRef[]>([]);
   const [outputName, setOutputName] = useState("organized.pdf");
-  const [inputError, setInputError] = useState<string | null>(null);
+  const [inputError, setInputError] = useState<Message | string | null>(null);
   const job = usePdfJob();
   const admission = useFileAdmission({
     kind: "pdf",

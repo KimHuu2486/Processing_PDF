@@ -2,6 +2,7 @@ import { ArrowLeft, Info, ShieldCheck } from "lucide-react";
 import { type ReactNode } from "react";
 
 import { cn } from "../lib/cn";
+import { useI18n } from "../platform/i18n";
 import { ResetButton } from "./Feedback";
 
 export interface ToolLayoutProps {
@@ -27,6 +28,7 @@ export function ToolLayout({
   notice,
   className,
 }: ToolLayoutProps) {
+  const { t } = useI18n();
   const hasCustomNotice = notice !== undefined && typeof notice !== "string";
 
   return (
@@ -36,7 +38,7 @@ export function ToolLayout({
         className="inline-flex min-h-11 items-center gap-2 rounded-lg px-2 text-sm font-semibold text-slate-600 hover:bg-slate-100 hover:text-slate-950 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
       >
         <ArrowLeft className="size-4" aria-hidden="true" />
-        Tất cả công cụ
+        {t("core.tool.all")}
       </a>
 
       <header className="mt-5 flex flex-col gap-5 border-b border-slate-200 pb-7 sm:flex-row sm:items-start sm:justify-between">
@@ -82,8 +84,7 @@ export function ToolLayout({
             />
           )}
           <p className="text-pretty">
-            {notice ??
-              "Xử lý hoàn toàn trên thiết bị. Tệp không được tải lên máy chủ."}
+            {notice ?? t("core.tool.local-notice")}
           </p>
         </div>
       )}

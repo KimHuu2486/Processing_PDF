@@ -3,7 +3,7 @@ export * from "./Dialog";
 export * from "./ErrorBoundary";
 export * from "./Feedback";
 export * from "./FileDropzone";
-export * from "./OutputFileNameField";
+export * from "./JobStatus";
 export * from "./SortableGrid";
 export * from "./ToolLayout";
 export * from "./Warnings";

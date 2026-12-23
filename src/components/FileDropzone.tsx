@@ -3,12 +3,14 @@ import { useRef, useState } from "react";
 import { DropZone, FileTrigger } from "react-aria-components";
 
 import { cn } from "../lib/cn";
+import { useI18n } from "../platform/i18n";
+import { coreMessage, type Message } from "../platform/messages";
 import { Button } from "./Button";
 
 export interface FileDropzoneProps {
   accept: readonly string[];
   onFiles: (files: File[]) => void | Promise<void>;
-  onError?: (message: string) => void;
+  onError?: (message: Message) => void;
   multiple?: boolean;
   disabled?: boolean;
   camera?: "user" | "environment";
@@ -25,11 +27,13 @@ export function FileDropzone({
   multiple = false,
   disabled = false,
   camera,
-  title = "Thả tệp vào đây",
-  description = "Tệp chỉ được xử lý trong trình duyệt của bạn.",
-  buttonLabel = "Chọn tệp",
+  title,
+  description,
+  buttonLabel,
   className,
 }: FileDropzoneProps) {
+  const { t } = useI18n();
+  const heading = title ?? t("core.dropzone.title");
   const [isReadingDrop, setIsReadingDrop] = useState(false);
   const readingRef = useRef(false);
   const isDisabled = disabled || isReadingDrop;
@@ -54,7 +58,7 @@ export function FileDropzone({
     try {
       await dispatchFiles(files);
     } catch {
-      onError?.("Không thể đọc tệp đã chọn. Vui lòng thử lại.");
+      onError?.(coreMessage("core.input.selection-failed"));
     } finally {
       finishReading();
     }
@@ -62,7 +66,7 @@ export function FileDropzone({
 
   return (
     <DropZone
-      aria-label={title}
+      aria-label={heading}
       isDisabled={isDisabled}
       getDropOperation={() => (isDisabled ? "cancel" : "copy")}
       onDrop={async (event) => {
@@ -75,7 +79,7 @@ export function FileDropzone({
           );
           if (files.length > 0) await dispatchFiles(files);
         } catch {
-          onError?.("Không thể đọc tệp được thả. Vui lòng thử lại.");
+          onError?.(coreMessage("core.input.drop-failed"));
         } finally {
           finishReading();
         }
@@ -99,10 +103,10 @@ export function FileDropzone({
         {camera ? <FilePlus2 className="size-7" /> : <UploadCloud className="size-7" />}
       </div>
       <h2 className="mt-4 text-balance text-lg font-bold text-slate-950">
-        {title}
+        {heading}
       </h2>
       <p className="mt-2 max-w-md text-pretty text-sm leading-6 text-slate-600">
-        {description}
+        {description ?? t("core.dropzone.description")}
       </p>
       <FileTrigger
         acceptedFileTypes={accept}
@@ -117,11 +121,13 @@ export function FileDropzone({
           className="mt-5"
           isDisabled={isDisabled}
         >
-          {isReadingDrop ? "Đang đọc tệp…" : buttonLabel}
+          {isReadingDrop
+            ? t("core.dropzone.reading")
+            : (buttonLabel ?? t("core.dropzone.button"))}
         </Button>
       </FileTrigger>
       <p className="mt-3 text-pretty text-xs text-slate-500">
-        Bạn cũng có thể kéo và thả tệp vào vùng này.
+        {t("core.dropzone.hint")}
       </p>
     </DropZone>
   );

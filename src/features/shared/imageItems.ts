@@ -1,5 +1,8 @@
-import type { PageRotation } from "../../pdf/types";
 import { detectImageMimeType } from "../../pdf/imageFormat";
+import type { ImageInput, ImageMimeType, PageRotation } from "../../pdf/types";
+import { JobError } from "../../platform/errors";
+import { coreMessage } from "../../platform/messages";
+import { toInputFile } from "./inputFile";
 
 export type SelectedImage = {
   id: string;
@@ -7,6 +10,10 @@ export type SelectedImage = {
   previewUrl: string;
   rotation: PageRotation;
 };
+
+function imageError(key: "core.input.image-corrupt" | "core.input.image-undecodable") {
+  return new JobError("unsupported-file", { message: coreMessage(key) });
+}
 
 export async function selectImage(file: File, signal?: AbortSignal): Promise<SelectedImage> {
   signal?.throwIfAborted();
@@ -27,16 +34,16 @@ export async function selectImage(file: File, signal?: AbortSignal): Promise<Sel
       const abort = () => {
         cleanup();
         image.src = "";
-        reject(new DOMException("Đã hủy đọc ảnh.", "AbortError"));
+        reject(new DOMException("Aborted", "AbortError"));
       };
       image.onload = () => {
         cleanup();
         if (image.naturalWidth > 0 && image.naturalHeight > 0) resolve();
-        else reject(new Error("Không thể đọc ảnh. File có thể bị hỏng."));
+        else reject(imageError("core.input.image-corrupt"));
       };
       image.onerror = () => {
         cleanup();
-        reject(new Error("Không thể đọc ảnh. File có thể bị hỏng hoặc trình duyệt không hỗ trợ cách mã hóa này."));
+        reject(imageError("core.input.image-undecodable"));
       };
       signal?.addEventListener("abort", abort, { once: true });
       image.src = previewUrl;
@@ -47,6 +54,15 @@ export async function selectImage(file: File, signal?: AbortSignal): Promise<Sel
     URL.revokeObjectURL(previewUrl);
     throw error;
   }
+}
+
+/** The file type was set from the image's own bytes when it was selected. */
+export function toImageInput(image: SelectedImage): ImageInput {
+  return {
+    ...toInputFile(image, image.id),
+    mimeType: image.file.type as ImageMimeType,
+    rotation: image.rotation,
+  };
 }
 
 export function releaseSelectedImage(image: SelectedImage) {

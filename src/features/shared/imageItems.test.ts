@@ -2,8 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { makePng } from "../../../e2e/fixtures";
-import { fileToImageInput } from "../../pdf/validation";
-import { releaseSelectedImage, selectImage } from "./imageItems";
+import { releaseSelectedImage, selectImage, toImageInput } from "./imageItems";
 
 describe("image admission", () => {
   let decodeFails = false;
@@ -29,14 +28,14 @@ describe("image admission", () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it("rejects empty and fake image files at admission", async () => {
-    await expect(selectImage(new File([], "empty.png"))).rejects.toThrow(/rỗng/);
-    await expect(selectImage(new File(["not JPEG"], "fake.jpg", { type: "image/jpeg" }))).rejects.toThrow(/JPG|PNG|định dạng/);
+    await expect(selectImage(new File([], "empty.png"))).rejects.toMatchObject({ info: { message: { key: "core.input.empty-image-file" } } });
+    await expect(selectImage(new File(["not JPEG"], "fake.jpg", { type: "image/jpeg" }))).rejects.toMatchObject({ code: "unsupported-file" });
   });
 
   it("rejects a truncated PNG with a valid signature and releases its URL", async () => {
     decodeFails = true;
     const revoke = vi.spyOn(URL, "revokeObjectURL");
-    await expect(selectImage(new File([new Uint8Array(makePng().subarray(0, 24))], "broken.png"))).rejects.toThrow(/đọc ảnh/);
+    await expect(selectImage(new File([new Uint8Array(makePng().subarray(0, 24))], "broken.png"))).rejects.toMatchObject({ info: { message: { key: "core.input.image-undecodable" } } });
     expect(revoke).toHaveBeenCalledOnce();
     revoke.mockRestore();
   });
@@ -47,7 +46,7 @@ describe("image admission", () => {
     expect(selected.file.type).toBe("image/png");
     expect(selected.file.name).toBe("photo.jpg");
     expect(await selected.file.arrayBuffer()).toEqual(await original.arrayBuffer());
-    expect((await fileToImageInput(selected.file)).mimeType).toBe("image/png");
+    expect(toImageInput(selected).mimeType).toBe("image/png");
     releaseSelectedImage(selected);
   });
 

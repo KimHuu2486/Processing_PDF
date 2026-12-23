@@ -1,6 +1,9 @@
 // @vitest-environment node
 import { PDFDocument } from "pdf-lib";
+import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { describe, expect, it } from "vitest";
+
+import { CJK_TEXT, makeCjkPdf, OWNER_PASSWORD_PDF } from "../../test/pdfFixtures";
 
 // PDF.js's Node environment needs the polyfills shipped in its existing legacy build.
 await import("pdfjs-dist/legacy/build/pdf.mjs");
@@ -8,6 +11,8 @@ await import("pdfjs-dist/legacy/build/pdf.mjs");
 await import("pdfjs-dist/build/pdf.worker.mjs");
 const { loadPdfDocument } = await import("./pdfDocuments");
 const { readPdfMetadata } = await import("./pdfMetadata");
+const { selectPdf } = await import("./pdfInput");
+const { pdfJsAssetUrls } = await import("./pdfJs");
 
 async function pdfFile(name = "valid.pdf") {
   const pdf = await PDFDocument.create();
@@ -53,8 +58,40 @@ describe("shared PDF document lifecycle", () => {
   });
 
   it("reports an empty PDF separately from corrupt data", async () => {
-    await expect(readPdfMetadata(new File([], "empty.pdf"))).rejects.toThrow(/rỗng/);
-    await expect(readPdfMetadata(new File(["garbage"], "broken.pdf"))).rejects.toThrow(/hỏng|không hợp lệ/);
-    await expect(readPdfMetadata(await pdfFile())).resolves.toEqual({ pageCount: 1 });
+    await expect(readPdfMetadata(new File([], "empty.pdf"))).rejects.toMatchObject({
+      info: { message: { key: "core.input.empty-pdf-file" } },
+    });
+    await expect(readPdfMetadata(new File(["garbage"], "broken.pdf"))).rejects.toMatchObject({
+      code: "corrupt-pdf",
+      info: { message: { key: "core.input.pdf-corrupt" } },
+    });
+    await expect(readPdfMetadata(await pdfFile())).resolves.toEqual({ pageCount: 1, encrypted: false });
+  });
+});
+
+describe("encryption at admission", () => {
+  const encrypted = new File([OWNER_PASSWORD_PDF], "khoa.pdf", { type: "application/pdf" });
+
+  it("notices a PDF that opens without a password but is encrypted", async () => {
+    await expect(readPdfMetadata(encrypted)).resolves.toEqual({ pageCount: 1, encrypted: true });
+  });
+
+  it("rejects it when the file is chosen, not after the user edited it", async () => {
+    await expect(selectPdf(encrypted)).rejects.toMatchObject({ code: "encrypted-pdf" });
+  });
+});
+
+describe("PDF.js assets", () => {
+  async function extract(assets: object) {
+    const task = getDocument({ data: makeCjkPdf(), verbosity: 0, ...assets });
+    const page = await (await task.promise).getPage(1);
+    const { items } = await page.getTextContent();
+    await task.destroy();
+    return items.map((item) => ("str" in item ? item.str : "")).join("");
+  }
+
+  it("reads CJK text only with the shipped CMap files", async () => {
+    expect(await extract({})).not.toContain(CJK_TEXT);
+    expect(await extract(pdfJsAssetUrls("node_modules/pdfjs-dist/"))).toContain(CJK_TEXT);
   });
 });

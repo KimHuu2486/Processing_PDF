@@ -1,22 +1,8 @@
 import type { PdfInput } from "../../pdf";
 import { fileToPdfInput } from "../../pdf";
-import { readPdfMetadata } from "./pdfMetadata";
+import type { SelectedPdf } from "./pdfInput";
 
-export type SelectedPdf = {
-  file: File;
-  pageCount: number;
-};
-
-export async function selectPdf(file: File, signal?: AbortSignal): Promise<SelectedPdf> {
-  if (
-    file.type !== "application/pdf" &&
-    !file.name.toLowerCase().endsWith(".pdf")
-  ) {
-    throw new Error("Vui lòng chọn file PDF.");
-  }
-  const { pageCount } = await readPdfMetadata(file, signal);
-  return { file, pageCount };
-}
+export { selectPdf, type SelectedPdf } from "./pdfInput";
 
 export async function toPdfInput(
   selected: SelectedPdf,

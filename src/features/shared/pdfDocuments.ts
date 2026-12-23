@@ -1,7 +1,9 @@
 import type { PDFDocumentLoadingTask, PDFDocumentProxy } from "pdfjs-dist";
 
-import { getDocument } from "./pdfJs";
 import { abortable } from "../../lib/abortable";
+import { describeError, isAbortError, JobError } from "../../platform/errors";
+import { coreMessage } from "../../platform/messages";
+import { getDocument } from "./pdfJs";
 
 type QueuedLoad = { run: () => void };
 const queue: QueuedLoad[] = [];
@@ -17,7 +19,7 @@ function schedule<T>(operation: () => Promise<T>, signal?: AbortSignal): Promise
     const abort = () => {
       const index = queue.indexOf(entry);
       if (index >= 0) queue.splice(index, 1);
-      reject(new DOMException("Đã hủy đọc PDF.", "AbortError"));
+      reject(new DOMException("Aborted", "AbortError"));
     };
     const entry: QueuedLoad = { run: () => {
       signal?.removeEventListener("abort", abort);
@@ -32,12 +34,17 @@ function schedule<T>(operation: () => Promise<T>, signal?: AbortSignal): Promise
   });
 }
 
-function pdfReadError(error: unknown): Error {
-  if (error instanceof Error && error.name === "AbortError") return error;
+function pdfReadError(error: unknown): unknown {
+  if (error instanceof JobError || isAbortError(error)) return error;
+  const diagnostic = describeError(error);
   const name = error && typeof error === "object" && "name" in error ? error.name : "";
-  if (name === "PasswordException") return new Error("PDF có mật khẩu hoặc được mã hóa nên chưa thể đọc.", { cause: error });
-  if (name === "InvalidPDFException") return new Error("PDF bị hỏng hoặc có cấu trúc không hợp lệ.", { cause: error });
-  return new Error("Không thể đọc PDF trong trình duyệt này. Hãy thử tải lại trang hoặc cập nhật trình duyệt.", { cause: error });
+  if (name === "PasswordException") {
+    return new JobError("encrypted-pdf", { message: coreMessage("core.input.pdf-encrypted"), diagnostic });
+  }
+  if (name === "InvalidPDFException") {
+    return new JobError("corrupt-pdf", { message: coreMessage("core.input.pdf-corrupt"), diagnostic });
+  }
+  return new JobError("internal", { message: coreMessage("core.input.pdf-unreadable"), diagnostic });
 }
 
 export type PdfDocumentHandle = {
@@ -56,19 +63,22 @@ export function loadPdfDocument(file: File, signal?: AbortSignal): Promise<PdfDo
     const onAbort = () => { void close().catch(() => {}); };
     try {
       signal?.throwIfAborted();
-      if (!file.size) throw new Error("File PDF rỗng.");
+      if (!file.size) {
+        throw new JobError("empty-pdf", { message: coreMessage("core.input.empty-pdf-file") });
+      }
       const bytes = await abortable(file.arrayBuffer(), signal);
       signal?.throwIfAborted();
       task = getDocument({ data: new Uint8Array(bytes), stopAtErrors: true });
       signal?.addEventListener("abort", onAbort, { once: true });
       const document = await abortable(task.promise, signal);
       signal?.throwIfAborted();
-      if (document.numPages < 1) throw new Error("PDF không có trang.");
+      if (document.numPages < 1) {
+        throw new JobError("empty-pdf", { message: coreMessage("core.input.pdf-without-pages") });
+      }
       return { document, close };
     } catch (error) {
       await close().catch(() => {});
       signal?.throwIfAborted();
-      if (!file.size || (error instanceof Error && error.message === "PDF không có trang.")) throw error;
       throw pdfReadError(error);
     }
   }, signal);

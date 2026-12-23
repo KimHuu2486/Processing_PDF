@@ -10,11 +10,9 @@ import {
 } from "lucide-react";
 import { lazy, type ComponentType } from "react";
 
-const MergeTool = lazy(() =>
-  import("../features/merge/MergeTool").then((module) => ({
-    default: module.MergeTool,
-  })),
-);
+import { tools } from "../platform/registry";
+
+const MergeTool = tools.find((tool) => tool.id === "merge")!.Component;
 const SplitTool = lazy(() =>
   import("../features/split/SplitTool").then((module) => ({
     default: module.SplitTool,

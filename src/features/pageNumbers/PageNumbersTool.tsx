@@ -9,6 +9,7 @@ import {
   ResultDownload,
   ToolLayout,
 } from "../../components";
+import type { Message } from "../../platform/messages";
 import {
   defaultOutputName,
   sanitizePdfFilename,
@@ -62,7 +63,7 @@ export function PageNumbersTool() {
   const [margin, setMargin] = useState(24);
   const [previewPage, setPreviewPage] = useState(1);
   const [outputName, setOutputName] = useState("numbered.pdf");
-  const [inputError, setInputError] = useState<string | null>(null);
+  const [inputError, setInputError] = useState<Message | string | null>(null);
   const job = usePdfJob();
   const admission = useFileAdmission({
     kind: "pdf",

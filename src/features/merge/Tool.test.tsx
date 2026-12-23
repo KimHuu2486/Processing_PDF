@@ -2,36 +2,19 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { LARGE_FILE_BYTES } from "../../pdf";
-import { MergeTool } from "./MergeTool";
+import { LARGE_FILE_BYTES } from "../../pdf/validation";
+import { JobError } from "../../platform/errors";
+import { idleJob } from "../../test/job";
+import MergeTool from "./Tool";
+
+const job = idleJob();
 
 const mocks = vi.hoisted(() => ({
   selectPdf: vi.fn(),
 }));
 
-vi.mock("../shared/usePdfJob", () => ({
-  usePdfJob: () => ({
-    status: "idle",
-    progress: 0,
-    message: "",
-    error: null,
-    resultUrl: null,
-    resultSize: null,
-    run: vi.fn(),
-    reset: vi.fn(),
-    cancel: vi.fn(),
-    dismissError: vi.fn(),
-  }),
-}));
-
-vi.mock("../shared/toolUtils", async (importOriginal) => {
-  const original =
-    await importOriginal<typeof import("../shared/toolUtils")>();
-  return {
-    ...original,
-    selectPdf: mocks.selectPdf,
-  };
-});
+vi.mock("../../platform/useJob", () => ({ useJob: () => job }));
+vi.mock("../shared/pdfInput", () => ({ selectPdf: mocks.selectPdf }));
 
 vi.mock("../shared/PdfFileThumbnail", () => ({
   PdfFileThumbnail: ({ label }: { label: string }) => (
@@ -105,7 +88,7 @@ describe("MergeTool", () => {
 
   it("adds valid siblings and names the rejected PDF in a mixed batch", async () => {
     mocks.selectPdf.mockImplementation(async (file: File) => {
-      if (file.name === "broken.pdf") throw new Error("PDF hỏng");
+      if (file.name === "broken.pdf") throw new JobError("corrupt-pdf");
       return { file, pageCount: 1 };
     });
     const user = userEvent.setup();
@@ -117,6 +100,13 @@ describe("MergeTool", () => {
     ]);
     expect(await screen.findByText(/2 file · 2 trang/)).toBeInTheDocument();
     expect(screen.getByRole("alert")).toHaveTextContent("broken.pdf");
-    expect(screen.getByRole("button", { name: "Gộp PDF" })).toBeEnabled();
+    await user.click(screen.getByRole("button", { name: "Gộp PDF" }));
+    expect(job.run).toHaveBeenCalledWith({
+      files: [
+        expect.objectContaining({ name: "a.pdf", blob: expect.any(File) }),
+        expect.objectContaining({ name: "b.pdf" }),
+      ],
+      outputName: "merged.pdf",
+    });
   });
 });

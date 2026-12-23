@@ -9,6 +9,7 @@ import {
   ResultDownload,
   ToolLayout,
 } from "../../components";
+import type { Message } from "../../platform/messages";
 import {
   fileToImageInput,
   sanitizePdfFilename,
@@ -59,7 +60,7 @@ export function ScanToPdfTool() {
   const [cameraError, setCameraError] = useState<string | null>(null);
   const [retakeId, setRetakeId] = useState<string | null>(null);
   const [outputName, setOutputName] = useState("scan.pdf");
-  const [inputError, setInputError] = useState<string | null>(null);
+  const [inputError, setInputError] = useState<Message | string | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const itemsRef = useRef(items);
   const streamRef = useRef<MediaStream | null>(null);

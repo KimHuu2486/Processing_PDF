@@ -16,6 +16,7 @@ import {
   ResultDownload,
   ToolLayout,
 } from "../../components";
+import type { Message } from "../../platform/messages";
 import {
   defaultOutputName,
   sanitizePdfFilename,
@@ -64,7 +65,7 @@ export function CropTool() {
   const [crop, setCrop] = useState<CropMargins>(emptyCrop);
   const [pageSize, setPageSize] = useState({ width: 612, height: 792 });
   const [outputName, setOutputName] = useState("cropped.pdf");
-  const [inputError, setInputError] = useState<string | null>(null);
+  const [inputError, setInputError] = useState<Message | string | null>(null);
   const frameRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef<DragState | null>(null);
   const preview = usePdfDocument(source?.file ?? null);

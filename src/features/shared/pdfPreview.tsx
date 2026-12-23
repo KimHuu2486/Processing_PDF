@@ -2,6 +2,7 @@ import { type PDFDocumentProxy } from "pdfjs-dist";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { cn } from "../../lib/cn";
+import { useI18n } from "../../platform/i18n";
 
 type ScheduledRender = {
   cancelled: boolean;
@@ -57,6 +58,7 @@ export function PdfPageCanvas({
   className,
   onSize,
 }: PdfPageCanvasProps) {
+  const { t } = useI18n();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [renderError, setRenderError] = useState<{
     document: PDFDocumentProxy;
@@ -160,7 +162,7 @@ export function PdfPageCanvas({
   if (hasError) {
     return (
       <div className="flex min-h-32 items-center justify-center text-sm text-slate-500">
-        Không thể hiển thị trang
+        {t("core.preview.page-failed")}
       </div>
     );
   }
@@ -169,7 +171,7 @@ export function PdfPageCanvas({
     <canvas
       ref={canvasRef}
       className={cn("block max-w-full bg-white shadow-sm", className)}
-      aria-label={`Xem trước trang ${pageNumber}`}
+      aria-label={t("core.preview.page", { page: pageNumber })}
     />
   );
 }
@@ -183,6 +185,7 @@ export function LazyPdfPageCanvas({
   onSize,
   ...canvasProps
 }: LazyPdfPageCanvasProps) {
+  const { t } = useI18n();
   const rootRef = useRef<HTMLDivElement>(null);
   const [isVisible, setIsVisible] = useState(
     () => typeof IntersectionObserver === "undefined",
@@ -232,7 +235,7 @@ export function LazyPdfPageCanvas({
       {isVisible ? (
         <PdfPageCanvas {...canvasProps} onSize={handleSize} />
       ) : (
-        <span className="text-xs text-slate-500">Đang chờ xem trước…</span>
+        <span className="text-xs text-slate-500">{t("core.preview.page-waiting")}</span>
       )}
     </div>
   );
