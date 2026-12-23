@@ -21,7 +21,7 @@ function Arrival() {
 }
 
 /** Tools that bring their own page frame. The list goes away with the last old screen. */
-const MIGRATED = ["merge"];
+const MIGRATED = ["merge", "split", "images-to-pdf", "scan-to-pdf"];
 
 function ToolRoute({ tool }: { tool: RegisteredTool }) {
   const { id } = tool;

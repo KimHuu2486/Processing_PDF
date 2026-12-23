@@ -1,11 +1,9 @@
 import type vi from "./messages.vi";
 
 const messages = {
-  "images-to-pdf.notice": "Each image becomes one A4 page, portrait or landscape to suit it, on white with a 24 pt margin.",
-  "images-to-pdf.drop-title": "Drop JPG or PNG images here",
-  "images-to-pdf.drop-description": "You can add images several times, then reorder and rotate each one.",
-  "images-to-pdf.order": "Image order",
-  "images-to-pdf.submit": "Create PDF from images",
+  "images-to-pdf.help": "Each image becomes one A4 page, portrait or landscape to suit the image.",
+  "images-to-pdf.submit": "Create PDF",
+  "images-to-pdf.done": "PDF created from {count, plural, one {# image} other {# images}}",
 } as const satisfies Record<keyof typeof vi, string>;
 
 export default messages;

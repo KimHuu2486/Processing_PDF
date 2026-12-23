@@ -18,6 +18,8 @@ export interface FilePickerProps extends FileRules {
   /** Replaces the text of the buttons, for example "Choose images". */
   labels?: { choose: string; add: string };
   isDisabled?: boolean;
+  /** Another button on the screen is the main action. */
+  isSecondary?: boolean;
 }
 
 export function FilePicker({
@@ -27,6 +29,7 @@ export function FilePicker({
   isCollapsed,
   labels,
   isDisabled,
+  isSecondary,
   ...rules
 }: FilePickerProps) {
   const strings = useStrings();
@@ -61,7 +64,7 @@ export function FilePicker({
         <div className="flex min-h-56 flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-control bg-surface p-6 text-center">
           <FileButton
             {...button}
-            variant="primary"
+            variant={isSecondary ? "secondary" : "primary"}
             aria-describedby={limits ? limitsId : undefined}
             className="min-h-12 px-8"
           >

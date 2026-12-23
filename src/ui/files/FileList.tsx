@@ -22,7 +22,7 @@ import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
 import { cn } from "../../lib/cn";
 import { useIsCompact } from "../lib/useMediaQuery";
-import { Icon } from "../primitives/Icon";
+import { Icon, type IconComponent } from "../primitives/Icon";
 import { IconButton } from "../primitives/IconButton";
 import { Menu, type MenuItemData } from "../primitives/Menu";
 import { useStrings } from "../uiContext";
@@ -38,6 +38,8 @@ export interface FileListItem {
   isDone?: boolean;
   /** First page, drawn to fill a 40 x 52 box. */
   thumbnail?: ReactNode;
+  /** Frequent actions: buttons in the row, or entries of its menu where there is no room. */
+  actions?: readonly { id: string; label: string; icon: IconComponent; onAction: () => void }[];
   /** Extra entries of the row's menu. */
   menu?: readonly MenuItemData[];
 }
@@ -48,6 +50,8 @@ export interface FileListProps {
   onMove?: (from: number, to: number) => void;
   onRemove?: (id: string) => void;
   isDisabled?: boolean;
+  /** `large` for photos, where the content decides the order. */
+  thumbnailSize?: "small" | "large";
 }
 
 const verticalOnly: Modifier = ({ transform }) => ({ ...transform, x: 0 });
@@ -59,15 +63,27 @@ interface RowProps {
   isMovable: boolean;
   isDisabled: boolean;
   isCompact: boolean;
+  hasLargeThumbnail: boolean;
   onStep: (from: number, to: number) => void;
   onRemove?: () => void;
 }
 
-function FileRow({ item, index, count, isMovable, isDisabled, isCompact, onStep, onRemove }: RowProps) {
+function FileRow({
+  item,
+  index,
+  count,
+  isMovable,
+  isDisabled,
+  isCompact,
+  hasLargeThumbnail,
+  onStep,
+  onRemove,
+}: RowProps) {
   const strings = useStrings();
   const { setNodeRef, setActivatorNodeRef, attributes, listeners, transform, transition, isDragging } =
     useSortable({ id: item.id, disabled: !isMovable || isDisabled });
   const menu: MenuItemData[] = [
+    ...(isCompact ? (item.actions ?? []) : []),
     ...(item.menu ?? []),
     ...(isCompact && onRemove
       ? [{ id: "remove", label: strings.files.remove, icon: X, onAction: onRemove }]
@@ -102,7 +118,12 @@ function FileRow({ item, index, count, isMovable, isDisabled, isCompact, onStep,
         </button>
       )}
       {item.thumbnail && (
-        <span className="relative mr-2 h-13 w-10 shrink-0 md:ml-2 overflow-hidden rounded-sm bg-white ring-1 ring-border">
+        <span
+          className={cn(
+            "relative mr-2 shrink-0 overflow-hidden rounded-sm bg-white ring-1 ring-border md:ml-2",
+            hasLargeThumbnail ? "h-24 w-18" : "h-13 w-10",
+          )}
+        >
           {item.thumbnail}
         </span>
       )}
@@ -134,6 +155,16 @@ function FileRow({ item, index, count, isMovable, isDisabled, isCompact, onStep,
               />
             </>
           )}
+          {!isCompact &&
+            item.actions?.map(({ id, label, icon, onAction }) => (
+              <IconButton
+                key={id}
+                label={`${label}: ${item.name}`}
+                icon={icon}
+                isDisabled={isDisabled}
+                onPress={onAction}
+              />
+            ))}
           {!isCompact && onRemove && (
             <IconButton
               label={strings.files.removeFile(item.name)}
@@ -186,7 +217,13 @@ function RowDetail({ item }: { item: FileListItem }) {
   );
 }
 
-export function FileList({ items, onMove, onRemove, isDisabled = false }: FileListProps) {
+export function FileList({
+  items,
+  onMove,
+  onRemove,
+  isDisabled = false,
+  thumbnailSize = "small",
+}: FileListProps) {
   const strings = useStrings();
   const isCompact = useIsCompact();
   const list = useRef<HTMLUListElement>(null);
@@ -257,6 +294,7 @@ export function FileList({ items, onMove, onRemove, isDisabled = false }: FileLi
                 isMovable={isMovable}
                 isDisabled={isDisabled}
                 isCompact={isCompact}
+                hasLargeThumbnail={thumbnailSize === "large"}
                 onStep={step}
                 onRemove={
                   onRemove &&

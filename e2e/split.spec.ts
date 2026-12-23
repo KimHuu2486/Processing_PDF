@@ -11,9 +11,9 @@ test("tách khoảng trang theo chỉ số 1-based và inclusive", async ({ page
   await expect(page.locator("canvas").first()).toBeVisible({
     timeout: 20_000,
   });
-  await page.getByRole("spinbutton", { name: "Trang bắt đầu" }).fill("2");
-  await page.getByRole("spinbutton", { name: "Trang kết thúc" }).fill("3");
-  await page.getByRole("button", { name: "Tách khoảng trang" }).click();
+  await page.getByRole("spinbutton", { name: "Từ trang" }).fill("2");
+  await page.getByRole("spinbutton", { name: "Đến trang" }).fill("3");
+  await page.getByRole("button", { name: "Tách PDF" }).click();
   const { bytes } = await expectPdfDownload(page);
   const output = await PDFDocument.load(bytes);
   expect(output.getPages().map((pdfPage) => pdfPage.getSize())).toEqual([

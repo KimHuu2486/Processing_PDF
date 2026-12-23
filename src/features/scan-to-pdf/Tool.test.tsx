@@ -1,10 +1,11 @@
-import { render, screen } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { imageFile, stubImageDecoder } from "../../test/images";
 
 import { idleJob } from "../../test/job";
+import { renderUi } from "../../test/renderUi";
 import ScanToPdfTool from "./Tool";
 
 const job = idleJob();
@@ -32,7 +33,7 @@ describe("ScanToPdfTool", () => {
       value: { getUserMedia },
     });
     const user = userEvent.setup();
-    const { container } = render(<ScanToPdfTool />);
+    const { container } = renderUi(<ScanToPdfTool />);
 
     await user.click(screen.getByRole("button", { name: "Mở camera" }));
 
@@ -42,7 +43,7 @@ describe("ScanToPdfTool", () => {
       ),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "Chọn ảnh" }),
+      screen.getByRole("button", { name: /Chọn .*ảnh/ }),
     ).toBeInTheDocument();
     expect(container.querySelector('input[type="file"]')).not.toHaveAttribute(
       "capture",
@@ -60,7 +61,7 @@ describe("ScanToPdfTool", () => {
     });
     const stop = vi.fn();
     const user = userEvent.setup();
-    const { unmount } = render(<ScanToPdfTool />);
+    const { unmount } = renderUi(<ScanToPdfTool />);
 
     await user.click(screen.getByRole("button", { name: "Mở camera" }));
     unmount();
@@ -73,7 +74,7 @@ describe("ScanToPdfTool", () => {
     expect(stop).toHaveBeenCalledOnce();
   });
 
-  it("clears camera busy state when reset interrupts a pending retake", async () => {
+  it("clears camera busy state when the user cancels a pending retake", async () => {
     let resolveStream!: (stream: MediaStream) => void;
     const pendingStream = new Promise<MediaStream>((resolve) => {
       resolveStream = resolve;
@@ -84,23 +85,19 @@ describe("ScanToPdfTool", () => {
       value: { getUserMedia: vi.fn(() => pendingStream) },
     });
     const user = userEvent.setup();
-    const { container } = render(<ScanToPdfTool />);
+    const { container } = renderUi(<ScanToPdfTool />);
 
     await user.upload(
       container.querySelector('input[type="file"]') as HTMLInputElement,
       imageFile(),
     );
-    await user.click(
-      await screen.findByRole("button", { name: "Chụp lại" }),
-    );
+    await user.click(await screen.findByRole("button", { name: /^Thao tác khác với/ }));
+    await user.click(await screen.findByRole("menuitem", { name: "Chụp lại" }));
     expect(
       screen.getByRole("button", { name: "Đang mở camera…" }),
     ).toBeDisabled();
 
-    await user.click(screen.getByRole("button", { name: "Làm lại" }));
-    await user.click(
-      screen.getByRole("button", { name: "Bắt đầu lại" }),
-    );
+    await user.click(screen.getByRole("button", { name: "Hủy" }));
     expect(
       screen.getByRole("button", { name: "Mở camera" }),
     ).toBeEnabled();
@@ -143,7 +140,7 @@ describe("ScanToPdfTool", () => {
     );
     const createUrl = vi.spyOn(URL, "createObjectURL");
     const user = userEvent.setup();
-    const { unmount } = render(<ScanToPdfTool />);
+    const { unmount } = renderUi(<ScanToPdfTool />);
 
     await user.click(screen.getByRole("button", { name: "Mở camera" }));
     await screen.findByLabelText("Hình ảnh trực tiếp từ camera");

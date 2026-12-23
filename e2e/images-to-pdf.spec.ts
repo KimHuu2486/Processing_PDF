@@ -1,7 +1,7 @@
 import { PDFDocument } from "@cantoo/pdf-lib";
 
 import { makePng } from "./fixtures";
-import { expectPdfDownload, jpegFile, openTool, pngFile, upload } from "./support/app";
+import { expectPdfDownload, jpegFile, openTool, pngFile, rowAction, upload } from "./support/app";
 import { expect, test } from "./support/test";
 
 test("kiểm tra ảnh khi thêm và nhận diện PNG mang tên JPG", async ({ page }) => {
@@ -18,7 +18,7 @@ test("kiểm tra ảnh khi thêm và nhận diện PNG mang tên JPG", async ({ 
   await expect.poll(() => page.locator("img").evaluateAll((images) =>
     images.every((image) => image instanceof HTMLImageElement && image.complete && image.naturalWidth > 0),
   )).toBe(true);
-  await page.getByRole("button", { name: "Tạo PDF từ ảnh" }).click();
+  await page.getByRole("button", { name: "Tạo PDF" }).click();
   const { bytes } = await expectPdfDownload(page);
   expect((await PDFDocument.load(bytes)).getPageCount()).toBe(2);
 });
@@ -33,8 +33,8 @@ test("chuyển JPG và PNG alpha thành PDF", async ({ page }) => {
     jpegFile("anh-chup.jpg", browserJpeg),
   ]);
   await expect(page.getByText(/2 ảnh/)).toBeVisible();
-  await page.getByRole("button", { name: "Xoay phải" }).first().click();
-  await page.getByRole("button", { name: "Tạo PDF từ ảnh" }).click();
+  await rowAction(page, "doc.png", "Xoay phải");
+  await page.getByRole("button", { name: "Tạo PDF" }).click();
   const { bytes } = await expectPdfDownload(page);
   const output = await PDFDocument.load(bytes);
   expect(output.getPageCount()).toBe(2);

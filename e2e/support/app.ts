@@ -49,6 +49,14 @@ export async function expectPdfDownload(page: Page): Promise<{ download: Downloa
   return { download, bytes };
 }
 
+/** Runs an action of a file row, which narrow screens keep in the menu of the row. */
+export async function rowAction(page: Page, name: string, action: string) {
+  const direct = page.getByRole("button", { name: `${action}: ${name}`, exact: true });
+  if (await direct.isVisible()) return direct.click();
+  await page.getByRole("button", { name: `Thao tác khác với ${name}` }).click();
+  await page.getByRole("menuitem", { name: action }).click();
+}
+
 /** Narrow screens keep the remove action in the menu of the row. */
 export async function removeFile(page: Page, name: string) {
   const direct = page.getByRole("button", { name: `Bỏ ${name}`, exact: true });

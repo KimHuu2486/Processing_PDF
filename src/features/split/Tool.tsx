@@ -1,191 +1,85 @@
 import { useState } from "react";
 
-import {
-  Button,
-  FileDropzone,
-  formatBytes,
-  InlineError,
-  JobErrorNotice,
-  JobStatus,
-  ToolLayout,
-} from "../../components";
-import { sanitizeFileName, suffixedFileName } from "../../pdf/naming";
-import { validatePageRange } from "../../pdf/validation";
-import { toJobErrorInfo } from "../../platform/errors";
+import { suffixedFileName } from "../../pdf/naming";
 import { useI18n } from "../../platform/i18n";
-import type { Message } from "../../platform/messages";
 import type { Execution } from "../../platform/runner";
-import { useJob } from "../../platform/useJob";
-import { FileAdmissionFeedback } from "../shared/FileAdmissionFeedback";
 import { toInputFile } from "../shared/inputFile";
-import { PdfFileThumbnail } from "../shared/PdfFileThumbnail";
-import { selectPdf, type SelectedPdf } from "../shared/pdfInput";
-import { useFileAdmission } from "../shared/useFileAdmission";
+import { JobAction } from "../shared/JobAction";
+import { OutputNameField } from "../shared/OutputNameField";
+import { PageRangeFields } from "../shared/PageRangeFields";
+import { SourceFile } from "../shared/SourceFile";
+import { ToolFiles } from "../shared/ToolFiles";
+import { ToolPage } from "../shared/ToolPage";
+import { useFieldChecks } from "../shared/useFieldChecks";
+import { useOutputName } from "../shared/useOutputName";
+import { usePdfSource } from "../shared/usePdfSource";
+import { useToolJob } from "../shared/useToolJob";
 import { splitOperation, type SplitInput, type SplitMessages } from "./operation";
 import tool from "./tool";
 
 const execution: Execution<SplitInput> = { kind: "local", local: splitOperation };
-const DEFAULT_NAME = "split.pdf";
-
-function defaultName(file: File, start: number, end: number) {
-  return suffixedFileName(file.name, `_pages_${start}-${end}`);
-}
 
 export default function SplitTool() {
-  const { t, localized } = useI18n<SplitMessages>();
-  const [selected, setSelected] = useState<SelectedPdf | null>(null);
-  const [start, setStart] = useState(1);
-  const [end, setEnd] = useState(1);
-  const [outputName, setOutputName] = useState(DEFAULT_NAME);
-  const [outputNameCustomized, setOutputNameCustomized] = useState(false);
-  const [inputError, setInputError] = useState<Message | null>(null);
-  const job = useJob(execution);
-  const admission = useFileAdmission({
-    kind: "pdf",
-    parse: selectPdf,
-    onAccepted: (loaded) => applySelected(loaded[0]),
-  });
+  const { t } = useI18n<SplitMessages>();
+  const [range, setRange] = useState({ start: 1, end: 1 });
+  const checks = useFieldChecks();
+  const { source, admission, close } = usePdfSource(({ pageCount }) =>
+    setRange({ start: 1, end: pageCount }),
+  );
+  const { start, end } = range;
+  const name = useOutputName(suffixedFileName(source?.file.name ?? "", `_pages_${start}-${end}`));
+  const job = useToolJob(execution, { changes: [source, range, name.fileName] });
+  const pageCount = source?.pageCount ?? 0;
 
-  function applySelected(value: SelectedPdf) {
-    setSelected(value);
-    setStart(1);
-    setEnd(value.pageCount);
-    setOutputName(defaultName(value.file, 1, value.pageCount));
-    setOutputNameCustomized(false);
-    job.reset();
-  }
-
-  function changeRange(nextStart: number, nextEnd: number) {
-    setStart(nextStart);
-    setEnd(nextEnd);
-    if (!outputNameCustomized && selected) {
-      setOutputName(defaultName(selected.file, nextStart, nextEnd));
-    }
-  }
-
-  function process() {
-    if (!selected) return;
-    setInputError(null);
-    try {
-      job.run({
-        file: toInputFile(selected),
-        range: validatePageRange({ start, end }, selected.pageCount),
-        outputName: sanitizeFileName(outputName, DEFAULT_NAME),
-      });
-    } catch (error) {
-      setInputError(toJobErrorInfo(error).message);
-    }
-  }
-
-  function resetAll() {
-    admission.reset();
-    setSelected(null);
-    setStart(1);
-    setEnd(1);
-    setOutputNameCustomized(false);
-    setInputError(null);
+  function startOver() {
+    close();
+    checks.reset();
+    name.reset();
     job.reset();
   }
 
   return (
-    <ToolLayout
-      title={localized(tool.title)}
-      description={localized(tool.description)}
-      icon={<tool.icon />}
-      onReset={resetAll}
-      hasChanges={selected !== null || admission.isBusy}
-      notice={t("split.notice")}
+    <ToolPage
+      tool={tool}
+      isEmpty={!source}
+      action={
+        <JobAction
+          tool={tool}
+          job={job}
+          label={t("split.submit")}
+          missing={
+            checks.hasProblem || start > end
+              ? t("core.error.page-range", { count: pageCount })
+              : undefined
+          }
+          onRun={() => source && job.run({ file: toInputFile(source), range, outputName: name.fileName })}
+          doneTitle={t("split.done", { count: end - start + 1 })}
+          onStartOver={startOver}
+        />
+      }
     >
-      <div className="space-y-6">
-        {!selected && (
-          <FileDropzone
-            accept={tool.accept}
-            disabled={admission.isBusy}
-            title={t("split.drop-title")}
-            onFiles={admission.addFiles}
-            onError={setInputError}
-          />
-        )}
-
-        {inputError && (
-          <InlineError message={inputError} onDismiss={() => setInputError(null)} />
-        )}
-        <JobErrorNotice job={job} />
-        <FileAdmissionFeedback admission={admission} />
-
-        {selected && job.status !== "done" && (
-          <section className="space-y-5 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-            <div>
-              <p className="truncate font-semibold text-slate-900">
-                {selected.file.name}
-              </p>
-              <p className="text-sm text-slate-500 tabular-nums">
-                {t("core.tool.pages-and-size", {
-                  count: selected.pageCount,
-                  size: formatBytes(selected.file.size),
-                })}
-              </p>
-            </div>
-
-            <PdfFileThumbnail
-              file={selected.file}
-              label={t("core.preview.first-page-of", { name: selected.file.name })}
-              maxWidth={280}
-            />
-
-            <div className="grid gap-4 sm:grid-cols-2">
-              <label className="space-y-2 text-sm font-medium text-slate-800">
-                {t("split.start")}
-                <input
-                  type="number"
-                  min={1}
-                  max={selected.pageCount}
-                  value={start}
-                  disabled={job.status === "processing"}
-                  onChange={(event) => changeRange(Number(event.target.value), end)}
-                  className="min-h-11 w-full rounded-lg border border-slate-300 px-3 tabular-nums"
-                />
-              </label>
-              <label className="space-y-2 text-sm font-medium text-slate-800">
-                {t("split.end")}
-                <input
-                  type="number"
-                  min={1}
-                  max={selected.pageCount}
-                  value={end}
-                  disabled={job.status === "processing"}
-                  onChange={(event) => changeRange(start, Number(event.target.value))}
-                  className="min-h-11 w-full rounded-lg border border-slate-300 px-3 tabular-nums"
-                />
-              </label>
-            </div>
-
-            <label className="block space-y-2 text-sm font-medium text-slate-800">
-              {t("core.tool.output-name")}
-              <input
-                value={outputName}
-                disabled={job.status === "processing"}
-                onChange={(event) => {
-                  setOutputName(event.target.value);
-                  setOutputNameCustomized(true);
-                }}
-                className="min-h-11 w-full rounded-lg border border-slate-300 px-3"
-              />
-            </label>
-
-            <Button
-              variant="primary"
-              onPress={process}
-              isDisabled={job.status === "processing"}
-              className="w-full sm:w-auto"
-            >
-              {t("split.submit")}
-            </Button>
-          </section>
-        )}
-
-        <JobStatus job={job} onReset={resetAll} />
+      <div className="grid min-w-0 gap-2">
+        {source && <SourceFile source={source} onRemove={startOver} isDisabled={job.isProcessing} />}
+        <ToolFiles
+          tool={tool}
+          admission={admission}
+          onFiles={admission.addFiles}
+          hasFiles={source !== null}
+        />
       </div>
-    </ToolLayout>
+      {source && (
+        <>
+          <PageRangeFields
+            labels={{ start: t("split.start"), end: t("split.end") }}
+            range={range}
+            onChange={setRange}
+            pageCount={pageCount}
+            checks={checks}
+            isDisabled={job.isProcessing}
+          />
+          <OutputNameField name={name} isDisabled={job.isProcessing} />
+        </>
+      )}
+    </ToolPage>
   );
 }

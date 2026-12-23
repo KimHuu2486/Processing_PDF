@@ -1,10 +1,9 @@
 const messages = {
-  "split.notice": "Số trang bắt đầu từ 1 và bao gồm cả trang đầu lẫn trang cuối.",
-  "split.drop-title": "Chọn một file PDF",
-  "split.start": "Trang bắt đầu",
-  "split.end": "Trang kết thúc",
-  "split.submit": "Tách khoảng trang",
-  "split.progress": "Đang trích trang {page}/{end}",
+  "split.start": "Từ trang",
+  "split.end": "Đến trang",
+  "split.submit": "Tách PDF",
+  "split.done": "Đã tách {count} trang",
+  "split.progress": "Đang tách trang {page}, trang cuối là {end}",
 } as const;
 
 export default messages;

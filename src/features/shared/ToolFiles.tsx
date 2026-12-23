@@ -5,9 +5,10 @@ import { useI18n } from "../../platform/i18n";
 import type { ToolManifest } from "../../platform/tool";
 import { FilePicker } from "../../ui/files/FilePicker";
 import type { FileRejection } from "../../ui/files/fileRules";
-import { useFileIntake } from "../../ui/files/useFileIntake";
 import { AdmissionStatus } from "./AdmissionStatus";
+import { CaughtDrops } from "./CaughtDrops";
 import type { FileAdmissionState } from "./useFileAdmission";
+import { useMainFocus } from "./useMainFocus";
 
 export interface ToolFilesProps {
   tool: Pick<ToolManifest, "id" | "accept" | "multiple">;
@@ -16,11 +17,8 @@ export interface ToolFilesProps {
   hasFiles: boolean;
   /** A job is running. */
   isDisabled?: boolean;
-}
-
-function CaughtDrops() {
-  useFileIntake(() => {}, false);
-  return null;
+  /** Another button on the screen is the main action. */
+  isSecondary?: boolean;
 }
 
 /**
@@ -28,7 +26,7 @@ function CaughtDrops() {
  * files that the homepage or another tool sent here. A tool for one file only shows the picker
  * until it has that file.
  */
-export function ToolFiles({ tool, admission, onFiles, hasFiles, isDisabled = false }: ToolFilesProps) {
+export function ToolFiles({ tool, admission, onFiles, hasFiles, isDisabled = false, isSecondary }: ToolFilesProps) {
   const { t } = useI18n();
   const isForImages = tool.accept.includes("image/png");
 
@@ -41,6 +39,8 @@ export function ToolFiles({ tool, admission, onFiles, hasFiles, isDisabled = fal
     });
     return () => clearTimeout(timer);
   }, [tool.id]);
+
+  useMainFocus(hasFiles);
 
   const describeRejection = ({ file: { name }, reason }: FileRejection) => {
     if (reason === "count") return t("core.input.one-file-only", { name });
@@ -62,6 +62,7 @@ export function ToolFiles({ tool, admission, onFiles, hasFiles, isDisabled = fal
               : undefined
           }
           isCollapsed={hasFiles}
+          isSecondary={isSecondary}
           isDisabled={isDisabled || admission.isBusy}
           describeRejection={describeRejection}
           onFiles={onFiles}
