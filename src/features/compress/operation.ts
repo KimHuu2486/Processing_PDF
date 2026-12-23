@@ -3,7 +3,8 @@ import type { InputFile } from "../../platform/job";
 import { messagesOf } from "../../platform/messages";
 import { operationRef } from "../../platform/operation";
 
-export const message = messagesOf<typeof import("./messages.vi").default>();
+export type CompressMessages = typeof import("./messages.vi").default;
+export const message = messagesOf<CompressMessages>();
 
 /** Images above `dpi` are reduced to it. Lossless leaves images alone. */
 export const COMPRESSION_LEVELS = {

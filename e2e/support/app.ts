@@ -87,3 +87,8 @@ export async function removeFile(page: Page, name: string) {
   await page.getByRole("button", { name: `Thao tác khác với ${name}` }).click();
   await page.getByRole("menuitem", { name: "Bỏ tệp" }).click();
 }
+
+/** Picks an option of a segmented control, by clicking what the user sees. */
+export async function choose(page: Page, option: string): Promise<void> {
+  await page.locator("label").filter({ has: page.getByRole("radio", { name: option, exact: true }) }).click();
+}
