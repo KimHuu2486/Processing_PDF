@@ -38,13 +38,16 @@ function embeddedFilesRoot(document: PDFDocument): PDFObject | undefined {
   return names instanceof PDFDict ? names.get(EMBEDDED_FILES) : undefined;
 }
 
-/** File specifications of the document and of its file attachment annotations. */
-function* fileSpecifications(document: PDFDocument): Generator<{ spec: PDFDict; key?: string }> {
+/** Where to look: files of the document itself, or also those attached to pages as notes. */
+export type AttachmentScope = "document" | "everywhere";
+
+function* fileSpecifications(document: PDFDocument, scope: AttachmentScope): Generator<{ spec: PDFDict; key?: string }> {
   const { context } = document;
   for (const { key, value } of readNameTree(context, embeddedFilesRoot(document))) {
     const spec = resolve(context, value);
     if (spec instanceof PDFDict) yield { spec, key: key.decodeText() };
   }
+  if (scope === "document") return;
   for (const page of document.getPages()) {
     const annotations = resolve(context, page.node.get(name("Annots")));
     for (const item of annotations instanceof PDFArray ? annotations.asArray() : []) {
@@ -66,10 +69,10 @@ function decode(stream: PDFStream): Uint8Array | undefined {
 }
 
 /** Yields one file at a time, so that only one is decoded at once. */
-export function* readAttachments(document: PDFDocument): Generator<Attachment> {
+export function* readAttachments(document: PDFDocument, scope: AttachmentScope): Generator<Attachment> {
   const { context } = document;
   const seen = new Set<PDFObject>();
-  for (const { spec, key } of fileSpecifications(document)) {
+  for (const { spec, key } of fileSpecifications(document, scope)) {
     const files = resolve(context, spec.get(name("EF")));
     if (!(files instanceof PDFDict)) continue;
     const stream = FILE_KEYS.map((entry) => resolve(context, files.get(name(entry)))).find(
@@ -88,8 +91,8 @@ export function* readAttachments(document: PDFDocument): Generator<Attachment> {
   }
 }
 
-export function hasAttachments(document: PDFDocument): boolean {
-  return !fileSpecifications(document).next().done;
+export function hasAttachments(document: PDFDocument, scope: AttachmentScope): boolean {
+  return !fileSpecifications(document, scope).next().done;
 }
 
 /** A plain file name without directories, safe to save on every system. */

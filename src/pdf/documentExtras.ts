@@ -21,7 +21,8 @@ export function readExtras(source: PDFDocument): DocumentExtras {
   return {
     source,
     bookmarks: readBookmarks(source),
-    hasAttachments: hasAttachments(source),
+    // Notes with files belong to their page and are copied with it.
+    hasAttachments: hasAttachments(source, "document"),
     hasPageLabels: has("PageLabels"),
     hasLayers: has("OCProperties"),
   };
@@ -61,7 +62,7 @@ export function restoreExtras(
 
   if (attachments === "keep") {
     for (const { extras } of parts) {
-      if (extras.hasAttachments) addAttachments(target, readAttachments(extras.source));
+      if (extras.hasAttachments) addAttachments(target, readAttachments(extras.source, "document"));
     }
   } else if (parts.some(({ extras }) => extras.hasAttachments)) {
     warnings.push(coreMessage("core.copy.attachments-removed"));

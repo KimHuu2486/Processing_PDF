@@ -14,7 +14,7 @@ export default defineOperation(extractAttachmentsOperation, async ({ file }, con
   const unique = uniqueNames();
   const files: OutputFile[] = [];
   let damaged = 0;
-  for (const { name, data } of readAttachments(document)) {
+  for (const { name, data } of readAttachments(document, "everywhere")) {
     if (!data) {
       damaged += 1;
       continue;

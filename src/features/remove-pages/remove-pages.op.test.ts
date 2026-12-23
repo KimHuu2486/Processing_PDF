@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { PDFDocument } from "@cantoo/pdf-lib";
+import { PDFDocument, PDFString } from "@cantoo/pdf-lib";
 import { describe, expect, it } from "vitest";
 
 import { attachmentPdf } from "../../../e2e/fixtures";
@@ -31,6 +31,21 @@ describe("remove pages", () => {
     const listed = await listedAttachments(await outputBytes(output));
     expect(listed).toContain(`${attachments.length} embedded files`);
     expect(listed).toContain("Báo cáo quý 4.csv");
+    expect(output.warnings).toEqual([]);
+  });
+
+  it("drops a file attached to a removed page and does not copy those on kept pages", async () => {
+    const document = await documentOf(plainPages(2));
+    const { context } = document;
+    for (const [index, page] of document.getPages().entries()) {
+      const spec = context.obj({ Type: "Filespec", F: PDFString.of(`f${index}.txt`), EF: { F: context.register(context.stream(`FILE-${index}`)) } });
+      page.node.addAnnot(context.register(context.obj({ Type: "Annot", Subtype: "FileAttachment", Rect: [0, 0, 9, 9], FS: spec })));
+    }
+    const { output } = await runOperation(removePages, { file: await fileOf(document), pageIndices: [1], outputName });
+    const decoded = await decodedPdf(await outputBytes(output));
+    expect(decoded.match(/FILE-0/g)).toHaveLength(1);
+    expect(decoded).not.toContain("FILE-1");
+    expect(decoded).not.toContain("/EmbeddedFiles");
     expect(output.warnings).toEqual([]);
   });
 

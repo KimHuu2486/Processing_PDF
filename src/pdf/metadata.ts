@@ -183,7 +183,7 @@ export function readDetails(document: PDFDocument, fileSize: number): DocumentDe
     pageCount: document.getPageCount(),
     pageSizes: [...sizes.values()].sort((a, b) => b.count - a.count),
     hasForm: fields instanceof PDFArray && fields.size() > 0,
-    hasAttachments: hasAttachments(document),
+    hasAttachments: hasAttachments(document, "everywhere"),
     isTagged: catalog.has(name("StructTreeRoot")),
   };
 }
