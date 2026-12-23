@@ -20,10 +20,21 @@ interface JobState {
   readonly progress: Progress | null;
   readonly error: JobErrorInfo | null;
   readonly files: readonly ResultFile[];
+  /** Replaces the tool's own heading of the result. */
+  readonly title: Message | null;
+  readonly notes: readonly Message[];
   readonly warnings: readonly Message[];
 }
 
-const IDLE: JobState = { status: "idle", progress: null, error: null, files: [], warnings: [] };
+const IDLE: JobState = {
+  status: "idle",
+  progress: null,
+  error: null,
+  files: [],
+  title: null,
+  notes: [],
+  warnings: [],
+};
 
 /** Runs one tool's jobs, one at a time. `execution` must be a stable object. */
 export function useJob<I>(execution: Execution<I>) {
@@ -71,7 +82,14 @@ export function useJob<I>(execution: Execution<I>) {
             url: URL.createObjectURL(blob),
           }));
           urls.current = files.map((file) => file.url);
-          setState({ ...IDLE, status: "done", files, warnings: output.warnings ?? [] });
+          setState({
+            ...IDLE,
+            status: "done",
+            files,
+            title: output.title ?? null,
+            notes: output.notes ?? [],
+            warnings: output.warnings ?? [],
+          });
         },
         (reason: unknown) => {
           if (active.current !== current) return;

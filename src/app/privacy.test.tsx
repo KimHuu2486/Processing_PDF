@@ -19,7 +19,10 @@ vi.mock("../platform/registry", () => {
     icon: id === "word" ? FileText : Files,
     Component: () => <h1>{title}</h1>,
   });
-  return { tools: [tool("word", "server", "Word sang PDF"), tool("local", "local", "Tại máy")] };
+  return {
+    tools: [tool("word", "server", "Word sang PDF"), tool("local", "local", "Tại máy")],
+    missingTools: [tool("repair", "server", "Sửa tệp lỗi")],
+  };
 });
 
 const request = {
@@ -56,9 +59,25 @@ describe("privacy", () => {
     expect(dialog).toHaveTextContent("Word sang PDF");
     expect(dialog).toHaveTextContent("Hợp đồng.docx");
     expect(dialog).toHaveTextContent("Phụ lục.docx");
+    expect(dialog).toHaveTextContent("chậm nhất sau 10 phút");
+    expect(dialog).not.toHaveTextContent("Mật khẩu");
     await user.click(within(dialog).getByRole("button", { name: "Tải lên và xử lý" }));
     await expect(grant).resolves.toBeDefined();
     await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+  });
+
+  it("says when a password is sent along", async () => {
+    const { privacyPolicy } = await start();
+    act(() => {
+      privacyPolicy.requestUpload({ ...request, hasPassword: true }).catch(() => {});
+    });
+    expect(await screen.findByRole("alertdialog")).toHaveTextContent("Mật khẩu bạn nhập cũng được gửi kèm");
+  });
+
+  it("explains a direct link to a tool that this website cannot offer", async () => {
+    await start("#/repair");
+    expect(await screen.findByRole("heading", { level: 1, name: "Sửa tệp lỗi" })).toBeInTheDocument();
+    expect(screen.getByText(/không có máy chủ/)).toBeInTheDocument();
   });
 
   it("sends nothing when the user cancels or presses Escape", async () => {

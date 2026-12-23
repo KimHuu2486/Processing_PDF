@@ -9,6 +9,11 @@ describe("toPercent", () => {
     expect(toPercent({ phase: "saving", fraction: null })).toBe(95);
   });
 
+  it("shows the whole bar for an upload, which is a step of its own", () => {
+    expect(toPercent({ phase: "uploading", fraction: 0.5 })).toBe(50);
+    expect(toPercent({ phase: "uploading", fraction: 1 })).toBe(100);
+  });
+
   it("is indeterminate when an amount is unknown", () => {
     expect(toPercent({ phase: "uploading", fraction: null })).toBeUndefined();
     expect(toPercent({ phase: "queued", fraction: null })).toBeUndefined();

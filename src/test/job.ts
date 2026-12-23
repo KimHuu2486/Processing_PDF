@@ -9,6 +9,8 @@ export function idleJob(overrides: Partial<JobView> = {}) {
     progress: null,
     error: null,
     files: [],
+    title: null,
+    notes: [],
     warnings: [],
     run: vi.fn(),
     reset: vi.fn(),

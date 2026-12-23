@@ -8,15 +8,25 @@ export interface UploadGrant {
   readonly [grantBrand]: true;
 }
 
+/**
+ * The consent dialog promises that the server deletes files within this time. The server client
+ * refuses a server that announces more.
+ */
+export const MAX_KEPT_MINUTES = 10;
+
 export interface UploadRequest {
   readonly tool: Localized;
   readonly files: readonly InputFile[];
+  /** The password of the file is sent with it. */
+  readonly hasPassword?: boolean;
   /** Aborts when the job is cancelled, which also withdraws the question. */
   readonly signal?: AbortSignal;
 }
 
 export interface PrivacyPolicy {
   readonly localOnly: boolean;
+  /** Aborts when Local-only Mode is turned on, before the browser starts to block connections. */
+  readonly blocked: AbortSignal;
   /**
    * Turning the mode on takes effect at once and aborts running uploads.
    * Turning it off needs a reload, because the browser cannot lift the
@@ -48,8 +58,9 @@ export function createPrivacyPolicy({ confirmUpload, enforce }: PrivacyPolicyOpt
 
   function turnOn() {
     localOnly = true;
-    enforce();
+    // Running jobs use this moment to delete their files from the server.
     revocation.abort(new JobError("local-only"));
+    enforce();
   }
 
   try {
@@ -62,6 +73,7 @@ export function createPrivacyPolicy({ confirmUpload, enforce }: PrivacyPolicyOpt
     get localOnly() {
       return localOnly;
     },
+    blocked: revocation.signal,
     setLocalOnly(enabled) {
       try {
         if (enabled) localStorage.setItem(STORAGE_KEY, "true");

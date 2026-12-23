@@ -7,7 +7,7 @@ import type { Catalog } from "./messages";
 import coreEn from "./messages/core.en";
 import coreVi from "./messages/core.vi";
 import { loadOperation, operationLoaders } from "./operations";
-import { tools } from "./registry";
+import { allTools as tools, offeredTools, type RegisteredTool } from "./registry";
 
 const catalogs = import.meta.glob<Catalog>("../features/*/messages.*.ts", { eager: true, import: "default" });
 const operationFiles = Object.keys(import.meta.glob("../features/*/*.op.ts"));
@@ -47,6 +47,19 @@ describe("tool registry", () => {
   it("translates every shared message", () => {
     expect(Object.keys(coreVi).filter((key) => !key.startsWith("core."))).toEqual([]);
     expectParity(coreVi, coreEn);
+  });
+});
+
+describe("tools of a build", () => {
+  const tool = (id: string, execution: string) => ({ id, execution }) as RegisteredTool;
+  const all = [tool("a", "local"), tool("b", "server"), tool("c", "hybrid")];
+
+  it("are all there with a server", () => {
+    expect(offeredTools(all, true)).toEqual(all);
+  });
+
+  it("only run in the browser without one", () => {
+    expect(offeredTools(all, false)).toEqual([tool("a", "local"), tool("c", "local")]);
   });
 });
 

@@ -1,7 +1,7 @@
 import { Suspense, useEffect, useState, type ReactNode } from "react";
 
 import { useI18n } from "../platform/i18n";
-import { tools, type RegisteredTool } from "../platform/registry";
+import { missingTools, tools, type RegisteredTool } from "../platform/registry";
 import { AppPage } from "./AppPage";
 import { AppUi } from "./AppUi";
 import { ErrorBoundary } from "./ErrorBoundary";
@@ -9,6 +9,7 @@ import { HiddenToolPage } from "./HiddenToolPage";
 import { HomePage } from "./HomePage";
 import { LeaveDialog } from "./LeaveDialog";
 import { useAvailableTools } from "./localOnly";
+import { MissingToolPage } from "./MissingToolPage";
 import { NotFoundPage } from "./NotFoundPage";
 import { recordRecent } from "./preferences";
 import { PrivacyPage } from "./PrivacyPage";
@@ -50,6 +51,7 @@ export function App() {
   const [hasNavigated, setHasNavigated] = useState(false);
   if (route !== startRoute && !hasNavigated) setHasNavigated(true);
   const tool = tools.find(({ id }) => route === `/${id}`);
+  const missing = missingTools.find(({ id }) => route === `/${id}`);
 
   let title: string;
   let page: ReactNode;
@@ -63,6 +65,9 @@ export function App() {
     ) : (
       <HiddenToolPage title={localized(tool.title)} />
     );
+  } else if (missing) {
+    title = t("core.app.tool-title", { title: localized(missing.title) });
+    page = <MissingToolPage title={localized(missing.title)} />;
   } else if (route === "/privacy") {
     title = t("core.app.tool-title", { title: t("core.privacy.title") });
     page = <PrivacyPage />;

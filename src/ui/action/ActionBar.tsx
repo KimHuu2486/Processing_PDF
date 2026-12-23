@@ -50,6 +50,8 @@ export type ActionBarState =
       kind: "done";
       title: string;
       detail?: string;
+      /** What was done, when that needs more than the title. One line each. */
+      facts?: readonly string[];
       /** A limit of the result, or how the server copy was handled. */
       note?: string;
       /** What was lost or changed on the way. One line each. */
@@ -78,7 +80,8 @@ export type ActionBarState =
       /** Milliseconds, as from Date.now(). */
       startedAt: number;
       onCancel: () => void;
-      retry: ToolAction;
+      /** Offered when the start takes long. Leave out while attempts go on by themselves. */
+      retry?: ToolAction;
       useBrowser?: ToolAction;
     };
 
@@ -223,6 +226,15 @@ function Done({ state, focusRef }: { state: Of<"done">; focusRef: FocusRef }) {
   return (
     <div className="grid gap-4">
       <ResultHeading tone="success" title={state.title} detail={state.detail} focusRef={focusRef} />
+      {state.facts && state.facts.length > 0 && (
+        <ul className="grid max-h-48 list-disc gap-1 overflow-y-auto overscroll-contain pl-8 text-sm">
+          {state.facts.map((fact) => (
+            <li key={fact} className="wrap-anywhere">
+              {fact}
+            </li>
+          ))}
+        </ul>
+      )}
       {state.warnings && state.warnings.length > 0 && (
         <ul className="grid max-h-48 gap-2 overflow-y-auto overscroll-contain text-sm">
           {state.warnings.map((warning) => (
@@ -380,7 +392,7 @@ function Waking({ state, focusRef }: { state: Of<"waking">; focusRef: FocusRef }
       </div>
       {isShown && (
         <Buttons>
-          {isLate && (
+          {isLate && state.retry && (
             <Button
               variant="primary"
               className="@min-[45rem]:order-last"

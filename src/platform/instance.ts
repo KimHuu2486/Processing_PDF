@@ -1,4 +1,4 @@
-import { parseApiOrigin } from "./csp";
+import { apiOrigin } from "./backend";
 import { createPrivacyPolicy, enforceLocalOnlyCsp } from "./policy";
 import { createJobRunner } from "./runner";
 import { createServerTransport } from "./server";
@@ -11,6 +11,11 @@ export const privacyPolicy = createPrivacyPolicy({
   enforce: enforceLocalOnlyCsp,
 });
 
+export const serverTransport = createServerTransport({
+  origin: apiOrigin,
+  blocked: privacyPolicy.blocked,
+});
+
 export const jobRunner = createJobRunner({
   createWorker: () =>
     new Worker(new URL("./operation.worker.ts", import.meta.url), {
@@ -18,5 +23,5 @@ export const jobRunner = createJobRunner({
       name: "pdf-tools-operation",
     }),
   policy: privacyPolicy,
-  transport: createServerTransport(parseApiOrigin(import.meta.env.VITE_API_ORIGIN)),
+  transport: serverTransport,
 });

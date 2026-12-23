@@ -1,4 +1,5 @@
 import { coreMessage, type Message } from "./messages";
+import type { ServerProblem } from "./serverErrors";
 
 export type CoreErrorCode =
   | "cancelled"
@@ -22,6 +23,8 @@ export interface JobErrorInfo {
   /** Name of the input that failed. */
   readonly file?: string;
   readonly retryable: boolean;
+  /** Set when a server job failed, for screens that offer a way out of one problem. */
+  readonly server?: ServerProblem;
   /** English detail for the console. Never shown to users. */
   readonly diagnostic?: string;
 }

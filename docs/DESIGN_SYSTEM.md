@@ -91,9 +91,9 @@ Rules:
 |---|---|---|---|---|---|---|---|
 | `images-to-pdf` | Ảnh sang PDF | Images to PDF | Ghép ảnh JPG, PNG, WebP, BMP hoặc SVG thành PDF / Combine JPG, PNG, WebP, BMP or SVG images | jpg sang pdf; png sang pdf; hình ảnh sang pdf (hinh anh sang pdf) | jpg to pdf, png, webp, bmp, svg, photo | 18, 25 | Browser |
 | `scan-to-pdf` | Quét sang PDF | Scan to PDF | Chụp giấy tờ bằng camera và lưu thành PDF / Capture paper documents with your camera | chụp tài liệu (chup tai lieu); máy quét (may quet); scan | camera, scanner, document photo | 26 | Browser |
-| `word-to-pdf` | Word sang PDF | Word to PDF | Chuyển tệp DOC, DOCX thành PDF / Convert DOC and DOCX files to PDF | doc sang pdf; văn bản word (van ban word) | doc, docx | 19 | Server |
-| `excel-to-pdf` | Excel sang PDF | Excel to PDF | Chuyển bảng tính XLS, XLSX thành PDF / Convert XLS and XLSX spreadsheets to PDF | bảng tính sang pdf (bang tinh sang pdf); xls sang pdf | xls, xlsx, spreadsheet | 20 | Server |
-| `powerpoint-to-pdf` | PowerPoint sang PDF | PowerPoint to PDF | Chuyển bản trình chiếu PPT, PPTX thành PDF / Convert PPT and PPTX presentations to PDF | trình chiếu sang pdf (trinh chieu sang pdf); slide sang pdf | ppt, pptx, slides, presentation | 21 | Server |
+| `word-to-pdf` | Word sang PDF | Word to PDF | Chuyển tệp DOCX thành PDF / Convert DOCX files to PDF | docx sang pdf; văn bản word (van ban word) | docx | 19 | Server |
+| `excel-to-pdf` | Excel sang PDF | Excel to PDF | Chuyển bảng tính XLSX thành PDF / Convert XLSX spreadsheets to PDF | bảng tính sang pdf (bang tinh sang pdf); xlsx sang pdf | xlsx, spreadsheet | 20 | Server |
+| `powerpoint-to-pdf` | PowerPoint sang PDF | PowerPoint to PDF | Chuyển bản trình chiếu PPTX thành PDF / Convert PPTX presentations to PDF | trình chiếu sang pdf (trinh chieu sang pdf); slide sang pdf | pptx, slides, presentation | 21 | Server |
 | `text-to-pdf` | Văn bản sang PDF | Text to PDF | Chuyển tệp TXT hoặc Markdown thành PDF / Convert TXT or Markdown files to PDF | txt sang pdf; markdown sang pdf; dán chữ (dan chu) | txt, md, markdown, plain text | 22, 23 | Browser |
 | `html-to-pdf` | HTML sang PDF | HTML to PDF | Chuyển tệp HTML thành PDF / Convert an HTML file to PDF | trang web sang pdf; tệp html (tep html) | web page, htm | 24 | Browser, server option |
 
@@ -170,7 +170,7 @@ Parameters open the tool in the right state from search, workflows and links.
 | 13 | `compress` `?mode=lossless` | Choice “Giữ nguyên chất lượng” | 48 | `bookmarks` | Tree list with page preview |
 | 14 | `page-colors` `?mode=grayscale` | Choice “Thang xám” | 49 | `protect` | Password form |
 | 15 | `deskew` | Before/after preview | 50 | `unlock` | Current password, then save |
-| 16 | `compress` `?web=1` | Checkbox “Mở nhanh khi xem trên web” | 51 | `protect` `?mode=change` | Shown when the opened file already has a password |
+| 16 | `compress` `?web=1` | Checkbox “Mở nhanh khi xem trên web”, a job of its own on the server: it hides the level | 51 | `protect` `?mode=change` | Shown when the opened file already has a password |
 | 17 | `metadata` `?action=clear` | Button “Xóa tất cả thông tin” | 52 | `protect` `?mode=permissions` | Disclosure “Giới hạn quyền”; upload consent |
 | 18 | `images-to-pdf` | Accepts jpg, png, webp, bmp | 53 | `redact` | Editor with mark, review, apply steps |
 | 19 | `word-to-pdf` | File, then convert | 54 | `sanitize` | Checklist of what will be removed |

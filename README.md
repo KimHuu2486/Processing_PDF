@@ -111,6 +111,15 @@ Worker vẫn hoạt động nếu repository có tên khác.<br>
 *The workflow uses the repository name as the build base path, so assets and
 the PDF Worker continue to work under a different repository name.*
 
+## Máy chủ tùy chọn / Optional server
+
+Bản trên GitHub Pages chỉ xử lý trong trình duyệt. Nếu tự triển khai thêm backend, ứng dụng có thêm
+các công cụ như Word sang PDF và sửa tệp lỗi. Các công cụ này hỏi trước mỗi lần tải tệp lên, và chế độ
+chỉ xử lý trên máy tắt chúng hoàn toàn. Xem [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).<br>
+*The GitHub Pages version works in the browser only. With a backend of your own, the app also offers
+tools such as Word to PDF and Repair PDF. They ask before every upload, and local-only mode turns them
+off completely. See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).*
+
 ## Giới hạn & lưu ý an toàn / Limitations & Safety
 
 > [!IMPORTANT]

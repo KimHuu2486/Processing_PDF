@@ -26,30 +26,31 @@ const demo = operationRef<{ name: string }>("demo", (input) => {
 });
 const local: Execution<{ name: string }> = { kind: "local", local: demo };
 const serverOperation: ServerOperation<{ name: string }> = {
-  endpoint: "/v1/test-only",
+  tool: "test-only",
   title: { vi: "Thử", en: "Test" },
-  toForm: (input) => ({ files: [{ id: "1", name: input.name, blob: new Blob(["x"]) }], options: {} }),
-  toOutput: (blob, input) => ({ files: [{ name: input.name, mimeType: blob.type, blob }] }),
+  toRequest: (input) => ({ file: { id: "1", name: input.name, blob: new Blob(["x"]) }, password: "x" }),
+  toOutput: ({ blob }, input) => ({ files: [{ name: input.name, mimeType: blob.type, blob }] }),
 };
 
-function setup({ concurrency = 1, localOnly = false } = {}) {
+function setup({ concurrency = 1, localOnly = false, isConfigured = true } = {}) {
   const workers: FakeWorker[] = [];
   const requestUpload = vi.fn(async (request: { files: readonly InputFile[] }) => {
     void request;
     return {} as never;
   });
   const runOnServer = vi.fn(async () => output("server.pdf"));
+  const checkConnection = vi.fn();
   const runner = createJobRunner({
     createWorker: () => {
       const worker = new FakeWorker();
       workers.push(worker);
       return worker;
     },
-    policy: { localOnly, requestUpload, setLocalOnly: () => "applied" },
-    transport: { run: runOnServer as never },
+    policy: { localOnly, blocked: new AbortController().signal, requestUpload, setLocalOnly: () => "applied" },
+    transport: { isConfigured, checkConnection, prewarm: () => () => {}, run: runOnServer as never },
     concurrency,
   });
-  return { runner, workers, requestUpload, runOnServer };
+  return { runner, workers, requestUpload, runOnServer, checkConnection };
 }
 
 const settle = () => new Promise((resolve) => setTimeout(resolve));
@@ -225,6 +226,7 @@ describe("server and hybrid jobs", () => {
     expect(requestUpload).toHaveBeenCalledWith({
       tool: serverOperation.title,
       files: [expect.objectContaining({ name: "a.pdf" })],
+      hasPassword: true,
       signal: expect.any(AbortSignal),
     });
     expect(runOnServer).toHaveBeenCalledOnce();
@@ -240,6 +242,21 @@ describe("server and hybrid jobs", () => {
 
   it("forces hybrid jobs to run locally in Local-only Mode", async () => {
     const { runner, workers, runOnServer } = setup({ localOnly: true });
+    runner.start(hybrid, { name: "a.pdf" }).result.catch(() => {});
+    await settle();
+    expect(workers[0].runs).toHaveLength(1);
+    expect(runOnServer).not.toHaveBeenCalled();
+  });
+
+  it("does not ask when the server cannot be used now", async () => {
+    const { runner, checkConnection, requestUpload } = setup();
+    checkConnection.mockImplementation(() => { throw new JobError("server-unavailable"); });
+    await expect(runner.start(server, { name: "a.pdf" }).result).rejects.toMatchObject({ code: "server-unavailable" });
+    expect(requestUpload).not.toHaveBeenCalled();
+  });
+
+  it("runs hybrid jobs locally in a build without a server", async () => {
+    const { runner, workers, runOnServer } = setup({ isConfigured: false });
     runner.start(hybrid, { name: "a.pdf" }).result.catch(() => {});
     await settle();
     expect(workers[0].runs).toHaveLength(1);
