@@ -67,6 +67,8 @@ def main() -> int:
     os.dup2(os.open(os.devnull, os.O_RDONLY), 0)
     sandbox.die_with_parent(request["parentPid"])
     sandbox.limit_resources(request["cpuSeconds"], request["addressSpaceBytes"])
+    if "workDir" in request:
+        sandbox.restrict_files(Path(request["workDir"]))
     isolated = sandbox.block_network()
     if "module" not in request:
         channel.send({"report": {"networkBlocked": isolated}})

@@ -19,6 +19,8 @@ class FileType:
     media_type: str
     required_parts: tuple[str, ...] = ()
     """Entries that a ZIP-based type must contain. Checked in the child process."""
+    folder: str = ""
+    """Where a ZIP-based type keeps its parts."""
 
 
 PDF = FileType("pdf", "pdf", ".pdf", "application/pdf")
@@ -28,6 +30,7 @@ DOCX = FileType(
     ".docx",
     _OOXML + "wordprocessingml.document",
     ("[Content_Types].xml", "word/document.xml"),
+    "word",
 )
 XLSX = FileType(
     "xlsx",
@@ -35,6 +38,7 @@ XLSX = FileType(
     ".xlsx",
     _OOXML + "spreadsheetml.sheet",
     ("[Content_Types].xml", "xl/workbook.xml"),
+    "xl",
 )
 PPTX = FileType(
     "pptx",
@@ -42,8 +46,10 @@ PPTX = FileType(
     ".pptx",
     _OOXML + "presentationml.presentation",
     ("[Content_Types].xml", "ppt/presentation.xml"),
+    "ppt",
 )
-FILE_TYPES = {item.id: item for item in (PDF, DOCX, XLSX, PPTX)}
+OOXML = (DOCX, XLSX, PPTX)
+FILE_TYPES = {item.id: item for item in (PDF, *OOXML)}
 
 
 def _family(head: bytes) -> Family | None:

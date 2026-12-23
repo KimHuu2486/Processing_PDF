@@ -23,6 +23,10 @@ python_version = "3.13"
 strict = true
 files = ["app", "tests"]
 
+[[tool.mypy.overrides]]
+module = ["lxml.*", "openpyxl.*", "docx.*", "pptx.*", "pdfplumber.*", "pdfminer.*", "pypdfium2.*"]
+ignore_missing_imports = true
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
@@ -30,4 +34,7 @@ timeout = 120
 addopts = "-q --strict-markers"
 markers = [
   "needs_seccomp: needs a kernel that accepts seccomp filters",
+  "needs_landlock: needs a kernel that offers Landlock",
+  "needs_libreoffice: needs LibreOffice, as in the image",
+  "needs_verapdf: needs veraPDF, as in the image",
 ]

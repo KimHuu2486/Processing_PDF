@@ -12,6 +12,7 @@ import resource
 import signal
 import socket
 import struct
+import sys
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -36,6 +37,27 @@ _OFFSET_NUMBER, _OFFSET_ARCH, _OFFSET_ARG0 = 0, 4, 16
 _X32_BIT = 0x40000000
 
 _AUDIT_ARCH = {"x86_64": 0xC000003E, "aarch64": 0xC00000B7}
+# Landlock came late enough to have the same numbers everywhere.
+LANDLOCK_CREATE_RULESET = 444
+_LANDLOCK_ADD_RULE = 445
+_LANDLOCK_RESTRICT_SELF = 446
+_LANDLOCK_CREATE_RULESET_VERSION = 1
+_LANDLOCK_RULE_PATH_BENEATH = 1
+_LANDLOCK_SCOPE_ALL = 0b11  # abstract sockets and signals
+
+_EXECUTE, _WRITE_FILE, _READ_FILE, _READ_DIR = 1, 2, 4, 8
+_REFER, _TRUNCATE = 1 << 13, 1 << 14
+_BASIC_RIGHTS = (1 << 13) - 1
+_FILE_RIGHTS = _EXECUTE | _WRITE_FILE | _READ_FILE | _TRUNCATE
+_READ = _EXECUTE | _READ_FILE | _READ_DIR
+_READABLE = ("/usr", "/lib", "/lib64", "/bin", "/etc", "/opt", "/proc", "/sys",
+             "/var/cache/fontconfig", "/var/lib/libreoffice")  # fmt: skip
+# LibreOffice insists on a socket here and replaces it when it restarts itself.
+# Files cannot be created or read, and nothing of value has a name here.
+_SOCKET_DIR = Path("/tmp")  # noqa: S108
+_REMOVE_FILE, _MAKE_SOCKET = 1 << 5, 1 << 9
+_DEVICES = ("/dev/null", "/dev/zero", "/dev/full", "/dev/random", "/dev/urandom")
+
 SYSCALLS: dict[str, dict[str, int]] = {
     "x86_64": {
         "socket": 41,
@@ -150,6 +172,82 @@ def block_network() -> bool:
                 continue
         return False
     return True
+
+
+def _landlock(number: int, *arguments: object) -> int:
+    libc = ctypes.CDLL(None, use_errno=True)
+    return int(libc.syscall(ctypes.c_long(number), *arguments))
+
+
+def restrict_files(work_dir: Path) -> bool:
+    """Limit this process and its children to the job's directory and the programs.
+
+    Best effort, because not every kernel offers Landlock. Documents of others
+    are out of reach without it, see app/workspace.py.
+    """
+    version = _landlock(
+        LANDLOCK_CREATE_RULESET,
+        None,
+        ctypes.c_size_t(0),
+        ctypes.c_uint32(_LANDLOCK_CREATE_RULESET_VERSION),
+    )
+    if version < 1 or not _prctl(_PR_SET_NO_NEW_PRIVS, ctypes.c_ulong(1)):
+        return False
+    handled = _BASIC_RIGHTS
+    if version >= 2:
+        handled |= _REFER
+    if version >= 3:
+        handled |= _TRUNCATE
+    attributes = struct.pack("=QQQ", handled, 0, _LANDLOCK_SCOPE_ALL if version >= 6 else 0)
+    size = 24 if version >= 6 else 8
+    ruleset = _landlock(
+        LANDLOCK_CREATE_RULESET, attributes, ctypes.c_size_t(size), ctypes.c_uint32(0)
+    )
+    if ruleset < 0:
+        return False
+    try:
+        backend = Path(__file__).resolve().parent.parent
+        rules: dict[Path, int] = {Path(name): _READ for name in _READABLE}
+        rules |= {Path(name): _READ_FILE | _WRITE_FILE for name in _DEVICES}
+        # The interpreter and its packages can be installed elsewhere.
+        rules |= {Path(name): _READ for name in (sys.prefix, sys.base_prefix)}
+        rules |= {backend: _READ_DIR, backend / "app": _READ, backend / "tests": _READ}
+        rules[_SOCKET_DIR] = _MAKE_SOCKET | _REMOVE_FILE
+        rules[work_dir] = handled
+        for path, rights in rules.items():
+            if path.exists() and not _allow(ruleset, path, rights & handled):
+                return False
+        return _landlock(_LANDLOCK_RESTRICT_SELF, ctypes.c_int(ruleset), ctypes.c_uint32(0)) == 0
+    finally:
+        os.close(ruleset)
+
+
+def _allow(ruleset: int, path: Path, rights: int) -> bool:
+    descriptor = os.open(path, os.O_PATH | os.O_CLOEXEC)
+    try:
+        if not path.is_dir():
+            rights &= _FILE_RIGHTS
+        rule = struct.pack("=Qi", rights, descriptor)
+        return (
+            _landlock(
+                _LANDLOCK_ADD_RULE,
+                ctypes.c_int(ruleset),
+                ctypes.c_int(_LANDLOCK_RULE_PATH_BENEATH),
+                rule,
+                ctypes.c_uint32(0),
+            )
+            == 0
+        )
+    finally:
+        os.close(descriptor)
+
+
+def remove_sockets() -> None:
+    """Delete the names that LibreOffice left. Called by the API process."""
+    for path in _SOCKET_DIR.glob(f"OSL_PIPE_{os.getuid()}_SingleOfficeIPC_*"):
+        with contextlib.suppress(OSError):
+            if path.is_socket():
+                path.unlink()
 
 
 def limit_resources(cpu_seconds: int, address_space_bytes: int | None) -> None:

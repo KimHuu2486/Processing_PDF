@@ -21,7 +21,8 @@ def test_rejects_duplicate_ids() -> None:
 def test_discovery_does_not_load_a_parser_into_the_api_process() -> None:
     script = (
         "import sys; from app.registry import Registry; Registry.discover('app.tools');"
-        "print([m for m in ('pikepdf', 'PIL', 'lxml') if m in sys.modules])"
+        "print([m for m in ('pikepdf', 'PIL', 'lxml', 'numpy', 'pdfplumber', 'pypdfium2',"
+        " 'docx', 'openpyxl') if m in sys.modules])"
     )
     result = subprocess.run([sys.executable, "-c", script], capture_output=True, text=True)
     assert result.stdout.strip() == "[]", result.stderr

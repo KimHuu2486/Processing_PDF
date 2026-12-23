@@ -73,6 +73,8 @@ def run(ctx: ToolContext) -> dict[str, Any]:
         case "symlink":
             ctx.output_path.unlink()
             ctx.output_path.symlink_to("/etc/hostname")
+        case "hard-link":
+            os.link(ctx.output_path, ctx.work_dir / "second")
         case "network":
             return _network()
         case "escape":

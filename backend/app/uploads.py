@@ -1,9 +1,7 @@
-"""Reads a multipart upload straight to disk and counts what really arrives."""
+"""Reads a multipart upload straight to a file and counts what really arrives."""
 
-import os
 from collections.abc import AsyncIterator
 from dataclasses import dataclass, field
-from pathlib import Path
 from typing import BinaryIO
 
 from python_multipart.exceptions import FormParserError
@@ -118,39 +116,34 @@ class _Receiver:
 
 
 async def receive_upload(
-    content_type: str | None, body: AsyncIterator[bytes], target: Path, max_bytes: int
+    content_type: str | None, body: AsyncIterator[bytes], target: BinaryIO, max_bytes: int
 ) -> Upload:
     kind, parameters = parse_options_header(content_type)
     boundary = parameters.get(b"boundary")
     if kind != b"multipart/form-data" or not boundary:
         raise _invalid()
-    with _create(target) as stream:
-        receiver = _Receiver(stream, max_bytes)
-        parser = MultipartParser(
-            boundary,
-            {
-                "on_part_begin": receiver.part_begin,
-                "on_part_data": receiver.part_data,
-                "on_part_end": receiver.part_end,
-                "on_header_field": receiver.header_field,
-                "on_header_value": receiver.header_value,
-                "on_header_end": receiver.header_end,
-                "on_headers_finished": receiver.headers_finished,
-                "on_end": receiver.end,
-            },
-        )
-        total = 0
-        try:
-            async for chunk in body:
-                total += len(chunk)
-                if total > max_bytes + _OVERHEAD_BYTES:
-                    raise ApiError("file-too-large", details={"maxBytes": max_bytes})
-                parser.write(chunk)
-        except FormParserError:
-            raise _invalid() from None
+    receiver = _Receiver(target, max_bytes)
+    parser = MultipartParser(
+        boundary,
+        {
+            "on_part_begin": receiver.part_begin,
+            "on_part_data": receiver.part_data,
+            "on_part_end": receiver.part_end,
+            "on_header_field": receiver.header_field,
+            "on_header_value": receiver.header_value,
+            "on_header_end": receiver.header_end,
+            "on_headers_finished": receiver.headers_finished,
+            "on_end": receiver.end,
+        },
+    )
+    total = 0
+    try:
+        async for chunk in body:
+            total += len(chunk)
+            if total > max_bytes + _OVERHEAD_BYTES:
+                raise ApiError("file-too-large", details={"maxBytes": max_bytes})
+            parser.write(chunk)
+    except FormParserError:
+        raise _invalid() from None
+    target.flush()
     return receiver.check_complete()
-
-
-def _create(target: Path) -> BinaryIO:
-    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | os.O_CLOEXEC
-    return os.fdopen(os.open(target, flags, 0o600), "wb")
