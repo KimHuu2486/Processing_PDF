@@ -5,11 +5,13 @@ import type { Execution } from "../../platform/runner";
 import type { Reader } from "./readSettings";
 import type { FieldChecks } from "./useFieldChecks";
 import type { PageSize } from "./usePageSize";
+import type { ServerSource } from "./serverSource";
 
 export interface StepFile {
   readonly file: File;
   /** 0 for a file that is not a PDF, or that does not open here. */
   readonly pageCount: number;
+  readonly password?: string;
   /** Size of the first page as displayed, when it is known already. */
   readonly firstPage?: PageSize;
 }
@@ -49,6 +51,10 @@ export interface ToolStep<S, I = never, C extends Catalog = Catalog> {
   /** Stable for equal settings. */
   readonly execution: (settings: S) => Execution<I>;
   readonly toInput: (settings: S, file: StepFile, context: StepContext) => I | Promise<I>;
+  /** The step uploads the file with these settings. */
+  readonly needsServer?: (settings: S) => boolean;
+  /** Checks a file for this step. Left out for a step that takes any PDF that opens here. */
+  readonly open?: (file: File, signal?: AbortSignal) => Promise<ServerSource>;
   /** What the operation adds to the name, and the type of its result. */
   readonly output: (settings: S) => { readonly suffix: string; readonly extension: string };
   /** What is missing or does not fit together, apart from fields that hold unusable text. */

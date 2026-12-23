@@ -49,9 +49,9 @@ export function useBatch<T extends { readonly id: string; readonly name: string 
       setWasCancelled(false);
       batch.start(plan);
     },
-    retry() {
+    retry(plan?: BatchPlan<T>) {
       setSaved(false);
-      batch.retry();
+      batch.retry(plan);
     },
     cancel() {
       setWasCancelled(true);
@@ -63,4 +63,4 @@ export function useBatch<T extends { readonly id: string; readonly name: string 
 }
 
 /** What the action area needs from a batch. */
-export type BatchView = Omit<ReturnType<typeof useBatch>, "start">;
+export type BatchView = Omit<ReturnType<typeof useBatch>, "start" | "retry"> & { retry: () => void };

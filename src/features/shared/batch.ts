@@ -184,9 +184,13 @@ export function createBatch<T extends { readonly id: string; readonly name: stri
       set({ status: next.requestPermit ? "asking" : "running", rows, error: null });
       void start(next.items);
     },
-    /** Does the files again that failed or were cancelled. Finished results stay. */
-    retry() {
+    /**
+     * Does the files again that failed or were cancelled. Finished results stay. `next` is the
+     * same plan with something that was missing, such as a password.
+     */
+    retry(next?: BatchPlan<T>) {
       if (all || !plan) return;
+      plan = next ?? plan;
       const left = new Set(
         state.rows.filter(({ status }) => status === "failed" || status === "stopped").map(({ id }) => id),
       );

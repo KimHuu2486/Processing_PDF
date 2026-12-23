@@ -27,8 +27,11 @@ export async function runInBatch<I>(
   }
 }
 
-/** The question before a run uploads files, or undefined when it uploads none. */
-export function permitFor(tool: Localized, files: readonly InputFile[], options: { hasPassword?: boolean; steps?: readonly Localized[] } = {}) {
-  if (files.length === 0) return undefined;
+/** The question before a run uploads files. */
+export function permitFor(
+  tool: Localized,
+  files: readonly InputFile[],
+  options: { hasPassword?: boolean; steps?: readonly Localized[] } = {},
+) {
   return (signal: AbortSignal) => jobRunner.requestPermit({ tool, files, signal, ...options });
 }

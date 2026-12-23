@@ -18,6 +18,7 @@ const tool: ToolManifest = {
   },
   icon: FileText,
   accept: ["application/vnd.openxmlformats-officedocument.wordprocessingml.document", ".docx"],
+  multiple: true,
   load: () => import("./Tool"),
 };
 
