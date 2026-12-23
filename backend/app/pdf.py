@@ -3,6 +3,7 @@
 import hashlib
 import io
 import re
+import shutil
 import zlib
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -47,6 +48,29 @@ def save(pdf: Pdf, path: Path, **options: Any) -> None:
     # Recovered files can lack /Size, and the writer updates it only if it exists.
     pdf.trailer.Size = 1
     pdf.save(path, encryption=pdf.is_encrypted, **options)
+
+
+def save_small(pdf: Pdf, path: Path) -> None:
+    """Write the document as compactly as possible without losing anything."""
+    pdf.remove_unreferenced_resources()
+    pikepdf.settings.set_flate_compression_level(9)
+    save(
+        pdf,
+        path,
+        compress_streams=True,
+        recompress_flate=True,
+        object_stream_mode=pikepdf.ObjectStreamMode.generate,
+    )
+
+
+def keep_smaller(ctx: ToolContext) -> dict[str, Any]:
+    """Return the input byte for byte unless the output is smaller. Signatures stay valid then."""
+    before = ctx.input_path.stat().st_size
+    after = ctx.output_path.stat().st_size
+    changed = after < before
+    if not changed:
+        shutil.copyfile(ctx.input_path, ctx.output_path)
+    return {"changed": changed, "inputBytes": before, "outputBytes": min(before, after)}
 
 
 def signatures(pdf: Pdf) -> list[Object]:
