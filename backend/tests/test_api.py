@@ -6,7 +6,7 @@ import httpx
 import pytest
 
 from tests.conftest import Server, StartServer
-from tests.samples import encrypted_pdf, make_docx, make_pdf
+from tests.samples import encrypted_pdf, make_bomb, make_docx, make_pdf
 
 
 def code(response: httpx.Response) -> str:
@@ -179,7 +179,7 @@ def test_client_file_names_are_never_used(server: Server, name: str) -> None:
 
 @pytest.mark.needs_seccomp
 def test_zip_bomb(server: Server) -> None:
-    bomb = make_docx({"word/x.xml": b"\0" * 300_000_000})
+    bomb = make_bomb(300 * 1024 * 1024)
     assert len(bomb) < 400_000
     body = server.submit("probe-strict", bomb, name="a.docx").wait()
     assert body["error"]["code"] == "archive-too-large"

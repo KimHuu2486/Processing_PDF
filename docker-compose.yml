@@ -1,0 +1,16 @@
+# Local backend: docker compose up --build
+services:
+  backend:
+    build: ./backend
+    init: false # the image starts tini itself
+    ports:
+      - "127.0.0.1:${PDF_TOOLS_PORT:-8000}:8000"
+    environment:
+      PDF_TOOLS_ENVIRONMENT: development
+      PDF_TOOLS_ALLOWED_ORIGINS: ${PDF_TOOLS_ALLOWED_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173,http://localhost:4173,http://127.0.0.1:4173}
+    # The limits of the smallest hosting plan. Swap is off, as it is there.
+    mem_limit: 512m
+    memswap_limit: 512m
+    pids_limit: 256
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]

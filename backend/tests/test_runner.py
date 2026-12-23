@@ -8,7 +8,7 @@ import pytest
 from app.registry import Registry
 from app.runner import Outcome, Runner, RunRequest, probe_network_isolation
 from tests.processes import processes_in
-from tests.samples import encrypted_pdf, make_docx, make_pdf
+from tests.samples import encrypted_pdf, make_bomb, make_docx, make_pdf
 
 REGISTRY = Registry.discover("tests.probe_tools")
 
@@ -178,7 +178,7 @@ def test_page_check_has_its_own_timeout(run: Run) -> None:
 @pytest.mark.needs_seccomp
 def test_archives_are_inflated_in_the_child(run: Run) -> None:
     assert run("probe-strict", make_docx(), file_type="docx").error is None
-    bomb = make_docx({"word/x.xml": b"\0" * 110_000_000})
+    bomb = make_bomb(110 * 1024 * 1024)
     assert len(bomb) < 200_000
     outcome = run("probe-strict", bomb, file_type="docx")
     assert outcome.error == "archive-too-large"

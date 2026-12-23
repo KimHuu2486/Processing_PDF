@@ -51,3 +51,16 @@ def make_docx(entries: dict[str, bytes] | None = None) -> bytes:
         for name, data in (entries or {}).items():
             archive.writestr(name, data)
     return buffer.getvalue()
+
+
+def make_bomb(inflated_bytes: int) -> bytes:
+    """A small document with one entry that inflates to a lot of zeros."""
+    buffer = io.BytesIO(make_docx())
+    block = bytes(1024 * 1024)
+    with (
+        zipfile.ZipFile(buffer, "a", zipfile.ZIP_DEFLATED) as archive,
+        archive.open("word/x.xml", "w") as entry,
+    ):
+        for _ in range(inflated_bytes // len(block)):
+            entry.write(block)
+    return buffer.getvalue()
