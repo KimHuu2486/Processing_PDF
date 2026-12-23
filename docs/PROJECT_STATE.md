@@ -28,6 +28,7 @@ Phase 0 is complete. Phase 1 (foundation) and the component part of Phase 2 are 
 | `c1f38ea` | Screens: 02, 04-10, 39, 40, 42-45, 65-67 | 1152 unit tests; E2E without failures: Chromium 308, mobile 229, Firefox 135, WebKit 135, operations 19 on Chromium. The coordinator rendered a watermark and a two-per-sheet result from the app, with landscape and rotated pages: as in the preview. Open: the background mode of `watermark` once showed the crash screen in an earlier mobile run, cause unknown, not seen again in 150 opens |
 | `d86e5ae` | Screens: 11 (browser part), 14, 17, 18, 22-25, 27-29, 32, 33, 35, 47, 48, 63, 64, 68-70 | 1238 unit tests; E2E without failures: Chromium 465, mobile 353, Firefox 202, WebKit 202, operations 19 on Chromium. The coordinator opened a PowerPoint result in LibreOffice and compared a compressed file with its source: no pixel differs at 60 dpi. Not tested: the real print dialog for 24, Microsoft PowerPoint |
 | `c275685` | Viewer (62), installable and offline (74) | 1321 unit tests; E2E without failures: Chromium 504, mobile 388, Firefox 231, WebKit 231 (one of them rerun, because the container was read-only), operations 19 on Chromium. With the server switched off after one visit, the coordinator used a tool that had never been opened. Not tested: a real phone, a real installation, real print dialogs |
+| `01ea3f9` | Job API client, consent, server screens: 11 (server part), 12, 13, 15, 16, 19-21, 30, 31, 34, 36, 54; `render.yaml`, `DEPLOYMENT.md` | Unit tests pass (1436; seven needed a completed stub after the merge). With the real backend container and the service worker active: 91 pass. E2E without failures: Chromium 506, mobile 390, Firefox 233, WebKit 233. The coordinator converted a Word file through the interface: no upload before the consent. Not tested: Render itself, the number of proxies there, the new CI job |
 
 ## Branches
 
@@ -50,7 +51,7 @@ Orca Run `run_88250ce04100`. Each worker has its own worktree and branch `KimHuu
 
 | Task | Model | Branch | Owns |
 |---|---|---|---|
-| Job API client, consent, screens: 12, 15, 19-21, 30, 31, 34, 36, 54; `render.yaml`, `DEPLOYMENT.md` | Opus 5.6 | `v2-server-connect` | `src/platform`, those tool folders |
+| Batch (71), workflows (72), check of 73, 75-83, 85 | Opus 5.6 | `v2-batch-workflow` | `src/features/workflows`, additions to `src/platform` and `src/features/shared` |
 | Screens: 49-53, 55-61, shared editor layer | Opus 5.6 | `v2-screens-secure` | Those tool folders, `src/features/shared/editor` |
 
 ## Releases
