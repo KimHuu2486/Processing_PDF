@@ -415,7 +415,6 @@ export function createServerTransport({ origin, blocked }: ServerTransportOption
     context.progress({ phase: "saving", fraction: null, message: coreMessage("core.job.downloading") });
     // By then the server has deleted the result, so waiting longer is pointless.
     const patience = AbortSignal.any([signal, AbortSignal.timeout(limits.retentionSeconds * SECOND)]);
-    let mayHaveStarted = false;
     const response = await persist(
       async () => {
         let answer: Response;
@@ -423,14 +422,14 @@ export function createServerTransport({ origin, blocked }: ServerTransportOption
           answer = await send(`${job.path}/result`, { token: job.token, signal: patience });
         } catch (error) {
           signal.throwIfAborted();
-          mayHaveStarted = true;
           throw new NoAnswer(describeError(error));
         }
         if (answer.ok) return answer;
         const problem = toProblem(answer.status, await answer.text().catch(() => ""), answer.headers.get("Retry-After"));
-        // An earlier attempt reached the server although its answer did not get here.
+        // The job had a result a moment ago, so an attempt reached the server although its answer
+        // did not get here. The browser can repeat a request without telling.
         const isGone = problem instanceof Problem && problem.code === "job-not-found";
-        throw isGone && mayHaveStarted ? new Problem("download-interrupted") : problem;
+        throw isGone ? new Problem("download-interrupted") : problem;
       },
       limits,
       signal,
