@@ -8,7 +8,7 @@ export interface LeaveDialogProps {
   onAnswer: (leave: boolean) => void;
 }
 
-/** Shown before edits that were not downloaded would be lost. */
+/** Shown before edits, results or a running job would be lost. */
 export function LeaveDialog({ isOpen, onAnswer }: LeaveDialogProps) {
   const { t } = useI18n();
   return (

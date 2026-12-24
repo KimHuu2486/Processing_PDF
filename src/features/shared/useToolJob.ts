@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { jobRunner } from "../../platform/instance";
 import type { Execution } from "../../platform/runner";
 import { useJob } from "../../platform/useJob";
+import { useSavedFiles } from "./useSavedFiles";
 import { useUnsavedWork } from "./useUnsavedWork";
 import { zipOperation } from "./zip";
 
@@ -23,19 +24,19 @@ export function useToolJob<I>(
   const job = useJob(execution);
   const { status, reset } = job;
   const [wasCancelled, setWasCancelled] = useState(false);
-  const [isSaved, setSaved] = useState(false);
+  const { isSaved, markSaved, forgetSaved } = useSavedFiles(job.files);
 
   const seen = useRef(changes);
   useEffect(() => {
     const isSame = changes.every((value, index) => Object.is(value, seen.current[index]));
     seen.current = changes;
     if (isSame) return;
-    setSaved(false);
+    forgetSaved();
     setWasCancelled(false);
     if (status === "done" || status === "error") reset();
-  }, [changes, status, reset]);
+  }, [changes, status, reset, forgetSaved]);
 
-  const isUnsaved = (hasEdits || status === "done") && !isSaved;
+  const isUnsaved = status === "processing" || ((hasEdits || status === "done") && !isSaved);
   useUnsavedWork(isUnsaved);
 
   useEffect(() => (canReturnSeveral ? jobRunner.prepare(zipOperation) : undefined), [canReturnSeveral]);
@@ -44,7 +45,6 @@ export function useToolJob<I>(
     ...job,
     run(input: I) {
       setWasCancelled(false);
-      setSaved(false);
       job.run(input);
     },
     cancel() {
@@ -54,7 +54,7 @@ export function useToolJob<I>(
     isProcessing: status === "processing",
     wasCancelled,
     isUnsaved,
-    markSaved: () => setSaved(true),
+    markSaved,
   };
 }
 

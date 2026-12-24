@@ -10,6 +10,7 @@ import { describeFailure, gatherRemarks } from "./remarks";
 import { StartOverDialog } from "./StartOverDialog";
 import type { BatchView } from "./useBatch";
 import { useNextTools } from "./useNextTools";
+import { downloadedUrl } from "./useSavedFiles";
 import { useZipDownload } from "./useZipDownload";
 
 export interface BatchActionProps {
@@ -154,7 +155,8 @@ export function BatchAction({
   return (
     <div
       onClickCapture={(event) => {
-        if ((event.target as Element).closest("a[download]")) batch.markSaved();
+        const url = downloadedUrl(event.target);
+        if (url !== null) batch.markSaved(url);
       }}
     >
       <ActionBar state={state()} />

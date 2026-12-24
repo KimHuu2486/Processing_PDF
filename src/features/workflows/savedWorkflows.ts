@@ -17,13 +17,20 @@ const NOTHING: Saved = { workflows: [], unreadable: [], isLocked: false };
 let cache: { stored: string | null; saved: Saved } = { stored: null, saved: NOTHING };
 const listeners = new Set<() => void>();
 
-function parse(stored: string | null): Saved {
+/** Entries that did not change keep their id, so that a workflow open in this tab is still found. */
+function parse(stored: string | null, known: Saved["workflows"]): Saved {
   if (stored === null) return NOTHING;
   const entries = openEnvelope(stored);
   if (typeof entries === "string") return { ...NOTHING, isLocked: true };
+  const unused = known.map((workflow) => ({ id: workflow.id, text: JSON.stringify(plain(workflow)) }));
+  const idOf = (workflow: Workflow) => {
+    const text = JSON.stringify(plain(workflow));
+    const index = unused.findIndex((entry) => entry.text === text);
+    return index < 0 ? crypto.randomUUID() : unused.splice(index, 1)[0].id;
+  };
   const read = entries.map((entry) => ({ entry, workflow: readWorkflow(entry) }));
   return {
-    workflows: read.flatMap(({ workflow }) => (workflow ? [{ ...workflow, id: crypto.randomUUID() }] : [])),
+    workflows: read.flatMap(({ workflow }) => (workflow ? [{ ...workflow, id: idOf(workflow) }] : [])),
     unreadable: read.filter(({ workflow }) => !workflow).map(({ entry }) => entry),
     isLocked: false,
   };
@@ -36,7 +43,7 @@ export function readSaved(): Saved {
   } catch {
     // Storage can be blocked.
   }
-  if (stored !== cache.stored) cache = { stored, saved: parse(stored) };
+  if (stored !== cache.stored) cache = { stored, saved: parse(stored, cache.saved.workflows) };
   return cache.saved;
 }
 

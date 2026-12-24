@@ -13,6 +13,8 @@ def test_defaults_are_safe() -> None:
     assert settings.retention_seconds == 600
     assert settings.memory_limit_bytes == 400 * 1024 * 1024
     assert settings.trusted_proxy_hops == 0
+    assert settings.daily_outbound_bytes == 100 * 1024 * 1024
+    assert settings.client_daily_outbound_bytes == 40 * 1024 * 1024
 
 
 def test_reads_values_from_the_environment() -> None:

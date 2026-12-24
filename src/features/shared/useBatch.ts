@@ -3,6 +3,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { jobRunner } from "../../platform/instance";
 import { createBatch, type BatchPlan } from "./batch";
 import { useChanges } from "./useChanges";
+import { useSavedFiles } from "./useSavedFiles";
 import { useUnsavedWork } from "./useUnsavedWork";
 import { zipOperation } from "./zip";
 
@@ -20,12 +21,10 @@ export function useBatch<T extends { readonly id: string; readonly name: string 
 }: BatchOptions) {
   const [batch] = useState(createBatch<T>);
   const state = useSyncExternalStore(batch.subscribe, batch.getState);
-  const [isSaved, setSaved] = useState(false);
   const [wasCancelled, setWasCancelled] = useState(false);
   const isRunning = state.status === "asking" || state.status === "running";
 
   useChanges(changes, () => {
-    setSaved(false);
     setWasCancelled(false);
     if (!isRunning) batch.reset();
   });
@@ -33,7 +32,8 @@ export function useBatch<T extends { readonly id: string; readonly name: string 
   useEffect(() => (isUsed ? jobRunner.prepare(zipOperation) : undefined), [isUsed]);
 
   const files = state.rows.flatMap((row) => row.files);
-  const isUnsaved = files.length > 0 && !isSaved;
+  const { isSaved, markSaved } = useSavedFiles(files);
+  const isUnsaved = isRunning || (files.length > 0 && !isSaved);
   useUnsavedWork(isUnsaved);
 
   return {
@@ -43,14 +43,12 @@ export function useBatch<T extends { readonly id: string; readonly name: string 
     isRunning,
     isUnsaved,
     wasCancelled,
-    markSaved: () => setSaved(true),
+    markSaved,
     start(plan: BatchPlan<T>) {
-      setSaved(false);
       setWasCancelled(false);
       batch.start(plan);
     },
     retry(plan?: BatchPlan<T>) {
-      setSaved(false);
       batch.retry(plan);
     },
     cancel() {

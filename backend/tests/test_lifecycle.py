@@ -18,6 +18,7 @@ from tests.samples import make_pdf
 SLEEP = {"action": "sleep-with-family"}
 UPLOAD_HEAD = (
     "POST /v1/jobs/{tool} HTTP/1.1\r\nHost: x\r\nContent-Length: {length}\r\n"
+    "X-Forwarded-For: {address}\r\n"
     "Content-Type: multipart/form-data; boundary=x\r\n\r\n"
     '--x\r\nContent-Disposition: form-data; name="file"; filename="a.pdf"\r\n\r\n%PDF-1.7\n'
 )
@@ -28,9 +29,11 @@ def start_upload(
     tool: str = "probe-echo",
     length: int = 1_000_000,
     content: bytes = b"x" * 50_000,
+    address: str = "192.0.2.1",
 ) -> socket.socket:
     connection = socket.create_connection(("127.0.0.1", server.port), timeout=20)
-    connection.sendall(UPLOAD_HEAD.format(tool=tool, length=length).encode() + content)
+    head = UPLOAD_HEAD.format(tool=tool, length=length, address=address)
+    connection.sendall(head.encode() + content)
     return connection
 
 
@@ -130,6 +133,20 @@ def test_disconnect_during_upload(server: Server) -> None:
         job.delete()
 
 
+def test_one_unfinished_upload_for_each_address(start_server: StartServer) -> None:
+    server = start_server(TRUSTED_PROXY_HOPS="1", JOBS_PER_WINDOW="2")
+    first, second = ({"X-Forwarded-For": f"203.0.113.{item}"} for item in (1, 2))
+    upload = start_upload(server, address="203.0.113.1")
+    time.sleep(0.5)  # until the server has read the head of the request
+    refused = server.post("probe-echo", make_pdf(1), headers=first)
+    assert refused.json()["error"]["code"] == "queue-full"
+    assert int(refused.headers["retry-after"]) > 0
+    server.submit("probe-echo", make_pdf(1), headers=second).delete()
+    upload.close()
+    # The refusals did not count as jobs, so one of the two is left.
+    wait_until(lambda: server.post("probe-echo", make_pdf(1), headers=first).status_code == 202)
+
+
 def test_stalled_upload_times_out(start_server: StartServer) -> None:
     server = start_server(UPLOAD_TIMEOUT_SECONDS="1")
     connection = start_upload(server)
@@ -144,7 +161,7 @@ def test_refused_upload_still_receives_the_answer(server: Server) -> None:
     jobs = [server.submit("probe-misbehave", make_pdf(1), {"action": "sleep"}) for _ in range(3)]
     with socket.create_connection(("127.0.0.1", server.port), timeout=20) as connection:
         length = 15_000_000
-        head = UPLOAD_HEAD.format(tool="probe-echo", length=length).encode()
+        head = UPLOAD_HEAD.format(tool="probe-echo", length=length, address="192.0.2.1").encode()
         connection.sendall(head)
         # Sending everything first is what many clients do.
         connection.sendall(b"x" * (length - 1000))

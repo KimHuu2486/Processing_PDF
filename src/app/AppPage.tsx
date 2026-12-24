@@ -49,6 +49,7 @@ export function AppPage({ children, hasSearch = true }: AppPageProps) {
         links={[
           { id: "privacy", label: t("core.menu.privacy"), href: "#/privacy" },
           { id: "source", label: t("core.menu.source"), href: SOURCE_URL },
+          { id: "licenses", label: t("core.menu.licenses"), href: "./licenses/third-party.txt" },
         ]}
       />
     </div>

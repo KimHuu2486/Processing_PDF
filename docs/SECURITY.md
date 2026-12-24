@@ -14,7 +14,7 @@ what protects both, and what it does not promise.
 | One job reads the document of another | One job at a time; waiting files and results have no name on the disk | `backend/tests/test_isolation.py` |
 | Macros, embedded objects and links in Office files | Refused or removed before LibreOffice opens a cleaned copy | `backend/tests/test_office.py` |
 | Archive that grows when it is unpacked | Measured before use | Backend tests |
-| Overload by one visitor | Limits for jobs, waiting places and requests per address, and for the data sent per day | `backend/tests/test_api.py` |
+| Overload by one visitor | Limits for jobs, requests, unfinished uploads (one) and data sent per day (40 MiB) per address; limits for waiting jobs and data sent per day (100 MiB) for all | `backend/tests/test_api.py`, `test_lifecycle.py` |
 | Removed content stays in the result | The finished file is read again and searched; if anything is found, there is no result | `src/features/redact` and `test_sanitize.py` |
 
 The mechanisms are described in [ARCHITECTURE.md](ARCHITECTURE.md#privacy-boundary) and in the
@@ -25,7 +25,7 @@ The mechanisms are described in [ARCHITECTURE.md](ARCHITECTURE.md#privacy-bounda
 | Data | Where | How long |
 |---|---|---|
 | Files and results in the browser | Memory of the tab | Until the tool or the tab is closed |
-| Language, theme, mode, pinned and recent tools, saved workflows | Browser storage | Until the user deletes them |
+| Language, theme, mode, pinned and recent tools, saved workflows with the text typed in their options, files of the app | Browser storage | Until the user deletes them |
 | Signatures | Browser storage, only if the user saves them | Until the user deletes them |
 | Files sent to the server | Files without a name on the server's disk; the input of a running job in a private folder | Input until the job ends, result until its download starts, everything for at most 10 minutes |
 | Passwords | Memory only | One job. They are never stored, logged or passed as an argument |
@@ -52,7 +52,7 @@ open.
 - Tools run under the same system user as the service. The separation depends on seccomp, `/proc`
   settings and, where the kernel has it, Landlock. Without seccomp, conversions from
   Office and to PDF/A refuse to work.
-- Limits are kept in memory and start again with the server. They slow abuse down and do not stop an
+- Limits, and the addresses they count by, are kept in memory only and start again with the server. They slow abuse down and do not stop an
   attack from many addresses.
 - Behind a proxy, the limits per address work only with the right `TRUSTED_PROXY_HOPS`.
   [DEPLOYMENT.md](DEPLOYMENT.md) says how to measure it.

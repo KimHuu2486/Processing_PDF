@@ -17,7 +17,7 @@ are off, so each deployment is started by hand.
 |---|---|---|
 | Web app, at build time | `VITE_API_ORIGIN` | Address of the backend: `https://`, no path, no slash at the end. Empty for browser tools only |
 | Backend | `PDF_TOOLS_ALLOWED_ORIGINS` | Address of the web app in the same form. Separate several with commas |
-| Backend | `PDF_TOOLS_TRUSTED_PROXY_HOPS` | Number of proxies in front of the backend. `render.yaml` starts with `1`; check it as described below |
+| Backend | `PDF_TOOLS_TRUSTED_PROXY_HOPS` | Number of proxies in front of the backend. `render.yaml` starts with `1`, which must be measured before the address is made public (step 7 below) |
 
 Render sets `PORT`. All other settings have defaults that fit the free plan; they are listed in
 [backend/README.md](../backend/README.md#settings). None of the values is a secret.
@@ -38,7 +38,10 @@ build the web app again.
 5. Open `https://<backend>/v1/capabilities`. Every tool must have `"available": true`. Tools that are
    not available need seccomp filters, which the platform then does not allow.
 6. Open the web app and run **Sửa tệp lỗi** and **Word sang PDF** with files that are not confidential.
-7. Check the client address, because the limit of 5 jobs in 10 minutes counts by it:
+7. **Before you make the address public**, measure the number of proxies. The value `1` in `render.yaml`
+   is only a first guess. If it is wrong, all visitors count as one client and share 5 jobs in
+   10 minutes, 40 MiB of results a day and one upload at a time, or clients can forge their address and
+   avoid these limits.
    - Send six files within ten minutes. The sixth must be refused.
    - Repeat step 6 from another network, such as a phone without Wi-Fi. If it is refused too, all
      visitors share one limit: raise `PDF_TOOLS_TRUSTED_PROXY_HOPS` by one and test again.
@@ -49,6 +52,7 @@ build the web app again.
      ```
 
      The answer must still be `429`. If it is `202`, the number is too high.
+   - Write the number that passed into `render.yaml`, so that later deployments keep it.
 8. Convert a long file with each tool you care about. The limits in [API.md](API.md#tools) were measured
    on another processor with the same share of time, not on Render.
 9. Leave the backend alone for 15 minutes and run a tool again. The app shows that the server is
@@ -63,7 +67,7 @@ changed.
 |---|---|
 | The service stops after 15 minutes without requests and needs about a minute to start | The app wakes it when a user picks a file for a server tool, and shows the wait. Do not keep it awake with a scheduled request: that uses nearly all free hours |
 | 750 hours a month for all free services of the workspace | Enough for one service that sleeps between uses |
-| 5 GB of outgoing traffic a month, shared by the web app and the backend | The backend sends at most 150 MiB of results a day |
+| 5 GB of outgoing traffic a month, shared by the web app and the backend | The backend sends at most 100 MiB of results a day, and 40 MiB to one address. That is about 3.3 GB a month; the rest is for the web app |
 | 500 build minutes a month | Building the image takes several minutes. This is one reason why automatic deployments are off |
 | 0.1 CPU and 512 MB of memory | One job runs at a time, two may wait. A long conversion can take minutes |
 | Render may restart the service at any time | A running job is lost, and the app asks the user to start again |

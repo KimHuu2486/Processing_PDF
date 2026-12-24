@@ -78,6 +78,15 @@ describe("saved workflows", () => {
     expect(localStorage.getItem("pdf-tools.workflows")).toBe(later);
   });
 
+  it("keep their ids when another tab saves something", () => {
+    const [first, twin] = [saveWorkflow(make("a", "compress"))!, saveWorkflow(make("a", "compress"))!];
+    const { workflows } = readSaved();
+    localStorage.setItem("pdf-tools.workflows", writeEnvelope([...workflows, make("b", "merge")].map(plain)));
+    expect(readSaved().workflows.map(({ id }) => id).slice(0, 2)).toEqual([first.id, twin.id]);
+    expect(saveWorkflow({ ...first, name: "c" })?.id).toBe(first.id);
+    expect(names()).toEqual(["c", "a", "b"]);
+  });
+
   it("say so when the browser refuses", () => {
     const refuse = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
       throw new DOMException("full", "QuotaExceededError");

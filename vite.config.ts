@@ -6,8 +6,9 @@ import { extname, join } from "node:path";
 import type { Plugin } from "vite";
 import { defineConfig } from "vitest/config";
 
-import { serviceWorker } from "./src/offline/buildPlugin";
+import { NOTICES_FILE, serviceWorker } from "./src/offline/buildPlugin";
 import { allowApiOrigin, parseApiOrigin } from "./src/platform/csp";
+import { thirdPartyNotices } from "./src/platform/thirdPartyNotices";
 
 /** Adds the backend origin to the page's CSP, only when one is configured. */
 function apiOriginCsp(): Plugin {
@@ -27,8 +28,9 @@ const CONTENT_TYPES: Record<string, string> = {
   ".wasm": "application/wasm",
 };
 
-/** Ships files unchanged under a fixed name, in the build and on the dev server. */
-function copiedFiles(files: ReadonlyMap<string, string>): Plugin {
+/** Ships files under a fixed name, in the build and on the dev server: a copy, or text made by a function. */
+function copiedFiles(files: ReadonlyMap<string, string | (() => string)>): Plugin {
+  const read = (file: string | (() => string)) => (typeof file === "string" ? readFileSync(file) : file());
   let base = "/";
   return {
     name: "copied-files",
@@ -40,13 +42,13 @@ function copiedFiles(files: ReadonlyMap<string, string>): Plugin {
         const path = (request.url ?? "").split("?")[0];
         const file = files.get(path.startsWith(base) ? path.slice(base.length) : path.slice(1));
         if (!file) return next();
-        response.setHeader("Content-Type", CONTENT_TYPES[extname(file)] ?? "application/octet-stream");
-        response.end(readFileSync(file));
+        response.setHeader("Content-Type", CONTENT_TYPES[extname(path)] ?? "application/octet-stream");
+        response.end(read(file));
       });
     },
     generateBundle() {
       for (const [fileName, file] of files) {
-        this.emitFile({ type: "asset", fileName, source: readFileSync(file) });
+        this.emitFile({ type: "asset", fileName, source: read(file) });
       }
     },
   };
@@ -73,13 +75,14 @@ function pdfJsAssets(): [string, string][] {
   );
 }
 
-const appFiles = new Map([
+const appFiles = new Map<string, string | (() => string)>([
   ...pdfJsAssets(),
   // A classic script, so the theme is set before the first paint. The page policy forbids inline ones.
   ["theme-bootstrap.js", "src/ui/theme/theme-bootstrap.js"],
   ["licenses/IBM-Plex-Sans-OFL.txt", "src/ui/fonts/IBM-Plex-Sans-OFL.txt"],
   ["licenses/Be-Vietnam-Pro-OFL.txt", "src/pdf/fonts/OFL.txt"],
   ["licenses/Dancing-Script-OFL.txt", "src/features/sign/fonts/OFL.txt"],
+  [NOTICES_FILE, () => thirdPartyNotices(import.meta.dirname)],
 ]);
 
 export default defineConfig({

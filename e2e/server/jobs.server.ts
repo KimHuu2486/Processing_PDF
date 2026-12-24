@@ -155,6 +155,31 @@ test("cancelling during the work deletes the job on the server", async ({ page, 
   await free();
 });
 
+test("leaving during a running job asks first", async ({ page, request }) => {
+  const free = await occupy(request, 1);
+  await openWith(page, "word-to-pdf", "Word sang PDF", word());
+  await start(page, "Chuyển sang PDF");
+  await expect(page.getByText(/Đang chờ đến lượt/).first()).toBeVisible();
+  await page.getByRole("link", { name: "Về danh sách công cụ" }).click();
+  await page.getByRole("alertdialog", { name: "Rời công cụ này?" }).getByRole("button", { name: "Ở lại" }).click();
+  await free();
+  await downloadResult(page);
+});
+
+test("Local-only mode of one tab ends the upload of another", async ({ page, context, request }) => {
+  const free = await occupy(request, 1);
+  await openWith(page, "word-to-pdf", "Word sang PDF", word());
+  await start(page, "Chuyển sang PDF");
+  await expect(page.getByText(/Đang chờ đến lượt/).first()).toBeVisible();
+  const deleted = page.waitForRequest((sent) => sent.method() === "DELETE");
+  const other = await context.newPage();
+  await other.goto("./#/privacy");
+  await other.getByText("Chỉ xử lý trên máy này", { exact: true }).click();
+  await deleted;
+  await expect(page.getByText(/Công cụ này cần tải tệp lên/)).toBeVisible();
+  await free();
+});
+
 test("a short loss of the network does not end the job", async ({ page, context }) => {
   await openWith(page, "word-to-pdf", "Word sang PDF", word());
   const accepted = page.waitForResponse((response) => response.status() === 202);

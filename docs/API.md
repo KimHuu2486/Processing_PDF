@@ -47,7 +47,7 @@ Answer `202`:
 {"jobId": "32 hex digits", "token": "…", "status": "queued", "position": 0}
 ```
 
-The queue, the rate limit and the tool are checked before the body is read. Size, file signature and options are checked during and after the upload and fail this request. Checks that need a parser (page count, encryption, archive content) run in the job and appear in its status.
+The queue, the rate limit, the daily limit and the tool are checked before the body is read. Each client address can have one unfinished upload; a second one is refused with `queue-full`. Size, file signature and options are checked during and after the upload and fail this request. Checks that need a parser (page count, encryption, archive content) run in the job and appear in its status.
 
 ### `GET /v1/jobs/{id}`
 
@@ -93,7 +93,7 @@ Sends the file once with a generated name. The job is deleted when the download 
 | 503 | `server-restarting`, `memory-limit`, `tool-unavailable` |
 | 504 | `job-timeout` |
 
-All 429 answers, `server-restarting` and `not-ready` have `Retry-After` in seconds. `type-mismatch` means that the content does not fit the file's extension; `unsupported-type` means that the tool does not take this kind of file.
+All 429 answers, `server-restarting` and `not-ready` have `Retry-After` in seconds. `daily-limit` means that the results of this UTC day have reached 100 MiB for all clients or 40 MiB for this address (defaults). It also has the seconds in `details.retryAfter`, because a job can end with it: the size of a result is known only after the work. `type-mismatch` means that the content does not fit the file's extension; `unsupported-type` means that the tool does not take this kind of file.
 
 ## Data
 

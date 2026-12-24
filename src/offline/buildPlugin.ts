@@ -8,12 +8,15 @@ import type { Build, StoredFile } from "./build";
 
 const sha256 = (data: string | Buffer, encoding: "base64" | "hex") => createHash("sha256").update(data).digest(encoding);
 
-/** Every file that the finished build serves to the page. */
+/** Large and rarely read, so it is not stored for offline use. */
+export const NOTICES_FILE = "licenses/third-party.txt";
+
+/** Every file that the finished build serves to the page, except the notices. */
 export function listBuild(folder: string): Build {
   const files = readdirSync(folder, { recursive: true, withFileTypes: true })
     .filter((entry) => entry.isFile())
     .map((entry) => relative(folder, join(entry.parentPath, entry.name)).split(sep).join("/"))
-    .filter((path) => path !== "sw.js" && !path.endsWith(".map"))
+    .filter((path) => path !== "sw.js" && path !== NOTICES_FILE && !path.endsWith(".map"))
     .sort()
     // Hosts may redirect index.html, so the page is stored under the address of the app.
     .map((path): StoredFile => [path === "index.html" ? "" : path, sha256(readFileSync(join(folder, path)), "base64")]);

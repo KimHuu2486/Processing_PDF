@@ -31,6 +31,7 @@ const pdf = (name: string) => ({
 });
 const execution = { kind: "local", local: { id: "merge", validate: () => {} } } as const;
 const onRun = vi.fn();
+const preventDownload = (event: Event) => event.preventDefault();
 const onStartOver = vi.fn();
 
 interface ScreenProps extends Partial<JobActionProps> {
@@ -62,6 +63,7 @@ describe("JobAction", () => {
     job = idleJob();
   });
   afterEach(() => {
+    document.removeEventListener("click", preventDownload);
     act(() => setLocale("vi"));
     window.location.hash = "";
   });
@@ -241,6 +243,44 @@ describe("JobAction", () => {
     expect(release).toHaveBeenCalled();
     rerender(<Screen hasEdits input="b" />);
     expect(holdRoute).toHaveBeenCalledTimes(2);
+  });
+
+  it("keeps several results until each one or the ZIP was downloaded", async () => {
+    const user = userEvent.setup();
+    document.addEventListener("click", preventDownload);
+    show({ status: "done", files: [pdf("a.pdf"), pdf("b.pdf")] });
+    const startOver = screen.getByRole("button", { name: "Làm tệp khác" });
+    await user.click(screen.getByRole("link", { name: /^a\.pdf/ }));
+    expect(release).not.toHaveBeenCalled();
+    await user.click(startOver);
+    expect(onStartOver).not.toHaveBeenCalled();
+    await user.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Hủy" }));
+    await user.click(screen.getByRole("link", { name: /^b\.pdf/ }));
+    expect(release).toHaveBeenCalled();
+    await user.click(startOver);
+    expect(onStartOver).toHaveBeenCalledOnce();
+  });
+
+  it("takes the ZIP for all results", async () => {
+    const user = userEvent.setup();
+    zip.start.mockReturnValue({
+      result: Promise.resolve({ files: [{ name: "a.zip", mimeType: "application/zip", blob: new Blob(["z"]) }] }),
+      cancel: vi.fn(),
+    });
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+    show({ status: "done", files: [pdf("a.pdf"), pdf("b.pdf")] });
+    expect(release).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: "Tải tất cả (ZIP)" }));
+    await vi.waitFor(() => expect(release).toHaveBeenCalled());
+    vi.mocked(HTMLAnchorElement.prototype.click).mockRestore();
+  });
+
+  it("guards a running job", () => {
+    const { rerender } = show({ status: "processing" });
+    expect(holdRoute).toHaveBeenCalledOnce();
+    job = idleJob();
+    rerender(<Screen />);
+    expect(release).toHaveBeenCalledOnce();
   });
 
   it("asks before it starts over only when a result would be lost", async () => {

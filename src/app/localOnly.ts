@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from "react";
 
 import { privacyPolicy } from "../platform/instance";
+import { isLocalOnlyChosen } from "../platform/policy";
 import { tools } from "../platform/registry";
 
 /** `leaving`: turned off, but the browser blocks connections until the page reloads. */
@@ -14,6 +15,13 @@ export function setLocalOnly(enabled: boolean) {
   state = result === "reload-required" ? "leaving" : enabled ? "on" : "off";
   listeners.forEach((listener) => listener());
 }
+
+// Another tab turned the mode on. A page that comes back from the history missed that event.
+function follow() {
+  if (state !== "on" && isLocalOnlyChosen()) setLocalOnly(true);
+}
+window.addEventListener("storage", follow);
+window.addEventListener("pageshow", follow);
 
 function subscribe(listener: () => void) {
   listeners.add(listener);

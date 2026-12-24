@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { JobError } from "../../platform/errors";
 import type { JobOutput } from "../../platform/job";
@@ -35,6 +35,8 @@ vi.mock("../../platform/useJob", async () => {
   const job = idleJob();
   return { useJob: () => job };
 });
+const route = vi.hoisted(() => ({ release: vi.fn(), hold: vi.fn() }));
+vi.mock("../../app/useHashRoute", async (original) => ({ ...(await original<object>()), holdRoute: route.hold }));
 vi.mock("./pdfMetadata", () => ({
   readPdfMetadata: async (file: File) => {
     if (file.name.startsWith("khoa")) throw new JobError("encrypted-pdf");
@@ -54,9 +56,11 @@ async function open(tool: React.ReactElement, ...names: string[]) {
   await user.upload(container.querySelector<HTMLInputElement>("input[type=file]")!, names.map(pdf));
   await waitFor(() => expect(screen.getAllByRole("button", { name: /\.pdf/ })).toHaveLength(names.length));
 }
+const preventDownload = (event: Event) => event.preventDefault();
 const press = (name: string | RegExp) => user.click(screen.getByRole("button", { name }));
 
 describe("a tool with several files", () => {
+  afterEach(() => document.removeEventListener("click", preventDownload));
   beforeEach(() => {
     vi.clearAllMocks();
     URL.createObjectURL = () => `blob:${Math.random()}`;
@@ -69,6 +73,7 @@ describe("a tool with several files", () => {
       void options;
       return { result: work(input), cancel: () => {} };
     });
+    route.hold.mockReturnValue(route.release);
     runner.requestPermit.mockResolvedValue({ grant: vi.fn(), extend: vi.fn() });
   });
 
@@ -97,6 +102,25 @@ describe("a tool with several files", () => {
     await press("Thử lại tệp lỗi");
     expect(await screen.findByRole("heading", { name: "Đã xong 3 tệp" })).toBeInTheDocument();
     expect(inputs().map(({ file }) => file.name)).toEqual(["a.pdf", "b.pdf", "c.pdf", "b.pdf"]);
+  });
+
+  it("guards the run and every result that was not downloaded", async () => {
+    const good = work;
+    let finish = () => {};
+    work = (input) => new Promise((resolve) => { finish = () => resolve(good(input)); });
+    await open(<PageColorsTool />, "a.pdf", "b.pdf");
+    expect(route.hold).not.toHaveBeenCalled();
+    await press("Đổi màu trang");
+    expect(route.hold).toHaveBeenCalledOnce();
+    work = good;
+    finish();
+    await screen.findByRole("heading", { name: "Đã xong 2 tệp" });
+    document.addEventListener("click", preventDownload);
+    expect(route.release).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("link", { name: /^a_gray/ }));
+    expect(route.release).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("link", { name: /^b_gray/ }));
+    expect(route.release).toHaveBeenCalledOnce();
   });
 
   it("asks once for all uploads, with a password for each locked file", async () => {

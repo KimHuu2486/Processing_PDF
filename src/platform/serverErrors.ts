@@ -90,6 +90,13 @@ function describe(problem: ServerProblem, details: ProblemDetails, retryAfter?: 
   if (problem === "rate-limited" && retryAfter !== undefined) {
     return message("core.server.rate-limited-for", { minutes: Math.max(1, Math.ceil(retryAfter / 60)) });
   }
+  if (problem === "daily-limit") {
+    // A job that ends with it has no Retry-After, so the details carry the time as well.
+    const seconds = retryAfter ?? details.retryAfter;
+    if (typeof seconds === "number") {
+      return message("core.server.daily-limit-for", { hours: Math.max(1, Math.ceil(seconds / 3600)) });
+    }
+  }
   return coreMessage(`core.server.${problem}`);
 }
 

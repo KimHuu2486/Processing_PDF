@@ -143,12 +143,14 @@ def create_app(settings: Settings, registry: Registry) -> FastAPI:
         known = ApiError("method-not-allowed" if error.status_code == 405 else "not-found")
         return JSONResponse(known.body(), known.status, error.headers)
 
-    def take(limiter: RateLimiter, request: Request) -> None:
-        client = address.resolve(
+    def client_of(request: Request) -> str:
+        return address.resolve(
             request.client.host if request.client else None,
             request.headers.get("x-forwarded-for"),
         )
-        if wait := limiter.take(client):
+
+    def take(limiter: RateLimiter, request: Request) -> None:
+        if wait := limiter.take(client_of(request)):
             raise ApiError("rate-limited", retry_after=wait)
 
     def max_bytes(tool: Tool) -> int:
@@ -195,9 +197,10 @@ def create_app(settings: Settings, registry: Registry) -> FastAPI:
         tool = registry.tools.get(tool_id)
         if tool is None:
             raise ApiError("tool-not-found")
-        manager.check_admission(tool)
+        client = client_of(request)
+        manager.check_admission(tool, client)
         take(job_limiter, request)
-        job, token = manager.reserve(tool)
+        job, token = manager.reserve(tool, client)
         try:
             upload = await _receive(request, job)
             file_type = check_magic(upload.head, upload.filename, upload.media_type, tool.accepts)
