@@ -12,6 +12,8 @@ import { Type1Font } from "./type1Subset";
 
 const name = (value: string) => PDFName.of(value);
 const NOTDEF = ".notdef";
+/** For icons and other glyphs without a text. Viewers would make up a letter from the number. */
+export const UNKNOWN = "\ufffd";
 const SPACE = 32;
 const PLAIN_CODES = Array.from({ length: 126 - SPACE }, (_, index) => SPACE + 1 + index);
 const [SYMBOLIC, NONSYMBOLIC] = [4, 32];
@@ -313,8 +315,8 @@ export class UsedFont {
         const glyph = find(code);
         if (glyph > 0) places.set(renumbered, glyphs.includes(glyph) ? glyphs.indexOf(glyph) : glyphs.push(glyph) - 1);
         const label = encoding.differences.get(code) ?? encoding.base?.[code];
-        const text = texts(code) ?? (label && nameToText(label));
-        if (text) newTexts.set(renumbered, text);
+        const text = texts(code) ?? (label && spelledOut(label));
+        newTexts.set(renumbered, text || UNKNOWN);
       }
       const bytes = program.font.subset(glyphs, places);
       file = { key: "FontFile2", bytes, entries: { Length1: bytes.length } };
@@ -331,8 +333,7 @@ export class UsedFont {
         const exists = label !== NOTDEF && (available ? available.has(label) : (font as Type1Font).has(label));
         if (exists && !renamed.has(label)) renamed.set(label, keepsMeaning(label, texts(code)) ? label : `kept${renumbered}`);
         names.set(renumbered, renamed.get(label) ?? NOTDEF);
-        const text = texts(code);
-        if (text) newTexts.set(renumbered, text);
+        newTexts.set(renumbered, texts(code) || spelledOut(label) || UNKNOWN);
       }
       if (available) {
         const glyphs = [0, ...[...renamed.keys()].map((label) => available.get(label) as number)];
@@ -393,9 +394,8 @@ export class UsedFont {
     const procedures = this.context.obj({}) as unknown as PDFDict;
     const contents: Uint8Array[] = [];
     for (const [code, renumbered] of codes) {
-      const text = texts(code);
-      if (text) newTexts.set(renumbered, text);
       const [label, procedure] = [differences.get(code), this.glyphProcedure(code)];
+      newTexts.set(renumbered, texts(code) || (label && spelledOut(label)) || UNKNOWN);
       if (label === undefined || !procedure) continue;
       const known = renamed.get(label);
       const chosen = known ?? (keepsMeaning(label, texts(code)) ? label : `kept${renumbered}`);
@@ -458,7 +458,7 @@ export class UsedFont {
       cids.set(renumbered, cid);
       const text = texts(code);
       ensureFont(!newTexts.has(renumbered) || newTexts.get(renumbered) === text, "one glyph with two texts");
-      if (text) newTexts.set(renumbered, text);
+      if (text || !keepsNumbers) newTexts.set(renumbered, text || UNKNOWN);
     }
 
     const isTrueType = nameText(this.get(descendant, "Subtype")) === "CIDFontType2";
@@ -537,6 +537,9 @@ export class UsedFont {
     return written.length > 0 ? written.flat() : undefined;
   }
 }
+
+/** The text of a glyph name, with ligatures as separate letters, as people search for them. */
+const spelledOut = (label: string) => nameToText(label)?.replace(/[\ufb00-\ufb04]/g, (ligature) => ligature.normalize("NFKC"));
 
 /** False for names such as g12, or single letters that only count, which tell the old order. */
 function keepsMeaning(label: string, text: string | undefined): boolean {

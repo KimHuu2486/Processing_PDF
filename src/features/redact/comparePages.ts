@@ -1,11 +1,32 @@
 import type { DisplayedBox } from "../../pdf/coveredText";
 import { readCoveredText } from "../../pdf/coveredText";
+import { UNKNOWN } from "../../pdf/fontCleaner";
 import { withPdfReader } from "../../pdf/render";
 import type { InputFile } from "../../platform/job";
 
 /** Pixels that differ clearly. Both pages are drawn by the same engine, so there should be none. */
 const MAX_DIFFERENT = 8;
 const CLEARLY = 96;
+
+/** Icons have no text. If more of a page has none, it could not be searched or copied any more. */
+const MAX_UNKNOWN = 0.1;
+
+/** True if `now` is `old`, or begins with it, apart from a few characters without a text. */
+function isSameText(old: string, now: string, mayGoOn: boolean): boolean {
+  let unknown = 0;
+  let at = 0;
+  let index = 0;
+  for (; index < now.length && (at < old.length || now[index] === UNKNOWN); index += 1) {
+    if (now[index] === old[at]) at += 1;
+    else if (now[index] !== UNKNOWN) return false;
+    else {
+      unknown += 1;
+      // The letter made up from the old number is missing in `old` if it was a space.
+      if (old[at] !== now[index + 1]) at += 1;
+    }
+  }
+  return at >= old.length && (mayGoOn || index === now.length) && unknown <= MAX_UNKNOWN * now.length;
+}
 
 const compact = (text: string) => text.replace(/\s+/g, "");
 const NO_BOXES: readonly DisplayedBox[] = [];
@@ -48,8 +69,7 @@ export async function findChangedPages(
       signal.throwIfAborted();
       const { rest } = await after.withPage(index, (page) => readCoveredText(page, NO_BOXES));
       found.set(index, rest);
-      const [old, now] = [compact(texts[index]), compact(rest)];
-      if (withFields.has(index) ? !now.startsWith(old) : now !== old) changed.add(index);
+      if (!isSameText(compact(texts[index]), compact(rest), withFields.has(index))) changed.add(index);
     }
     const compared = choosePages(fonts, isComparable);
     if (compared.size === 0) return;

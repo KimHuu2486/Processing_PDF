@@ -11,6 +11,8 @@ Every fix has a test that failed before it. The test builds its own document.
 
 **What the old numbers told.** Removing entries is not enough: in `Zyx…t…a`, the number of a kept `t` still says how many different letters came before it. Codes and glyphs are therefore numbered again in the order in which the kept pages use them. Two kinds of numbers stay, because they name a public character and not a position: codes of fonts that are only named, not embedded, and characters of the public Chinese, Japanese and Korean collections.
 
+Icons and other glyphs without a text are marked as unknown, because viewers would otherwise make up a letter from the number.
+
 **Tests.** `redactFonts.test.ts`, `fontSubsets.test.ts`: simple TrueType, Type 1, Type 1C, Type 3, Type 0 with TrueType and CFF, and fonts that are only named.
 
 ## 2. Other copies of redacted content

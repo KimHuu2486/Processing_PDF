@@ -5,7 +5,7 @@ import { PDFArray, PDFDict, PDFDocument, PDFName, PDFNumber, PDFRawStream, PDFSt
 import { describe, expect, it } from "vitest";
 
 import { CffFont } from "../../pdf/cffSubset";
-import { CharacterMap } from "../../pdf/cmap";
+import { CharacterMap, writeUnicodeMap } from "../../pdf/cmap";
 import { decodeStream } from "../../pdf/streams";
 import { TrueTypeFont } from "../../pdf/trueTypeSubset";
 import { Type1Font } from "../../pdf/type1Subset";
@@ -119,6 +119,33 @@ describe.skipIf(withoutNativeTools)("fonts of kept pages", () => {
     expect(widths).toHaveLength(9);
     expect(glyphs).toEqual([10]);
     await expectKeptPage(result);
+  });
+
+  it.each(["Type3", "Type0 TrueType"] as const)("may hold an icon that stands for no letter: %s", async (kind) => {
+    const { document, font } = await twoPages(kind);
+    setContent(document, 1, font.ref, line(font, KEPT));
+    const { context } = document;
+    const codes = [...new Set(SECRET + KEPT)].map((letter, index) => [index + 1, letter] as const).filter(([, letter]) => letter !== "m");
+    const map = writeUnicodeMap(new Map(codes), kind === "Type3" ? 1 : 2);
+    context.lookup(font.ref, PDFDict).set(name("ToUnicode"), context.register(context.flateStream(map)));
+    const { after, warnings } = await run(document);
+    expect(warnings).toEqual([{ key: "redact.warning.images", params: { pages: "1" } }]);
+    // The old number of the icon must not come back as a letter.
+    expect((await popplerText(after))[1].trim()).toBe("Total a\ufffdount due");
+  });
+
+  it("keep ligatures searchable if only their name says what they are", async () => {
+    const { document, font } = await twoPages("Type3");
+    const dict = document.context.lookup(font.ref, PDFDict);
+    const names = [...new Set(SECRET + KEPT)].map((letter) => (letter === "m" ? "fi" : letter === " " ? "space" : letter));
+    const glyphs = dict.lookup(name("CharProcs"), PDFDict);
+    dict.set(name("CharProcs"), document.context.obj(Object.fromEntries(names.map((label, index) => [label, glyphs.get(name(`g${index + 1}`))])) as never));
+    dict.set(name("Encoding"), document.context.obj({ Type: "Encoding", Differences: [1, ...names] }));
+    dict.delete(name("ToUnicode"));
+    setContent(document, 1, font.ref, line(font, KEPT));
+    const { before, after } = await run(document);
+    expect((await popplerText(before))[1].trim()).toBe("Total afiount due");
+    expect((await popplerText(after))[1].trim()).toBe("Total afiount due");
   });
 
   it("make a page an image if they cannot be cleaned with certainty", async () => {
