@@ -92,6 +92,8 @@ def test_lease_expiry_cancels_a_job_that_nobody_polls(start_server: StartServer)
     server = start_server(LEASE_SECONDS="1")
     abandoned = server.submit("probe-misbehave", make_pdf(1), SLEEP)
     waiting = server.submit("probe-misbehave", make_pdf(1), SLEEP)
+    # The directory is made just before the job runs, so an early look would find nothing.
+    wait_until(lambda: not is_clean(server))
     wait_until(lambda: is_clean(server), timeout=5)
     for job in (abandoned, waiting):
         body = job.status()
@@ -119,6 +121,7 @@ def test_everything_is_deleted_after_the_retention_time(start_server: StartServe
     done = server.submit("probe-echo", make_pdf(1))
     done.wait("succeeded")
     running = server.submit("probe-misbehave", make_pdf(1), SLEEP)
+    wait_until(lambda: not is_clean(server))
     wait_until(lambda: is_clean(server), timeout=6)
     for job in (done, running):
         assert server.http.get(job.url, headers=job.headers).status_code == 404
