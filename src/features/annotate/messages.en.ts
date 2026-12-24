@@ -26,7 +26,7 @@ const messages = {
 
   "annotate.search.title": "Mark text that is found",
   "annotate.search.text": "Text to find",
-  "annotate.search.help": "Upper and lower case count as the same. Text in scans cannot be found.",
+  "annotate.search.help": "Type accents exactly. Upper and lower case count as the same. Text in scans cannot be found.",
   "annotate.search.style": "Kind of mark",
   "annotate.search.action": "Mark every place",
   "annotate.search.missing": "Enter the text to find.",

@@ -24,7 +24,7 @@ const messages = {
 
   "annotate.search.title": "Đánh dấu chữ tìm được",
   "annotate.search.text": "Chữ cần tìm",
-  "annotate.search.help": "Không phân biệt chữ hoa và chữ thường. Chữ trong ảnh quét không tìm được.",
+  "annotate.search.help": "Gõ đúng dấu tiếng Việt. Không phân biệt chữ hoa và chữ thường. Chữ trong ảnh quét không tìm được.",
   "annotate.search.style": "Kiểu đánh dấu",
   "annotate.search.action": "Đánh dấu mọi chỗ",
   "annotate.search.missing": "Hãy nhập chữ cần tìm.",

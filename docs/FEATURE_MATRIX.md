@@ -2,7 +2,7 @@
 
 Tracks the 85 approved capabilities. `Tool` is the route that owns the capability (see `DESIGN_SYSTEM.md`).
 
-Totals: Verified 46, Implemented 28, Partially supported 2, In progress 9.
+Totals: Verified 49, Implemented 28, Partially supported 2, In progress 6.
 
 Statuses: **Pending**, **In progress**, **Partially supported** (works with a stated gap), **Implemented** (works, evidence incomplete), **Verified** (output checked with a reader independent of the library that wrote it: qpdf and poppler for PDF, veraPDF for PDF/A, LibreOffice for slides), **Blocked**.
 
@@ -44,8 +44,8 @@ Statuses: **Pending**, **In progress**, **Partially supported** (works with a st
 | 34 | PDF to PDF/A | Server | `pdf-to-pdfa` | Verified | backend tests, server E2E `tools`, veraPDF checks every result | Passwords are removed; pages can become pictures if a font is missing |
 | 35 | Extract Images | Local | `pdf-to-images` | Implemented | operation tests, E2E `pdf-to-images` | Drawings made of lines are not images |
 | 36 | PDF to HTML | Server | `pdf-to-html` | Implemented | backend tests, server E2E `tools` | Fixed page size; drawings are lost |
-| 37 | Edit PDF | Local | `edit` | In progress | |  |
-| 38 | Annotate PDF | Local | `annotate` | In progress | |  |
+| 37 | Edit PDF | Local | `edit` | Verified | operation tests, E2E `edit`, screen compared with poppler | Adds text, pictures and shapes; replaces one line at a time by covering it, so the old text stays in the file, which the screen says; the typeface can differ |
+| 38 | Annotate PDF | Local | `annotate` | Verified | operation tests, E2E `annotate`, screen compared with poppler | Existing shapes, stamps and text boxes can be removed but not redrawn |
 | 39 | Watermark PDF | Local | `watermark` | Verified | operation tests, E2E `watermark` |  |
 | 40 | Advanced Page Numbers | Local | `page-numbers` | Verified | operation tests, E2E `page-numbers` |  |
 | 41 | Crop PDF | Local | `crop` | Verified | crop math tests, E2E `crop` | Hides content, does not remove it |
@@ -53,7 +53,7 @@ Statuses: **Pending**, **In progress**, **Partially supported** (works with a st
 | 43 | Header and Footer | Local | `page-numbers` | Verified | operation tests, E2E `page-numbers` |  |
 | 44 | Add Margins | Local | `page-size` | Verified | operation tests, E2E `page-size` |  |
 | 45 | Add Background | Local | `watermark` | Verified | operation tests, E2E `watermark` |  |
-| 46 | Add Hyperlinks | Local | `edit` | In progress | |  |
+| 46 | Add Hyperlinks | Local | `edit` | Verified | operation tests, E2E `edit` | Web, e-mail and page links |
 | 47 | Edit Metadata | Local | `metadata` | Implemented | operation tests, E2E `metadata` |  |
 | 48 | Bookmarks | Local | `bookmarks` | Verified | operation tests, E2E `bookmarks` | Commands in existing bookmarks are removed |
 | 49 | Protect PDF | Local | `protect` | Verified | operation tests, E2E `protect` |  |
