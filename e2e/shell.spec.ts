@@ -85,3 +85,10 @@ test("opening a file offers the tools that take it", async ({ page }) => {
   await dialog.getByRole("button", { name: "Tách PDF" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Tách PDF" })).toBeVisible();
 });
+
+test("the footer links to the licences of the libraries", async ({ page }) => {
+  await page.goto("./");
+  await page.getByRole("contentinfo").getByRole("link", { name: "Giấy phép" }).click();
+  await expect(page).toHaveURL(/\/licenses\/third-party\.txt$/);
+  await expect(page.locator("body")).toContainText("react-dom");
+});

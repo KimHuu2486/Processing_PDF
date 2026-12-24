@@ -56,3 +56,22 @@ test("xóa thông tin của nhiều tệp", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Đã xong 2 tệp" })).toBeVisible({ timeout: 30_000 });
   expect(Object.keys(await expectZipDownload(page))).toHaveLength(2);
 });
+
+test("leaving asks until every result was downloaded", async ({ page }) => {
+  await openTool(page, "page-colors", "Đổi màu trang");
+  await upload(page, [pdfFile("a.pdf", await makePdf(1)), pdfFile("b.pdf", await makePdf(1))]);
+  await button(page, "Đổi màu trang").click();
+  await expect(page.getByRole("heading", { name: "Đã xong 2 tệp" })).toBeVisible({ timeout: 30_000 });
+  const save = async (name: RegExp) => {
+    const download = page.waitForEvent("download");
+    await page.getByRole("link", { name }).click();
+    await download;
+  };
+  const home = page.getByRole("link", { name: "Về danh sách công cụ" });
+  await save(/^a_gray/);
+  await home.click();
+  await page.getByRole("alertdialog", { name: "Rời công cụ này?" }).getByRole("button", { name: "Ở lại" }).click();
+  await save(/^b_gray/);
+  await home.click();
+  await expect(page.getByRole("heading", { level: 1, name: "Công cụ PDF" })).toBeVisible();
+});
