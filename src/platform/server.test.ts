@@ -102,7 +102,7 @@ class FakeUpload {
 
 const accepted = { status: 202, body: { jobId: ID, token: TOKEN, status: "queued", position: 0 } };
 
-function setup(origin: string | undefined = ORIGIN) {
+function setup({ origin = ORIGIN, isPatient = false } = {}) {
   const policy = createPrivacyPolicy({ confirmUpload: async () => true, enforce: () => {} });
   const transport = createServerTransport({ origin, blocked: policy.blocked });
   const seen: Progress[] = [];
@@ -112,6 +112,7 @@ function setup(origin: string | undefined = ORIGIN) {
     const result = transport.run({ ...operation, ...changes }, input, grant, {
       signal: controller.signal,
       progress: (progress) => seen.push(progress),
+      isPatient,
     });
     result.catch(() => {});
     return result;
@@ -324,6 +325,33 @@ describe("refusals and failures", () => {
     FakeUpload.answer = { status: 429, body: { error: { code: "rate-limited" } }, headers: { "Retry-After": "61" } };
     const { error } = await setup().finish();
     expect(error?.info.message).toEqual({ key: "core.server.rate-limited-for", params: { minutes: 2 } });
+  });
+
+  it("waits for its turn when the job is one of many", async () => {
+    fakeServer({});
+    const refusal = { status: 429, body: { error: { code: "rate-limited" } }, headers: { "Retry-After": "120" } };
+    FakeUpload.answer = refusal;
+    const { start, seen } = setup({ isPatient: true });
+    const job = start();
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(seen.at(-1)).toEqual({ phase: "queued", fraction: null, message: { key: "core.job.server-turn", params: { minutes: 2 } } });
+    expect(FakeUpload.sent).toHaveLength(1);
+    FakeUpload.answer = accepted;
+    await vi.advanceTimersByTimeAsync(130_000);
+    await expect(job).resolves.toBeDefined();
+    expect(FakeUpload.sent).toHaveLength(2);
+  });
+
+  it("stops waiting for its turn when it is cancelled", async () => {
+    fakeServer({});
+    FakeUpload.answer = { status: 429, body: { error: { code: "queue-full" } }, headers: {} };
+    const { start, controller } = setup({ isPatient: true });
+    const job = start();
+    await vi.advanceTimersByTimeAsync(5_000);
+    controller.abort(new DOMException("", "AbortError"));
+    await expect(job).rejects.toMatchObject({ code: "cancelled" });
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(FakeUpload.sent).toHaveLength(1);
   });
 
   it("reports a failed job in the words of the tool, and deletes it", async () => {

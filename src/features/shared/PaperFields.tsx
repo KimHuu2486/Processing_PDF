@@ -1,12 +1,8 @@
 import { useI18n } from "../../platform/i18n";
 import { NumberField } from "../../ui/primitives/NumberField";
 import { Select } from "../../ui/primitives/Select";
-import { describePaper, type Paper, PAPER_IDS } from "./paper";
+import { describePaper, MAX_SIDE, MIN_SIDE, type Paper, PAPER_IDS } from "./paper";
 import type { FieldChecks } from "./useFieldChecks";
-
-/** In millimetres. Smaller or larger paper is not usable in common viewers. */
-const MIN_SIDE = 10;
-const MAX_SIDE = 5000;
 
 export interface PaperFieldsProps {
   value: Paper;
@@ -46,7 +42,7 @@ export function PaperFields({ value, onChange, checks, isDisabled }: PaperFields
         ]}
       />
       {value.id === "custom" && (
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid gap-4 @lg:grid-cols-2">
           {side("width")}
           {side("height")}
         </div>

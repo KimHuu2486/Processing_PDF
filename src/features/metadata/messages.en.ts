@@ -6,6 +6,7 @@ const messages = {
   "metadata.clear": "Remove all details",
   "metadata.clear-help":
     "Removes the title, author, creation date and other details, including those added by other apps. The pages do not change.",
+  "metadata.several": "Open one file at a time to view or edit its details. With several files, you can remove the details of all of them at once.",
   "metadata.cleared": "All details removed",
   "metadata.reading": "Reading the details",
   "metadata.title": "Title",

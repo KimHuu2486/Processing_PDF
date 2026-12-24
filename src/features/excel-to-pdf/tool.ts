@@ -18,6 +18,7 @@ const tool: ToolManifest = {
   },
   icon: FileSpreadsheet,
   accept: ["application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", ".xlsx"],
+  multiple: true,
   load: () => import("./Tool"),
 };
 

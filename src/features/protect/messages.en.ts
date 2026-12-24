@@ -1,6 +1,8 @@
 import type vi from "./messages.vi";
 
 const messages = {
+  "protect.step-help": "All results get the same password. You are asked for it before each run, and it is not saved.",
+  "protect.step-summary": "Asks for the password before it runs",
   "protect.is-protected": "This file already has a password. You can change the password and the limits.",
   "protect.current": "Current password",
   "protect.current-owner": "Current owner password",

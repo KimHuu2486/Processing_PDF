@@ -1,6 +1,7 @@
 import type vi from "./messages.vi";
 
 const messages = {
+  "page-numbers.summary": "{position}, starting at {number}",
   "page-numbers.from": "From page",
   "page-numbers.to": "To page",
   "page-numbers.start-number": "First number",
@@ -40,6 +41,7 @@ const messages = {
   "page-numbers.insert.total": "Number of pages",
   "page-numbers.insert.date": "Date",
   "page-numbers.date": "Date to write",
+  "page-numbers.date-help": "Leave empty to write the day you run the tool.",
   "page-numbers.submit-header-footer": "Add header and footer",
   "page-numbers.header-footer-done": "Header and footer added to {count, plural, one {# page} other {# pages}}",
 } as const satisfies Record<keyof typeof vi, string>;

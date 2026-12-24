@@ -34,7 +34,7 @@ export function PageRangeFields({
     />
   );
   return (
-    <div className="grid gap-4 md:grid-cols-2">
+    <div className="grid gap-4 @lg:grid-cols-2">
       {field("start")}
       {field("end")}
     </div>

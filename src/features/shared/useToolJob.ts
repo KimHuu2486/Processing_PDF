@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 
-import { holdRoute } from "../../app/useHashRoute";
 import { jobRunner } from "../../platform/instance";
 import type { Execution } from "../../platform/runner";
 import { useJob } from "../../platform/useJob";
+import { useUnsavedWork } from "./useUnsavedWork";
 import { zipOperation } from "./zip";
 
 export interface ToolJobOptions {
@@ -36,16 +36,7 @@ export function useToolJob<I>(
   }, [changes, status, reset]);
 
   const isUnsaved = (hasEdits || status === "done") && !isSaved;
-  useEffect(() => {
-    if (!isUnsaved) return;
-    const release = holdRoute();
-    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
-    window.addEventListener("beforeunload", warn);
-    return () => {
-      release();
-      window.removeEventListener("beforeunload", warn);
-    };
-  }, [isUnsaved]);
+  useUnsavedWork(isUnsaved);
 
   useEffect(() => (canReturnSeveral ? jobRunner.prepare(zipOperation) : undefined), [canReturnSeveral]);
 

@@ -24,6 +24,7 @@ import { ToolFiles } from "../shared/ToolFiles";
 import { ToolPage } from "../shared/ToolPage";
 import { mmToPoints, pointsToMm } from "../shared/units";
 import { useFieldChecks } from "../shared/useFieldChecks";
+import { useHistory } from "../shared/useHistory";
 import { useMainFocus } from "../shared/useMainFocus";
 import { useOutputName } from "../shared/useOutputName";
 import { usePageSize } from "../shared/usePageSize";
@@ -56,7 +57,8 @@ export default function CropTool() {
   const strings = useStrings();
   const [page, setPage] = useState(1);
   const [scope, setScope] = useState<"page" | "all">("page");
-  const [crop, setCrop] = useState(WHOLE_PAGE);
+  const history = useHistory(WHOLE_PAGE);
+  const crop = history.present;
   const [zoom, setZoom] = useState(100);
   const [isAsking, setAsking] = useState(false);
   const [measure, space] = useElementSize();
@@ -64,7 +66,7 @@ export default function CropTool() {
   const { source, admission, close } = usePdfSource(() => {
     setPage(1);
     setScope("page");
-    setCrop(WHOLE_PAGE);
+    history.reset(WHOLE_PAGE);
     setZoom(100);
   });
   const preview = usePdfDocument(source?.file ?? null);
@@ -91,8 +93,14 @@ export default function CropTool() {
   }
 
   function resetFrame() {
-    setCrop(WHOLE_PAGE);
+    history.change(WHOLE_PAGE);
     checks.reset();
+  }
+
+  function step(move: () => void) {
+    // What was typed belongs to the frame before the step.
+    checks.reset();
+    move();
   }
 
   const header = useToolHeader(tool);
@@ -122,7 +130,19 @@ export default function CropTool() {
     <>
       <CaughtDrops />
       <EditorLayout
-        header={<ToolHeader {...header} documentName={source.file.name} menu={menu} />}
+        header={
+          <ToolHeader
+            {...header}
+            documentName={source.file.name}
+            menu={menu}
+            history={{
+              canUndo: history.canUndo && !isLocked,
+              canRedo: history.canRedo && !isLocked,
+              onUndo: () => step(history.undo),
+              onRedo: () => step(history.redo),
+            }}
+          />
+        }
         thumbnails={
           <PageThumbnails
             document={preview.document}
@@ -158,12 +178,13 @@ export default function CropTool() {
                       max={max}
                       isDisabled={isLocked}
                       onChange={(value) =>
-                        setCrop(
+                        history.change(
                           clampCropMargins(
                             { ...crop, [side]: mmToPoints(value) / length },
                             minimum.width,
                             minimum.height,
                           ),
+                          side,
                         )
                       }
                       onTypedChange={checks.watch(side)}
@@ -235,7 +256,7 @@ export default function CropTool() {
                   className="size-full! shadow-none"
                 />
               )}
-              <CropFrame crop={crop} onChange={setCrop} minimum={minimum} isDisabled={isLocked} />
+              <CropFrame crop={crop} onChange={history.change} minimum={minimum} isDisabled={isLocked} />
             </div>
           )}
         </div>

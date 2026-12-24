@@ -13,11 +13,12 @@ const tool: ToolManifest = {
     en: "Save each page, or the pictures inside the file",
   },
   aliases: {
-    vi: ["pdf sang jpg", "pdf sang png", "pdf sang webp", "trích ảnh"],
-    en: ["pdf to jpg", "png", "webp", "extract images"],
+    vi: ["pdf sang jpg", "pdf sang png", "pdf sang webp", "trích ảnh", "hàng loạt"],
+    en: ["pdf to jpg", "png", "webp", "extract images", "batch"],
   },
   icon: Images,
   accept: ["application/pdf", ".pdf"],
+  multiple: true,
   load: () => import("./Tool"),
 };
 

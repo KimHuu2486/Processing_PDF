@@ -15,7 +15,7 @@ export interface NumberFieldsProps {
 export function NumberFields({ settings, onChange, isDisabled }: NumberFieldsProps) {
   const { t } = useI18n<PageNumbersMessages>();
   return (
-    <div className="grid gap-4 md:grid-cols-2">
+    <div className="grid gap-4 @lg:grid-cols-2">
       <Select
         label={t("page-numbers.position")}
         value={settings.position}
@@ -41,7 +41,7 @@ export function MoreNumberFields({ settings, onChange, isDisabled }: NumberField
   const { t } = useI18n<PageNumbersMessages>();
   return (
     <>
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid gap-4 @lg:grid-cols-2">
         <TextField
           label={t("page-numbers.prefix")}
           value={settings.prefix}

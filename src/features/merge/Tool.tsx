@@ -2,11 +2,9 @@ import { useState } from "react";
 
 import { suffixedFileName } from "../../pdf/naming";
 import { useI18n } from "../../platform/i18n";
-import type { Execution } from "../../platform/runner";
 import { FileList } from "../../ui/files/FileList";
 import { formatBytes } from "../../ui/lib/format";
 import { Checkbox } from "../../ui/primitives/Checkbox";
-import { Segmented } from "../../ui/primitives/Segmented";
 import { toInputFile } from "../shared/inputFile";
 import { JobAction } from "../shared/JobAction";
 import { moveItem } from "../shared/moveItem";
@@ -16,34 +14,27 @@ import { PdfRowThumbnail } from "../shared/PdfRowThumbnail";
 import { routeOption } from "../shared/routeParam";
 import { ToolFiles } from "../shared/ToolFiles";
 import { ToolPage } from "../shared/ToolPage";
+import { useFieldChecks } from "../shared/useFieldChecks";
 import { useFileAdmission } from "../shared/useFileAdmission";
 import { useOutputName } from "../shared/useOutputName";
 import { useToolJob } from "../shared/useToolJob";
-import {
-  mergeAlternateOperation,
-  mergeOperation,
-  type MergeAlternateInput,
-  type MergeInput,
-  type MergeMessages,
-} from "./operation";
+import type { MergeMessages } from "./operation";
+import step, { type MergeSettings } from "./step";
 import tool from "./tool";
-
-type Order = "sequential" | "alternate";
-
-const executions: Record<Order, Execution<MergeInput | MergeAlternateInput>> = {
-  sequential: { kind: "local", local: mergeOperation },
-  alternate: { kind: "local", local: mergeAlternateOperation },
-};
 
 type MergeItem = SelectedPdf & { id: string; reverse: boolean };
 
 export default function MergeTool() {
   const { t, locale } = useI18n<MergeMessages>();
   const [items, setItems] = useState<MergeItem[]>([]);
-  const [order, setOrder] = useState<Order>(() => routeOption("mode", ["sequential", "alternate"]));
+  const [settings, setSettings] = useState<MergeSettings>(() => ({
+    order: routeOption("mode", ["sequential", "alternate"]),
+  }));
+  const { order } = settings;
+  const checks = useFieldChecks();
   const [isReordered, setReordered] = useState(false);
   const name = useOutputName(suffixedFileName(items[0]?.file.name ?? "", "_merged"));
-  const job = useToolJob(executions[order], { changes: [items, order, name.fileName], hasEdits: isReordered });
+  const job = useToolJob(step.execution(settings), { changes: [items, order, name.fileName], hasEdits: isReordered });
   const admission = useFileAdmission({
     kind: "pdf",
     parse: selectPdf,
@@ -127,16 +118,13 @@ export default function MergeTool() {
       </div>
       {!isEmpty && (
         <>
-          <div className="grid gap-2">
-            <Segmented
-              label={t("merge.order")}
-              value={order}
-              onChange={setOrder}
-              isDisabled={job.isProcessing}
-              options={(["sequential", "alternate"] as const).map((id) => ({ id, label: t(`merge.order.${id}`) }))}
-            />
-            {order === "alternate" && <p className="text-sm text-text-2">{t("merge.alternate-help")}</p>}
-          </div>
+          <step.Form
+            settings={settings}
+            onChange={(next) => setSettings({ ...settings, ...next })}
+            pageCount={undefined}
+            checks={checks}
+            isDisabled={job.isProcessing}
+          />
           {order === "alternate" && (
             <fieldset className="grid min-w-0">
               <legend>{t("merge.reverse")}</legend>

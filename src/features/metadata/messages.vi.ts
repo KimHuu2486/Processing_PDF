@@ -4,6 +4,7 @@ const messages = {
   "metadata.clear": "Xóa tất cả thông tin",
   "metadata.clear-help":
     "Xóa tiêu đề, tác giả, ngày tạo và các thông tin khác, kể cả thông tin do ứng dụng khác thêm. Nội dung các trang không đổi.",
+  "metadata.several": "Mở từng tệp một để xem hoặc sửa thông tin. Với nhiều tệp, bạn có thể xóa thông tin của tất cả cùng lúc.",
   "metadata.cleared": "Đã xóa tất cả thông tin",
   "metadata.reading": "Đang đọc thông tin",
   "metadata.title": "Tiêu đề",

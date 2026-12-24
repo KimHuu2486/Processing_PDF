@@ -4,7 +4,7 @@ import { describeError, fromJobErrorInfo, JobError, toJobError } from "./errors"
 import type { JobOutput, OperationContext, Progress } from "./job";
 import type { OperationRef } from "./operation";
 import type { WorkerEvent, WorkerRequest } from "./operationHost";
-import type { PrivacyPolicy } from "./policy";
+import type { PrivacyPolicy, UploadPermit, UploadRequest } from "./policy";
 import type { ServerOperation, ServerTransport } from "./server";
 
 export type Execution<I> =
@@ -26,6 +26,11 @@ export interface JobHandle {
 
 export interface JobOptions {
   onProgress?: (progress: Progress) => void;
+  /**
+   * The consent given for a whole run. The job then asks nothing, and it waits instead of failing
+   * when the server takes no more jobs for now.
+   */
+  permit?: UploadPermit;
 }
 
 export interface JobRunner {
@@ -35,6 +40,10 @@ export interface JobRunner {
    */
   prepare(ref: OperationRef<never>): () => void;
   start<I>(execution: Execution<I>, input: I, options?: JobOptions): JobHandle;
+  /** Whether a job with this input would upload its file. */
+  willUpload<I>(execution: Execution<I>, input: I): boolean;
+  /** Asks once for several uploads. Rejects without asking when the server cannot be used now. */
+  requestPermit(request: UploadRequest): Promise<UploadPermit>;
 }
 
 export interface WorkerLike {
@@ -154,9 +163,27 @@ export function createJobRunner({
     });
   }
 
-  async function runOnServer<I>(server: ServerOperation<I>, input: I, context: OperationContext) {
+  function willUpload<I>(execution: Execution<I>, input: I): boolean {
+    if (execution.kind !== "hybrid") return execution.kind === "server";
+    return transport.isConfigured && !policy.localOnly && execution.prefer(input) === "server";
+  }
+
+  function checkUpload() {
     if (policy.localOnly) throw new JobError("local-only");
     transport.checkConnection();
+  }
+
+  async function runOnServer<I>(
+    server: ServerOperation<I>,
+    input: I,
+    context: OperationContext,
+    permit: UploadPermit | undefined,
+  ) {
+    checkUpload();
+    if (permit) {
+      const grant = permit.grant([server.toRequest(input).file]);
+      return transport.run(server, input, grant, { ...context, isPatient: true });
+    }
     const { file, password } = server.toRequest(input);
     context.progress({ phase: "queued", fraction: null, message: coreMessage("core.job.consent") });
     const question = { tool: server.title, files: [file], hasPassword: Boolean(password), signal: context.signal };
@@ -164,21 +191,21 @@ export function createJobRunner({
     return transport.run(server, input, grant, context);
   }
 
-  async function run<I>(execution: Execution<I>, input: I, context: OperationContext): Promise<JobOutput> {
-    const onServer =
-      execution.kind === "server" ||
-      (execution.kind === "hybrid" &&
-        transport.isConfigured &&
-        !policy.localOnly &&
-        execution.prefer(input) === "server");
+  async function run<I>(
+    execution: Execution<I>,
+    input: I,
+    context: OperationContext,
+    permit: UploadPermit | undefined,
+  ): Promise<JobOutput> {
+    const onServer = willUpload(execution, input);
     if (execution.kind !== "server") execution.local.validate(input);
     const leave = await (onServer ? enterServer : enterLocal)(context.signal, () =>
       context.progress({ phase: "queued", fraction: null }),
     );
     try {
       context.signal.throwIfAborted();
-      if (execution.kind !== "local" && onServer) {
-        return await runOnServer(execution.server, input, context);
+      if (execution.kind === "server" || (execution.kind === "hybrid" && onServer)) {
+        return await runOnServer(execution.server, input, context, permit);
       }
       return await runInWorker(execution.local.id, input, context);
     } finally {
@@ -204,7 +231,12 @@ export function createJobRunner({
         if (worker) discard(id, worker);
       };
     },
-    start(execution, input, { onProgress } = {}) {
+    willUpload,
+    async requestPermit(request) {
+      checkUpload();
+      return policy.requestPermit(request);
+    },
+    start(execution, input, { onProgress, permit } = {}) {
       const controller = new AbortController();
       const { signal } = controller;
       const result = run(execution, input, {
@@ -212,7 +244,7 @@ export function createJobRunner({
         progress: (progress) => {
           if (!signal.aborted) onProgress?.(progress);
         },
-      }).catch((error: unknown) => {
+      }, permit).catch((error: unknown) => {
         throw toJobError(error);
       });
       return {

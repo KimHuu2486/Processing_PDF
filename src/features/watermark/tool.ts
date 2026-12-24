@@ -14,11 +14,12 @@ const tool: ToolManifest = {
     en: "Put text, a logo or a color behind or over pages",
   },
   aliases: {
-    vi: ["đóng dấu", "chèn logo", "watermark", "màu nền"],
-    en: ["stamp", "logo", "background color"],
+    vi: ["đóng dấu", "chèn logo", "watermark", "màu nền", "hàng loạt"],
+    en: ["stamp", "logo", "background color", "batch"],
   },
   icon: Stamp,
   accept: ["application/pdf", ".pdf"],
+  multiple: true,
   load: () => import("./Tool"),
 };
 

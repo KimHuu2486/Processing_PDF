@@ -94,7 +94,7 @@ describe("SplitTool", () => {
     );
     await screen.findByText("5 trang, 3 B");
     await user.click(screen.getByRole("button", { name: /bao-cao\.pdf/ }));
-    expect(await screen.findByRole("button", { name: "Chọn tệp" })).toBeVisible();
+    expect(await screen.findByRole("button", { name: "Chọn các tệp" })).toBeVisible();
     expect(screen.queryByRole("radiogroup")).not.toBeInTheDocument();
   });
 

@@ -13,11 +13,12 @@ const tool: ToolManifest = {
     en: "Set or change a password and limit permissions",
   },
   aliases: {
-    vi: ["khóa pdf", "đổi mật khẩu", "chặn in", "chặn sao chép"],
-    en: ["password", "encrypt", "lock", "permissions"],
+    vi: ["khóa pdf", "đổi mật khẩu", "chặn in", "chặn sao chép", "hàng loạt"],
+    en: ["password", "encrypt", "lock", "permissions", "batch"],
   },
   icon: Lock,
   accept: ["application/pdf", ".pdf"],
+  multiple: true,
   load: () => import("./Tool"),
 };
 

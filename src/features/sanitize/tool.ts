@@ -18,6 +18,7 @@ const tool: ToolManifest = {
   },
   icon: BrushCleaning,
   accept: ["application/pdf", ".pdf"],
+  multiple: true,
   load: () => import("./Tool"),
 };
 

@@ -17,10 +17,14 @@ const manifests = import.meta.glob<ToolManifest>("../features/*/tool.ts", {
 const catalogs = import.meta.glob<Catalog>("../features/*/messages.*.ts", { import: "default" });
 
 /** Both languages load together, so switching also works offline. */
-async function loadScreen(tool: ToolManifest) {
-  const catalog = (locale: Locale) => catalogs[`../features/${tool.id}/messages.${locale}.ts`]();
-  const [screen, vi, en] = await Promise.all([tool.load(), catalog("vi"), catalog("en")]);
+export async function loadMessages(toolId: string): Promise<void> {
+  const catalog = (locale: Locale) => catalogs[`../features/${toolId}/messages.${locale}.ts`]();
+  const [vi, en] = await Promise.all([catalog("vi"), catalog("en")]);
   registerMessages({ vi, en });
+}
+
+async function loadScreen(tool: ToolManifest) {
+  const [screen] = await Promise.all([tool.load(), loadMessages(tool.id)]);
   return screen;
 }
 

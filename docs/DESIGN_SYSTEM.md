@@ -199,7 +199,7 @@ Shortcuts that reach a capability from a second tool: Organize also deletes and 
 |---|---|
 | 71 Batch | Tools whose settings apply equally to every file accept several files. The file list becomes the batch list with a status per row. No separate page |
 | 72 Workflow Builder | `#/workflows`, linked in the menu and at the end of the homepage list |
-| 73 Local-only Mode | Switch in Menu > Cài đặt. Hides server-only tools and server options |
+| 73 Local-only Mode | Menu > Tải tệp lên máy chủ, and a switch on the privacy page. Hides server-only tools and server options |
 | 74 PWA/Offline | Browser install entry in Menu when available. A single line under the header when offline and a server tool is open |
 | 75 Drag and Drop | Whole window is a drop target. On the homepage a drop opens "Chọn việc cần làm" with matching tools |
 | 76 Clipboard | Paste works wherever files are accepted; paste text in `text-to-pdf`; copy in `pdf-to-text` and viewer |
@@ -211,7 +211,7 @@ Shortcuts that reach a capability from a second tool: Organize also deletes and 
 | 82 vi/en | Menu > Ngôn ngữ. Default vi. Also sets `lang` on the document |
 | 83 ZIP | Primary download when a job returns more than one file; single files remain available |
 | 84 Progress + Cancel | Action bar turns into progress with Hủy |
-| 85 Server Cleanup | Stated in the consent text; "Xóa khỏi máy chủ ngay" in the done state of server jobs |
+| 85 Server Cleanup | Stated in the consent text. The server deletes the result once the page has received it, and the done state says so |
 
 ### Navigation
 

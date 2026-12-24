@@ -52,4 +52,10 @@ test("the crop frame follows a corner drag", async ({ page, isMobile }) => {
   expect(after.x - before.x).toBeCloseTo(60, 0);
   expect(after.y - before.y).toBeCloseTo(90, 0);
   expect(after.x + after.width).toBeCloseTo(before.x + before.width, 0);
+
+  // One drag is one step.
+  await page.getByRole("button", { name: "Hoàn tác" }).click();
+  await expect.poll(async () => (await frame.boundingBox())!.x).toBeCloseTo(before.x, 0);
+  await page.keyboard.press("Control+Shift+z");
+  await expect.poll(async () => (await frame.boundingBox())!.x).toBeCloseTo(after.x, 0);
 });

@@ -39,6 +39,7 @@ The proxy gives each test another client address, so the real limits apply per t
 | Spec | Content |
 |---|---|
 | `tools.server.ts` | Every tool with a real conversion; the result is opened and checked |
+| `batch.server.ts` | Several files with one consent, waiting for the limit per address (about two minutes), workflows |
 | `jobs.server.ts` | Consent, sleeping and missing server, full queue, limits, cancelling, lost network, Local-only mode |
 | `screens.server.ts` | Widths, accessibility, both themes and languages, keyboard |
 
@@ -77,7 +78,12 @@ it in all three browsers.
 - Fixtures are generated from a seed by `./fixtures`; nothing is downloaded. IDs follow
   `docs/research/qa-baseline.md` section 4.1. F03, F06, F14, F15, F17, F21 and F22 do not exist yet.
 
-Tests under `e2e/support/` and the responsive spec run on the `chromium` project only.
+- `languages.spec.ts` looks for message keys and texts of the other language on every route, and
+  `intake.spec.ts` drops and pastes a file on every route. Both take their routes from `./support/states`.
+  Text written directly into a screen is found by `src/platform/untranslated.test.ts`.
+
+Tests under `e2e/support/`, and the responsive, languages and intake specs, run on the `chromium`
+project only.
 
 ## Known failures
 

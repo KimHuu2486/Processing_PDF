@@ -18,6 +18,7 @@ const tool: ToolManifest = {
   },
   icon: FilePenLine,
   accept: ["application/pdf", ".pdf"],
+  multiple: true,
   load: () => import("./Tool"),
 };
 

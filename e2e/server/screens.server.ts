@@ -36,6 +36,8 @@ async function expectAccessible(page: Page) {
     const ending = document.getAnimations().filter(({ effect }) => effect?.getComputedTiming().endTime !== Infinity);
     return Promise.all(ending.map(({ finished }) => finished.catch(() => {})));
   });
+  // Controls that are scrolled halfway under the bar at the top would count as too small.
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
   expect((await new AxeBuilder({ page }).withTags(TAGS).analyze()).violations).toEqual([]);
 }
 

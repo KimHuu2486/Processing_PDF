@@ -1,4 +1,5 @@
 const messages = {
+  "page-numbers.summary": "{position}, bắt đầu từ {number}",
   "page-numbers.from": "Từ trang",
   "page-numbers.to": "Đến trang",
   "page-numbers.start-number": "Số bắt đầu",
@@ -38,6 +39,7 @@ const messages = {
   "page-numbers.insert.total": "Tổng số trang",
   "page-numbers.insert.date": "Ngày",
   "page-numbers.date": "Ngày cần ghi",
+  "page-numbers.date-help": "Để trống để ghi ngày bạn chạy công cụ.",
   "page-numbers.submit-header-footer": "Thêm đầu và chân trang",
   "page-numbers.header-footer-done": "Đã ghi đầu và chân trang cho {count} trang",
 } as const;

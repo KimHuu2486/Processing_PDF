@@ -73,9 +73,12 @@ for (const route of routes.filter(({ loaded }) => loaded)) {
   test(`${route.route} works offline once it is open`, async ({ page, context, browserName }) => {
     test.skip(browserName !== "chromium", "Chromium is enough to show that nothing is fetched later");
     await openTool(page, route.route, route.title);
+    // A workflow loads its steps when they are added. Without the service worker that needs a network.
+    const { before, ...loaded } = route.loaded!;
+    await before?.(page);
     await page.waitForLoadState("networkidle");
     await context.setOffline(true);
-    await load(page, route);
+    await load(page, { ...route, loaded });
     await run(page, route);
     if (route.route === "split") await expectZipDownload(page);
     else if (!route.loaded!.result && !route.loaded!.hasNoResult) await expectPdfDownload(page, route.loaded);

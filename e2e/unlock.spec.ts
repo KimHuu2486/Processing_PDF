@@ -24,5 +24,5 @@ test("a file without a password is not opened", async ({ page }) => {
   await openTool(page, "unlock", "Gỡ mật khẩu");
   await upload(page, pdfFile("thuong.pdf", await makePdf(1)));
   await expect(page.getByText(/Tệp này không có mật khẩu hay giới hạn nào/)).toBeVisible();
-  await expect(page.getByRole("button", { name: "Chọn tệp" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Chọn các tệp" })).toBeVisible();
 });

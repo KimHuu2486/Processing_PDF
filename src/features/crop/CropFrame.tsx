@@ -22,7 +22,8 @@ const ARROWS: Partial<Record<string, readonly [number, number]>> = {
 
 export interface CropFrameProps {
   crop: CropMargins;
-  onChange: (crop: CropMargins) => void;
+  /** Changes in a row with the same `group`, such as one drag, belong together. */
+  onChange: (crop: CropMargins, group: string) => void;
   /** Smallest kept area, as fractions of the page. */
   minimum: { width: number; height: number };
   isDisabled?: boolean;
@@ -32,11 +33,11 @@ export interface CropFrameProps {
 export function CropFrame({ crop, onChange, minimum, isDisabled = false }: CropFrameProps) {
   const { t } = useI18n<CropMessages>();
   const area = useRef<HTMLDivElement>(null);
-  const drag = useRef<{ x: number; y: number; crop: CropMargins; corner: Corner | null } | null>(null);
+  const drag = useRef<{ x: number; y: number; crop: CropMargins; corner: Corner | null; group: string } | null>(null);
   const isCropped = Object.values(crop).some((margin) => margin > 0);
 
-  const apply = (from: CropMargins, corner: Corner | null, dx: number, dy: number) =>
-    onChange(corner ? resizeFrame(from, corner, dx, dy, minimum) : moveFrame(from, dx, dy));
+  const apply = (from: CropMargins, corner: Corner | null, dx: number, dy: number, group: string) =>
+    onChange(corner ? resizeFrame(from, corner, dx, dy, minimum) : moveFrame(from, dx, dy), group);
 
   const start = (event: PointerEvent, corner: Corner | null) => {
     event.stopPropagation();
@@ -45,7 +46,7 @@ export function CropFrame({ crop, onChange, minimum, isDisabled = false }: CropF
     event.preventDefault();
     (event.currentTarget as HTMLElement).focus({ preventScroll: true });
     area.current?.setPointerCapture(event.pointerId);
-    drag.current = { x: event.clientX, y: event.clientY, crop, corner };
+    drag.current = { x: event.clientX, y: event.clientY, crop, corner, group: `drag ${event.timeStamp}` };
   };
 
   const move = (event: PointerEvent) => {
@@ -57,6 +58,7 @@ export function CropFrame({ crop, onChange, minimum, isDisabled = false }: CropF
       active.corner,
       (event.clientX - active.x) / Math.max(width, 1),
       (event.clientY - active.y) / Math.max(height, 1),
+      active.group,
     );
   };
 
@@ -70,7 +72,7 @@ export function CropFrame({ crop, onChange, minimum, isDisabled = false }: CropF
     event.preventDefault();
     event.stopPropagation();
     const step = event.shiftKey ? 0.05 : 0.01;
-    apply(crop, corner, arrow[0] * step, arrow[1] * step);
+    apply(crop, corner, arrow[0] * step, arrow[1] * step, `keys ${corner}`);
   };
 
   const inset = (margins: CropMargins) => ({

@@ -13,11 +13,12 @@ const tool: ToolManifest = {
     en: "Change to A4 or Letter, or add margins",
   },
   aliases: {
-    vi: ["đổi khổ giấy", "a4", "thêm lề", "phóng to thu nhỏ"],
-    en: ["resize", "a4", "letter", "scale", "margins"],
+    vi: ["đổi khổ giấy", "a4", "thêm lề", "phóng to thu nhỏ", "hàng loạt"],
+    en: ["resize", "a4", "letter", "scale", "margins", "batch"],
   },
   icon: Scaling,
   accept: ["application/pdf", ".pdf"],
+  multiple: true,
   load: () => import("./Tool"),
 };
 

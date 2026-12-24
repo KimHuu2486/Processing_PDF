@@ -3,7 +3,7 @@ import type { Locale } from "../../platform/messages";
 import { fillTokens, formatDate, type Edges } from "./edgeLayout";
 import { formatNumber, MAX_STYLED_NUMBER, type NumberStyle } from "./numberStyles";
 import type { EdgeTexts } from "./operation";
-import { toOperationTexts } from "./tokens";
+import { localDate, toOperationText, toOperationTexts, tokenName } from "./tokens";
 
 export type Mode = "numbers" | "header-footer";
 
@@ -22,8 +22,34 @@ export interface Settings {
   withTotal: boolean;
   header: Required<EdgeTexts>;
   footer: Required<EdgeTexts>;
+  /** Empty for the day on which the tool runs. */
   date: string;
 }
+
+const NO_TEXTS = { left: "", center: "", right: "" };
+
+export const defaults = (locale: Locale): Settings => ({
+  mode: "numbers",
+  range: { start: 1, end: 1 },
+  startNumber: 1,
+  facingPages: false,
+  fontSize: 12,
+  marginMm: 10,
+  position: "bottom-center",
+  style: "decimal",
+  prefix: "",
+  suffix: "",
+  withTotal: false,
+  header: NO_TEXTS,
+  footer: { ...NO_TEXTS, center: `${tokenName("page", locale)} / ${tokenName("total", locale)}` },
+  date: "",
+});
+
+export const textsOf = ({ header, footer }: Settings): string[] =>
+  [header, footer].flatMap((edge) => Object.values(edge));
+
+export const hasDate = (settings: Settings): boolean =>
+  textsOf(settings).some((text) => toOperationText(text).includes(tokenName("date", "en")));
 
 export const templateOf = ({ prefix, suffix, withTotal }: Settings): string =>
   `${prefix}{page}${withTotal ? " / {total}" : ""}${suffix}`;
@@ -50,7 +76,7 @@ export function edgesOf(settings: Settings, page: number, pageCount: number, loc
   const values = {
     page: String(number),
     total: String(pageCount),
-    ...(date && { date: formatDate(date, locale) }),
+    date: formatDate(date || localDate(), locale),
   };
   const fill = (texts: EdgeTexts): EdgeTexts =>
     Object.fromEntries(Object.entries(toOperationTexts(texts)).map(([place, text]) => [place, fillTokens(text, values)]));

@@ -1,4 +1,5 @@
 import { mmToPoints } from "../shared/units";
+import type { MarkImage } from "./markImage";
 import type { MarkPosition, WatermarkPlacement } from "./operation";
 
 export type Mode = "watermark" | "background";
@@ -26,6 +27,9 @@ export interface Settings {
   fit: "cover" | "contain" | "stretch";
   /** As typed. Empty means every page. */
   pages: string;
+  /** The images the user chose. They live as long as the screen. */
+  logo: MarkImage | null;
+  picture: MarkImage | null;
 }
 
 export const defaults = (mode: Mode, text: string): Settings => ({
@@ -46,6 +50,8 @@ export const defaults = (mode: Mode, text: string): Settings => ({
   backgroundOpacity: 100,
   fit: "cover",
   pages: "",
+  logo: null,
+  picture: null,
 });
 
 export const placementOf = ({ position, marginMm, gapMm }: Settings): WatermarkPlacement =>

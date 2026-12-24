@@ -18,6 +18,7 @@ const tool: ToolManifest = {
   },
   icon: Presentation,
   accept: ["application/vnd.openxmlformats-officedocument.presentationml.presentation", ".pptx"],
+  multiple: true,
   load: () => import("./Tool"),
 };
 

@@ -18,6 +18,7 @@ const messages = {
   "page-layout.side": "Xem trước mặt giấy",
   "page-layout.sheets-needed": "Kết quả có {count} tờ.",
   "page-layout.booklet-help": "Cần {count} tờ giấy. In hai mặt, lật theo cạnh ngắn, rồi gấp đôi cả xấp.",
+  "page-layout.booklet-print": "In hai mặt, lật theo cạnh ngắn, rồi gấp đôi cả xấp.",
   "page-layout.booklet-blanks": "{count} trang trống được thêm ở cuối cho đủ sổ.",
   "page-layout.losses": "Liên kết, ghi chú và ô điền biểu mẫu trên trang sẽ không còn dùng được.",
   "page-layout.orientation": "Hướng giấy",
