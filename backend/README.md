@@ -44,10 +44,10 @@ Names are prefixed with `PDF_TOOLS_`. An unknown or invalid name stops the start
 | `LEASE_SECONDS` | 90 | Time without a poll after which a job is cancelled |
 | `INSPECT_TIMEOUT_SECONDS` | 10 | Time for reading the page count |
 | `MEMORY_LIMIT_BYTES` | 400 MiB | Resident memory of a tool and its child processes |
-| `JOBS_PER_WINDOW`, `JOB_WINDOW_SECONDS` | 5, 600 | Jobs per client address |
+| `JOBS_PER_WINDOW`, `JOB_WINDOW_SECONDS` | 5, 150 | Five jobs per address, one slot restored every 30 seconds |
 | `POLLS_PER_MINUTE` | 60 | Status and result requests per client address |
 | `DAILY_OUTBOUND_BYTES` | 100 MiB | Result bytes per UTC day for all clients together. Starts again after a restart |
-| `CLIENT_DAILY_OUTBOUND_BYTES` | 40 MiB | The same for each client address |
+| `CLIENT_DAILY_OUTBOUND_BYTES` | unset | Optional lower limit per address. By default only the shared budget applies |
 
 `HOST` is `0.0.0.0`. The port comes from `PORT` or `PDF_TOOLS_PORT`, default 8000.
 

@@ -43,7 +43,7 @@ test("one question names all files, and a failed file does not stop the others",
 });
 
 test("files over the limit of the server wait for their turn and then go on", async ({ page, request, server }) => {
-  // The server allows the next job about two minutes after the last one.
+  // The server allows the next job about 30 seconds after the last one.
   test.setTimeout(260_000);
   await spend(request, server.clientAddress, 4);
   const { truncated } = await damagedPdfs();

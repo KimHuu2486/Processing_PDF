@@ -66,7 +66,8 @@ class JobManager:
         self._workspace = Workspace(settings.work_dir)
         self._runner = Runner(settings.memory_limit_bytes, settings.inspect_timeout_seconds)
         self._budget = OutboundBudget(
-            settings.daily_outbound_bytes, settings.client_daily_outbound_bytes
+            settings.daily_outbound_bytes,
+            settings.client_daily_outbound_bytes or settings.daily_outbound_bytes,
         )
         self._jobs: dict[str, Job] = {}
         self._queue: deque[Job] = deque()
