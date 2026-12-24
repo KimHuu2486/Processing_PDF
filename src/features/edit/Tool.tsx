@@ -258,7 +258,8 @@ export default function EditTool() {
     if (id !== null) setMode("select");
   };
   const changeMode = (next: Mode) => {
-    if (isLocked) return;
+    // The choice waits while the file is still being read.
+    if (job.isProcessing) return;
     editor.select(null);
     setPictureError(null);
     setMode(next);

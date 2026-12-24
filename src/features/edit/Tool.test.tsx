@@ -69,6 +69,18 @@ const tool = (user: User, name: string) => user.click(screen.getByRole("radio", 
 const lastInput = () => job.run.mock.lastCall![0];
 
 describe("EditTool", () => {
+  it("keeps the tool that was chosen while the file was still being read", async () => {
+    let finish: (output: ReturnType<typeof dataOutput>) => void = () => {};
+    runner.start.mockReturnValue({ result: new Promise((resolve) => (finish = resolve)), cancel: () => {} });
+    const user = userEvent.setup();
+    const { container } = renderUi(<EditTool />);
+    await user.upload(container.querySelector('input[type="file"]') as HTMLInputElement, new File(["pdf"], "a.pdf", { type: "application/pdf" }));
+    await user.click(await screen.findByRole("radio", { name: "Chữ" }));
+    await act(async () => finish(dataOutput("a.json", { isSigned: false, links: [] })));
+    expect(screen.getByRole("radio", { name: "Chữ" })).toBeChecked();
+    expect(screen.getByRole("button", { name: "Thêm vào giữa trang" })).toBeInTheDocument();
+  });
+
   beforeEach(() => {
     vi.clearAllMocks();
     window.location.hash = "";

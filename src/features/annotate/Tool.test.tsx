@@ -72,6 +72,18 @@ beforeEach(() => {
 });
 
 describe("AnnotateTool", () => {
+  it("keeps the tool that was chosen while the file was still being read", async () => {
+    let finish: (output: ReturnType<typeof dataOutput>) => void = () => {};
+    runner.start.mockReturnValue({ result: new Promise((resolve) => (finish = resolve)), cancel: () => {} });
+    const user = userEvent.setup();
+    const { container } = renderUi(<AnnotateTool />);
+    await user.upload(container.querySelector('input[type="file"]') as HTMLInputElement, new File(["pdf"], "a.pdf", { type: "application/pdf" }));
+    await user.click(await screen.findByRole("radio", { name: "Ghi chú" }));
+    expect(screen.queryByRole("button", { name: "Thêm vào giữa trang" })).toBeNull();
+    await act(async () => finish(dataOutput("a.json", { isSigned: false, annotations: [] })));
+    expect(screen.getByRole("button", { name: "Thêm vào giữa trang" })).toBeInTheDocument();
+  });
+
   it("marks text by dragging, and undoes it", async () => {
     const { drag, tool, press } = await open();
     await tool("Tô sáng");

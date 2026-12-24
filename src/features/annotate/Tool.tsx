@@ -218,7 +218,8 @@ export default function AnnotateTool() {
     if (id !== null) setMode("select");
   };
   const changeMode = (next: Tool | "select") => {
-    if (isLocked) return;
+    // The choice waits while the file is still being read.
+    if (job.isProcessing) return;
     editor.select(null);
     setDrawingId(null);
     setFoundCount(null);

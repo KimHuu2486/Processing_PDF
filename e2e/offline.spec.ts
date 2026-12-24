@@ -163,7 +163,8 @@ test("a build that switches the worker off removes it and its files", async ({ c
   test.setTimeout(60_000);
   await store(page);
   const folder = info.outputPath("off");
-  execFileSync("node_modules/.bin/vite", ["build", "--outDir", folder, "--logLevel", "error"], {
+  // Other browsers may run this test at the same time. Each build has its own folder.
+  execFileSync("node_modules/.bin/vite", ["build", "--outDir", folder, "--logLevel", "error", "--bypass-lock"], {
     env: { ...process.env, VITE_SERVICE_WORKER: "off", NODE_ENV: "production" },
   });
   site.deploy(folder);
