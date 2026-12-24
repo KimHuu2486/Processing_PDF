@@ -19,13 +19,19 @@ export type ResourceNames = ReadonlyMap<ResourceCategory, ReadonlySet<string>>;
 
 export class UnsafeContentError extends Error {}
 
+/** Where a string stands in the content, with its brackets. */
+export interface StringRange {
+  readonly start: number;
+  readonly end: number;
+}
+
 export type Operand =
   | { kind: "name"; value: string }
   | { kind: "number"; value: number }
   | { kind: "word"; value: string }
-  /** An array or dictionary, reduced to the names in it. */
-  | { kind: "compound"; names: string[] }
-  | { kind: "string" };
+  /** An array or dictionary, reduced to the names and strings in it. */
+  | { kind: "compound"; names: string[]; strings: StringRange[] }
+  | ({ kind: "string" } & StringRange);
 
 type Token =
   | Exclude<Operand, { kind: "compound" }>
@@ -81,6 +87,7 @@ class Lexer {
     readonly bytes: Uint8Array,
     public position = 0,
     private readonly end = bytes.length,
+    private readonly comments?: StringRange[],
   ) {}
 
   peek(): number | undefined {
@@ -90,11 +97,13 @@ class Lexer {
   skipSpace(): void {
     for (let byte = this.peek(); byte !== undefined; byte = this.peek()) {
       if (byte === code("%")) {
+        const start = this.position;
         while (this.position < this.end) {
           const next = this.bytes[this.position];
           if (next === 10 || next === 13) break;
           this.position += 1;
         }
+        this.comments?.push({ start, end: this.position });
       } else if (!WHITESPACE[byte]) {
         return;
       } else {
@@ -109,13 +118,14 @@ class Lexer {
     if (byte === undefined) return undefined;
     if (isRegular(byte)) return this.word(this.regular());
 
+    const start = this.position;
     this.position += 1;
     switch (String.fromCharCode(byte)) {
       case "/":
         return { kind: "name", value: decodeNameEscapes(this.regular()) };
       case "(":
         this.skipString();
-        return { kind: "string" };
+        return { kind: "string", start, end: this.position };
       case "[":
         return { kind: "open", value: "[" };
       case "]":
@@ -126,7 +136,7 @@ class Lexer {
           return { kind: "open", value: "<<" };
         }
         this.skipHexString();
-        return { kind: "string" };
+        return { kind: "string", start, end: this.position };
       case ">":
         if (this.peek() === code(">")) {
           this.position += 1;
@@ -185,6 +195,7 @@ class Lexer {
     if (first.kind === "close") throw new UnsafeContentError("unbalanced bracket");
 
     const names: string[] = [];
+    const strings: StringRange[] = [];
     const nesting: string[] = [first.value];
     while (nesting.length > 0) {
       const token = this.next();
@@ -197,9 +208,46 @@ class Lexer {
           throw new UnsafeContentError("unbalanced bracket");
         }
       } else if (token.kind === "name") names.push(token.value);
+      else if (token.kind === "string") strings.push({ start: token.start, end: token.end });
     }
-    return { kind: "compound", names };
+    return { kind: "compound", names, strings };
   }
+}
+
+/** The bytes that a string in the content stands for. */
+export function stringBytes(content: Uint8Array, { start, end }: StringRange): Uint8Array {
+  const output: number[] = [];
+  if (content[start] === code("<")) {
+    const digits = Array.from(content.subarray(start + 1, end - 1), (byte) => String.fromCharCode(byte)).join("").replace(/[^0-9a-f]/gi, "");
+    for (let index = 0; index < digits.length; index += 2) output.push(parseInt(digits.slice(index, index + 2).padEnd(2, "0"), 16));
+    return Uint8Array.from(output);
+  }
+  const isOctal = (byte: number) => byte >= 48 && byte <= 55;
+  const escapes: Readonly<Record<string, number>> = { n: 10, r: 13, t: 9, b: 8, f: 12 };
+  for (let index = start + 1; index < end - 1; index += 1) {
+    let byte = content[index];
+    if (byte === 13) {
+      // Every kind of line end stands for a line feed.
+      if (content[index + 1] === 10) index += 1;
+      byte = 10;
+    } else if (byte === code("\\")) {
+      index += 1;
+      byte = content[index];
+      if (isOctal(byte)) {
+        let value = byte - 48;
+        for (let count = 1; count < 3 && index + 1 < end - 1 && isOctal(content[index + 1]); count += 1) {
+          index += 1;
+          value = value * 8 + content[index] - 48;
+        }
+        byte = value & 255;
+      } else if (byte === 13 || byte === 10) {
+        if (byte === 13 && content[index + 1] === 10) index += 1;
+        continue;
+      } else byte = escapes[String.fromCharCode(byte)] ?? byte;
+    }
+    output.push(byte);
+  }
+  return Uint8Array.from(output);
 }
 
 /** Calls `visit` for each operator. Inline images are skipped, apart from their color space. */
@@ -207,8 +255,9 @@ export function visitOperators(
   bytes: Uint8Array,
   visit: (operator: string, operands: readonly Operand[]) => void,
   visitInlineColorSpace: (name: string) => void = () => {},
+  comments?: StringRange[],
 ): void {
-  const lexer = new Lexer(bytes);
+  const lexer = new Lexer(bytes, 0, bytes.length, comments);
   let operands: Operand[] = [];
   for (;;) {
     const item = lexer.operand();
