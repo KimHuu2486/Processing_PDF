@@ -17,42 +17,6 @@ Evidence labels: **M** measured in this workspace, **D** documented (URL given),
 
 Why blue is added: the current focus ring (`#e54b3f`) on the current primary button (`#cb352c`) has 1.32:1 contrast (**M**), and red selection next to a Delete action reads as "marked for deletion" (**A**).
 
-### Current UI, observed
-
-Chrome, preview build, two generated 8-page PDFs, at 360x740, 768x1024 and 1440x900. No horizontal overflow at any width (**M**).
-
-| Finding | Evidence | Consequence |
-|---|---|---|
-| First tool starts at y=565 on a 360x740 screen | **M** `src/app/HomePage.tsx:8-22` badge, headline, paragraph | Replace the hero with title and search |
-| 7 tools take 2,842 px at 360 | **M** `HomePage.tsx:47` `min-h-56` cards | Does not scale to 44; use rows |
-| Primary action is at y=3,663 for an 8-page file in Organize, y=1,797 for two files in Merge (360 wide) | **M** `src/features/organize/OrganizeTool.tsx:252`, `src/features/merge/MergeTool.tsx:191` | Sticky action bar on every tool |
-| Organize shows one page per row at 360 | **M** `src/components/SortableGrid.tsx:211` `grid-cols-1`; three 44 px buttons per item at `:68-95` | Selection plus one toolbar instead of buttons on every page |
-| Privacy is repeated in the badge, intro, subtitle, 3-column block, footer, tool notice, dropzone and dialog | **M** `HomePage.tsx:9-20,32,68-87`, `src/app/AppShell.tsx:128`, `src/components/ToolLayout.tsx:86`, `src/components/FileDropzone.tsx:29`, `src/components/Warnings.tsx:41` | One statement in the footer and privacy page. Several become false once server tools exist |
-| Technical words in the UI: "Crop không phải redaction", "CropBox", "GitHub Pages", "pt" | **M** `src/features/crop/CropTool.tsx:248,249,521,524`, `HomePage.tsx:84` | Rewrite, see section 5 |
-| "file" and "tệp" are mixed | **M** `MergeTool.tsx:97` and `FileDropzone.tsx:30` | Use "tệp" |
-| Crop handles announce `north-west` inside Vietnamese labels | **M** `CropTool.tsx:376` | Translate |
-| The crop preview wrapper sets `touch-none` | **M** `CropTool.tsx:325` | A finger on the page cannot scroll; restrict it to the frame and handles |
-| Safe-area padding is used but the viewport tag has no `viewport-fit=cover` | **M** `index.html:5`, `AppShell.tsx:45` | Insets stay 0 on notched phones (**A**, from the CSS env() definition; not tested on a device) |
-| Inter is named but no font file is loaded | **M** `src/styles.css:20`, no `@font-face` in `src` | Text differs per machine |
-| Two byte formatters, fixed decimal point | **M** `src/components/formatBytes.ts:13`, `src/features/shared/toolUtils.ts:32` | One `Intl.NumberFormat` helper |
-
-Keep: react-aria-components, the dnd-kit keyboard support and Vietnamese announcements (`SortableGrid.tsx:184-210`), 44 px controls, cancel during processing, lazy page rendering, `#/slug` routes.
-
-### What the reference sites do
-
-Public pages viewed on desktop and mobile; no file was uploaded, so their steps after file selection were not observed.
-
-| Pattern | smallpdf.com | ilovepdf.com | For this product |
-|---|---|---|---|
-| Tool index | Flat list of 50+ on `/pdf-tools` | Card grid with category filters | Grouped rows plus search |
-| Tool page | Title and a large drop area first | Title and one large button first | Same order: name, then file |
-| One URL per job | Yes, including separate delete, extract, rotate | Yes, same | Yes; people search by job, not by engine |
-| Modes | JPG and PNG separate | PDF to JPG also extracts images | One tool with a format choice, plus search aliases |
-| Header | Tools menu and six links | Three jobs and two menus | Wordmark, search, menu |
-| Distinctive look | Solid coloured drop block, Source Sans 3 | Coloured tile icons, pill filters, red heart mark | Avoid all of these |
-
-Sources (**D**): https://smallpdf.com/pdf-tools, https://smallpdf.com/merge-pdf, https://www.ilovepdf.com/, https://www.ilovepdf.com/merge_pdf
-
 ## 1. Information architecture
 
 44 tools. A script confirmed every ID 01-70 is owned by exactly one tool, slugs are unique and all seven existing slugs are kept (**M**). 26 run in the browser only, 7 have a server option, 11 need the server.
@@ -771,24 +735,3 @@ Shortcut keys apply only while focus is outside text fields. Shortcuts are liste
 | convert_note | Bố cục phức tạp có thể thay đổi. Kiểm tra lại trước khi gửi. | Complex layouts may change. Check the result before sending it. |
 
 The consent and deletion lines are promises. Publish them only when the backend enforces them, with `{n}` read from its configuration.
-
-## 6. Not verified
-
-- No physical phone, screen reader, iOS Safari or Firefox was used. Touch timings, safe areas and keyboard handling are proposals.
-- Only the homepage and Organize layouts were mocked. The simple tool, editor and workflow layouts are drawings.
-- The mock used Vietnamese. English names were not measured.
-- No user testing. Category names, merged tools and search ranking are judgements.
-- The deletion time, size limits and which hybrid tools gain from the server depend on the backend work.
-
-## Recommendations for the coordinator
-
-1. Adopt the 44-tool list and slugs as the typed registry before any tool work starts. Include category, aliases, capability IDs, accepted types and where it runs. Homepage, search, workflows and the drop chooser all read from it.
-2. Build the four templates first (simple, page grid, editor, workflow) with a fixed action area. The buried primary action is the largest measured problem today.
-3. Require the consent button and the "ready first, then upload" order in the server client itself, not in each tool, so no screen can upload silently.
-4. Update the page policy together with the backend: `connect-src 'self'` (`index.html:13`) blocks requests to a separate Render origin. Remove the "no server" statements in the same change.
-5. Move to semantic tokens and IBM Plex Sans in one early pass, before new screens copy `slate-*` and `brand-*` classes.
-6. Put both languages in from the first component. All text, including announcements in `SortableGrid.tsx`, is currently written inline in Vietnamese.
-7. Replace per-page buttons with selection plus one bar, and add MoveDialog so long documents can be reordered without dragging.
-8. Rewrite the crop warning, name the redaction tool in it, and state the signature and PowerPoint limits before processing.
-9. Add `viewport-fit=cover`, then test on one real Android phone and one iPhone before the editor is accepted.
-10. List a tool only when it works end to end. Until then it is absent from the homepage and search.

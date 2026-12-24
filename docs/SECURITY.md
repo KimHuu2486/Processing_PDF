@@ -45,7 +45,7 @@ content. The hosting provider may keep its own access logs.
   encrypts it against reading.
 - **Signatures** are pictures. They do not prove who signed and do not show later changes.
 
-[research/security-review.md](research/security-review.md) lists what these tools handle and what stays
+[SECURITY_REVIEW.md](SECURITY_REVIEW.md) lists what these tools handle and what stays
 open.
 
 ## Limits

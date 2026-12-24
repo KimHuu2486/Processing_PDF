@@ -60,8 +60,8 @@ Statuses: **Pending**, **In progress**, **Partially supported** (works with a st
 | 50 | Unlock PDF | Local | `unlock` | Verified | operation tests, E2E `unlock` | Needs the password |
 | 51 | Change Password | Local | `protect` | Verified | operation tests, E2E `protect` |  |
 | 52 | PDF Permissions | Local | `protect` | Verified | operation tests, E2E `protect` | Some apps ignore permissions |
-| 53 | Redact PDF | Local | `redact` | Verified | operation tests, E2E `redact`, search of all decoded objects and fonts; coordinator repeated the reviewed leak | Pages with marked areas become images; fonts of kept pages are rewritten; attachments are dropped; the size of a black box shows the length of the text. Not tested in Acrobat |
-| 54 | Sanitize PDF | Server | `sanitize` | Verified | backend tests, server E2E `tools`; coordinator repeated ten samples of the review | Does not replace redaction; comments and visible form text stay; letters of a removed layer can stay in a shared font |
+| 53 | Redact PDF | Local | `redact` | Verified | operation tests, E2E `redact`, search of all decoded objects and fonts | Pages with marked areas become images; fonts of kept pages are rewritten; attachments are dropped; the size of a black box shows the length of the text. Not tested in Acrobat |
+| 54 | Sanitize PDF | Server | `sanitize` | Verified | backend tests, server E2E `tools` | Does not replace redaction; comments and visible form text stay; letters of a removed layer can stay in a shared font |
 | 55 | Sign PDF | Local | `sign` | Verified | operation tests, E2E `sign` | A picture, not a digital signature |
 | 56 | Fill PDF Forms | Local | `fill-form` | Verified | operation tests, E2E `fill-form` | XFA-only forms are refused; field scripts do not run |
 | 57 | Create PDF Forms | Local | `create-form` | Implemented | operation tests, E2E `create-form` | No text size setting; starting values only for text fields |
