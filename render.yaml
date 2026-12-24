@@ -50,7 +50,7 @@ services:
       # Address of the web app. Without it browsers refuse the answers.
       - key: PDF_TOOLS_ALLOWED_ORIGINS
         value: https://pdf-tools-ai78.onrender.com
-      # Proxies that add the address of the client. Only a guess: measure it before the address is made public,
-      # as described in step 7 of docs/DEPLOYMENT.md.
+      # Proxies that add the address of the client. Measured on Render as described in step 7 of
+      # docs/DEPLOYMENT.md: a lower number counts proxies instead of visitors.
       - key: PDF_TOOLS_TRUSTED_PROXY_HOPS
         value: "3"
