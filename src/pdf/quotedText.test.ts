@@ -24,6 +24,28 @@ describe("text that repeats a removed one", () => {
     expect(removed.isRepeatedIn("ông Nguyễn Văn An")).toBe(false);
   });
 
+  it("compares titles more closely", () => {
+    expect(removed.isMentionedIn("Gặp Văn An")).toBe(true);
+    expect(removedText(["Client: Quam Bao"]).isMentionedIn("Contract Quam Bao")).toBe(true);
+    expect(removedText(["Ly"]).isMentionedIn("Contract Ly")).toBe(true);
+    expect(removedText(["Ly"]).isMentionedIn("Lyrics")).toBe(false);
+    expect(removed.isSimilarTo("Ông An")).toBe(true);
+    expect(removed.isSimilarTo("Mục lục")).toBe(false);
+  });
+
+  it("does not take ordinary names in a file for quotes", () => {
+    const words = removedText(["Table of figures", "Nguyen Van An"]);
+    for (const text of ["Table", "Figure1", "P", "F1", "Im0", "DeviceRGB"]) expect(words.isNamedIn(text)).toBe(false);
+    expect(words.isNamedIn("NguyenVanAn")).toBe(true);
+  });
+
+  it("finds a text in data of any kind", () => {
+    const words = removedText(["Zyxwvut Quamber"]);
+    expect(words.isStoredIn(new TextEncoder().encode("xx ZYXWVUT QUAMBER yy"))).toBe(true);
+    expect(words.isStoredIn(new Uint8Array(Buffer.from("Zyxwvut Quamber", "utf16le")))).toBe(true);
+    expect(words.isStoredIn(new TextEncoder().encode("Zyxwvut"))).toBe(false);
+  });
+
   it("knows when there is nothing to compare", () => {
     expect(removedText(["", " 7 "]).isEmpty).toBe(true);
     expect(removed.isEmpty).toBe(false);

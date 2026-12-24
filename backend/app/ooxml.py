@@ -27,7 +27,8 @@ _MAX_XML_BYTES = 30 * 1024 * 1024
 
 _WEB_LINK = re.compile(r"(https?://|mailto:)", re.IGNORECASE)
 _ELSEWHERE = re.compile(r"[:\\]|^//")
-_DOCTYPE = tuple("<!DOCTYPE".encode(name) for name in ("ascii", "utf-16-le", "utf-16-be"))
+_ENCODINGS = ("ascii", "utf-16-le", "utf-16-be", "utf-32-le", "utf-32-be")
+_DOCTYPE = tuple("<!DOCTYPE".encode(name) for name in _ENCODINGS)
 # Letters with two marks, and those that Western fonts lack.
 # A part without any of these is copied as it is.
 _INTERESTING = (
@@ -71,7 +72,9 @@ _FORMULA = re.compile(
 _PLAIN_XML = re.compile(
     rb"(\xef\xbb\xbf)?\s*<(?!\?xml[^>]*encoding(?!\s*=\s*[\"'](utf-8|us-ascii)[\"']))", re.I
 )
-_XML_START = re.compile(rb"(\xef\xbb\xbf)?\s*<|\xff\xfe|\xfe\xff|<\0|\0<|\x4c\x6f\xa7\x94")
+_XML_START = re.compile(
+    rb"(\xef\xbb\xbf)?\s*<|\xff\xfe|\xfe\xff|<\0|\0{1,3}<|\0\0(\xfe\xff|\xff\xfe)|\x4c\x6f\xa7\x94"
+)
 _MAIN_ROOT = re.compile(rb"<([\w.-]+:)?(document|workbook|presentation)\b")
 _FOREIGN_URL = re.compile(r"url\(\s*['\"]?(?!#|data:image/)|@import", re.IGNORECASE)
 
@@ -201,7 +204,9 @@ class _Cleaner:
     def _part(self, data: bytes) -> bytes:
         if any(mark in data for mark in _DOCTYPE):
             raise ToolError("corrupt-file", {"reason": "doctype"})
-        if _PLAIN_XML.match(data) and not any(mark in data for mark in _INTERESTING):
+        # Other encodings can begin with the same byte, but contain zeros.
+        is_plain = b"\0" not in data and _PLAIN_XML.match(data)
+        if is_plain and not any(mark in data for mark in _INTERESTING):
             self._look_for_vietnamese(data.decode("utf-8", "ignore"))
             return data
         root = _parse(data)

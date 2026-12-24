@@ -1,8 +1,10 @@
 """The conversions with the real LibreOffice."""
 
+import ctypes
 import http.server
 import io
 import os
+import struct
 import subprocess
 import sys
 import threading
@@ -129,11 +131,11 @@ LAX = """<?xml version="1.0" encoding="UTF-8"?>
 <prop oor:name="Link" oor:op="fuse"><value>2</value></prop></item></oor:items>"""
 
 
-def convert_carelessly(tmp_path: Path, data: bytes, kind: str) -> bytes:
+def convert_carelessly(tmp_path: Path, data: bytes, kind: str, settings: str = "") -> bytes:
     """LibreOffice alone, with a profile that trusts every place."""
     profile = tmp_path / "lax"
     (profile / "user").mkdir(parents=True)
-    (profile / "user" / "registrymodifications.xcu").write_text(LAX)
+    (profile / "user" / "registrymodifications.xcu").write_text(settings or LAX)
     source = tmp_path / f"careless.{kind}"
     source.write_bytes(data)
     return office.convert(source, kind, profile, tmp_path).read_bytes()
@@ -224,6 +226,77 @@ def test_formulas_and_fields_reach_nothing(tmp_path: Path, trap: tuple[str, list
     ):
         output = succeed("word-to-pdf", samples.word_with_field(instruction))[1]
         assert pdf_view.text(output) == "cached result"
+    assert requests == []
+
+
+class OpenedFiles:
+    """Names of the files in a folder that any program opens."""
+
+    def __init__(self, folder: Path) -> None:
+        self._libc = ctypes.CDLL(None)
+        self._descriptor = self._libc.inotify_init1(os.O_NONBLOCK)
+        opened = 0x20
+        assert self._libc.inotify_add_watch(self._descriptor, bytes(folder), opened) > 0
+
+    def names(self) -> set[str]:
+        names: set[str] = set()
+        try:
+            data = os.read(self._descriptor, 1 << 16)
+        except BlockingIOError:
+            return names
+        at = 0
+        while at < len(data):
+            size = struct.unpack_from("iIII", data, at)[3]
+            names.add(data[at + 16 : at + 16 + size].rstrip(b"\0").decode())
+            at += 16 + size
+        return names
+
+
+def test_an_address_built_by_a_formula_opens_no_file(
+    tmp_path: Path, trap: tuple[str, list[str]]
+) -> None:
+    """The cleaning cannot see such an address, so LibreOffice has to refuse it.
+
+    It does so even with a profile that trusts every place and always updates links.
+    """
+    address, requests = trap
+    folder = tmp_path / "other"
+    folder.mkdir()
+    (folder / "book.xlsx").write_bytes(samples.excel([["SECRETCONTENT"]]))
+    (folder / "list.csv").write_text("SECRETCONTENT\n")
+    watch = OpenedFiles(folder)
+    (folder / "list.csv").read_text()
+    assert watch.names() == {"list.csv"}, "the watch must notice an ordinary read"
+
+    places = [(f"{folder}/", "book.xlsx", "Sheet"), (f"{folder}/", "list.csv", "list")]
+    places.append((address.removesuffix("red.png").replace("http:", 'ht"&"tp:'), "a.xlsx", "Sheet"))
+    formulas = []
+    for start, name, sheet in places:
+        cell = f'INDIRECT("\'{start}["&"{name}"&"]{sheet}\'!A1")'
+        formulas += [f"={cell}", f"=OFFSET({cell},0,0)", f'=VLOOKUP("*",{cell},1,0)']
+    uri = folder.as_uri().replace("file:", 'fi"&"le:')
+    formulas.append(f"=INDIRECT(\"'{uri}/book.xlsx'#$Sheet.A1\")")
+    rows: list[list[object]] = [[text] for text in ("plain", *formulas)]
+    data = samples.excel(rows)
+
+    trusting = LAX.replace(
+        "</oor:items>",
+        """
+<item oor:path="/org.openoffice.Office.Calc/Content/Update">
+<prop oor:name="Link" oor:op="fuse"><value>0</value></prop></item>
+<item oor:path="/org.openoffice.Office.Calc/Formula/Load">
+<prop oor:name="OOXMLRecalcMode" oor:op="fuse"><value>0</value></prop></item></oor:items>""",
+    )
+    for output in (
+        succeed("excel-to-pdf", data)[1],
+        convert_carelessly(tmp_path, data, "xlsx", trusting),
+    ):
+        text = pdf_view.text(output)
+        assert "plain" in text
+        assert "SECRET" not in text
+        # The code for a link that was understood, but not allowed.
+        assert "Err:540" in text
+    assert watch.names() == set()
     assert requests == []
 
 

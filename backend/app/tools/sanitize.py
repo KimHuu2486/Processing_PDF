@@ -19,6 +19,12 @@ _CATALOG_KEYS = {
     "/OutputIntents", "/MarkInfo", "/StructTreeRoot",
 }  # fmt: skip
 _TRAILER_KEYS = {"/Root", "/Size", "/ID", "/Encrypt"}
+# Actions that stay, with the entries they need. Every other kind goes.
+_ALLOWED_ACTIONS = {
+    "/GoTo": {"/Type", "/S", "/D", "/SD"},
+    "/URI": {"/Type", "/S", "/URI", "/IsMap"},
+    "/Named": {"/Type", "/S", "/N"},
+}
 _SAFE_NAMED_ACTIONS = {"/NextPage", "/PrevPage", "/FirstPage", "/LastPage"}
 _SAFE_SCHEMES = ("http://", "https://", "mailto:")
 
@@ -64,7 +70,8 @@ _CATEGORIES = (
     "javascript", "actions", "embeddedFiles", "multimedia", "xfa", "metadata", "privateData",
     "signatures", "hiddenLayers", "hiddenAnnotations", "externalReferences", "links",
 )  # fmt: skip
-_HIDDEN_FLAG = 2
+# Hidden, and not shown on screen.
+_HIDDEN_FLAGS = 2 | 32
 
 
 class Options(NoOptions):
@@ -79,6 +86,7 @@ class _Cleaner:
         self.removed = dict.fromkeys(_CATEGORIES, 0)
         self.structure_removed = False
         self.had_layers = False
+        self._tags: set[tuple[int, int]] = set()
 
     def clean(self) -> None:
         from pikepdf import Name
@@ -103,6 +111,9 @@ class _Cleaner:
         for page in self._pdf.pages:
             self._clean_annotations(page.obj, visibility)
         self._clean_catalog()
+        for holder in self._action_holders():
+            self._clean_action(holder)
+        self._tags = self._structure_elements()
         for holder in list(self._dictionaries()):
             self._clean_dictionary(holder)
 
@@ -127,6 +138,46 @@ class _Cleaner:
                 for child in children
                 if isinstance(child, (Dictionary, Stream, Array)) and not child.is_indirect
             ]
+
+    def _tree(self, roots: list[Any], *links: str) -> Iterator[Any]:
+        """All dictionaries that these lead to through the given entries, once each."""
+        from pikepdf import Array, Dictionary
+
+        seen: set[tuple[int, int]] = set()
+        pending = roots
+        while pending:
+            item = pending.pop()
+            if isinstance(item, Array):
+                pending += list(item)
+            elif isinstance(item, Dictionary):
+                if item.is_indirect:
+                    if item.objgen in seen:
+                        continue
+                    seen.add(item.objgen)
+                yield item
+                pending += [item[link] for link in links if link in item]
+
+    def _action_holders(self) -> list[Any]:
+        """Annotations, form fields and bookmarks. Viewers follow the /A of nothing else."""
+        from pikepdf import Name
+
+        root = self._pdf.Root
+        annotations = [page.obj.get(Name.Annots) for page in self._pdf.pages]
+        form, outlines = root.get(Name.AcroForm), root.get(Name.Outlines)
+        fields = form.get(Name.Fields) if form is not None else None
+        return [
+            *self._tree([item for item in annotations if item is not None]),
+            *self._tree([fields] if fields is not None else [], "/Kids"),
+            *self._tree([outlines] if outlines is not None else [], "/First", "/Next"),
+        ]
+
+    def _structure_elements(self) -> set[tuple[int, int]]:
+        """Tags, whose /S and /A mean something else. What they claim to be does not count."""
+        from pikepdf import Name
+
+        root = self._pdf.Root.get(Name.StructTreeRoot)
+        tree = self._tree([root] if root is not None else [], "/K")
+        return {item.objgen for item in tree if item.is_indirect}
 
     @staticmethod
     def _blank(holder: Any) -> None:
@@ -153,8 +204,8 @@ class _Cleaner:
             subtype = str(item.Subtype)
             flags = item.get(Name.F, 0)
             category = _ANNOTATION_CATEGORY.get(subtype)
-            if category is None and isinstance(flags, int) and flags & _HIDDEN_FLAG:
-                category = None if subtype == "/Widget" else "hiddenAnnotations"
+            if category is None and isinstance(flags, int) and flags & _HIDDEN_FLAGS:
+                category = "hiddenAnnotations"
             if category is not None:
                 self.removed[category] += 1
             elif visibility.shows(item.get(Name.OC)):
@@ -165,6 +216,24 @@ class _Cleaner:
             page.Annots = Array(kept)
         else:
             del page[Name.Annots]
+
+    def _clean_fields(self, fields: Any, depth: int = 0) -> Any:
+        """The fields without those whose places on the pages are all gone."""
+        from pikepdf import Array, Dictionary, Name
+
+        kept = []
+        for field in list(fields) if isinstance(fields, Array) else []:
+            if not isinstance(field, Dictionary) or not field.keys():
+                continue
+            if Name.Kids in field and depth < 100:
+                kids = self._clean_fields(field.Kids, depth + 1)
+                if not len(kids):
+                    self._blank(field)
+                    continue
+                if len(kids) < len(field.Kids):
+                    field.Kids = kids
+            kept.append(field)
+        return Array(kept)
 
     def _clean_catalog(self) -> None:
         from pikepdf import Dictionary, Name
@@ -191,6 +260,8 @@ class _Cleaner:
             for name in (Name.SigFlags, Name.CO):
                 if name in form:
                     del form[name]
+            if self.removed["hiddenAnnotations"] or self.had_layers:
+                form.Fields = self._clean_fields(form.get(Name.Fields))
         elif form is not None:
             del root[Name.AcroForm]
         trailer = self._pdf.trailer
@@ -202,21 +273,14 @@ class _Cleaner:
             del trailer[Name.ID]
 
     def _clean_dictionary(self, holder: Any) -> None:
-        from pikepdf import Dictionary, Name, Stream
+        from pikepdf import Name, Stream
 
-        category = self._action_category(holder)
-        if category is not None:
-            self.removed[category] += 1
+        # Actions that nothing known leads to are found by their kind.
+        kind = str(holder.get(Name.S))
+        if kind in _ACTION_CATEGORY and not (holder.is_indirect and holder.objgen in self._tags):
+            self.removed[_ACTION_CATEGORY[kind]] += 1
             self._blank(holder)
             return
-        action = holder.get(Name.A)
-        if isinstance(action, (Dictionary, Stream)):
-            category = self._action_category(action)
-            if category is not None:
-                self.removed[category] += 1
-                self._blank(action)
-            if not isinstance(action.get(Name.S), Name) and Name.O not in action:
-                del holder[Name.A]
         if holder.get(Name.Type) in (Name.EmbeddedFile, Name.Filespec) and (
             isinstance(holder, Stream) or Name.EF in holder
         ):
@@ -242,22 +306,49 @@ class _Cleaner:
                     self.removed["externalReferences"] += 1
                     del holder[key]
 
-    def _action_category(self, holder: Any) -> str | None:
-        """The category of an action that must go, or None."""
-        from pikepdf import Name, String
+    def _clean_action(self, holder: Any) -> None:
+        """Keep only known harmless actions, whatever others claim to be."""
+        from pikepdf import Dictionary, Name
 
-        kind = holder.get(Name.S)
-        if not isinstance(kind, Name) or holder.get(Name.Type) == Name.StructElem:
-            return None
+        action = holder.get(Name.A)
+        if action is None:
+            return
+        category = self._action_category(action)
+        following = action.get(Name.Next) if isinstance(action, Dictionary) else None
+        for item in list(self._tree([following] if following is not None else [], "/Next")):
+            chained = self._action_category(item)
+            if chained is not None:
+                self.removed[chained] += 1
+                self._blank(item)
+        if category is None:
+            allowed = _ALLOWED_ACTIONS[str(action.S)]
+            for key in list(action.keys()):
+                if key not in allowed:
+                    del action[key]
+            if action.get(Name.Type) not in (None, Name.Action):
+                action.Type = Name.Action
+            return
+        self.removed[category] += 1
+        if isinstance(action, Dictionary):
+            self._blank(action)
+        del holder[Name.A]
+
+    def _action_category(self, action: Any) -> str | None:
+        """The category of an action that must go, or None."""
+        from pikepdf import Array, Dictionary, Name, String
+
+        kind = action.get(Name.S) if isinstance(action, Dictionary) else None
+        if not isinstance(kind, Name) or str(kind) not in _ALLOWED_ACTIONS:
+            return _ACTION_CATEGORY.get(str(kind), "actions")
         if kind == Name.URI:
-            target = holder.get(Name.URI)
+            target = action.get(Name.URI)
             address = str(target).strip().lower() if isinstance(target, String) else ""
             if not address.startswith(_SAFE_SCHEMES):
                 return "actions"
             return "links" if self._remove_links else None
         if kind == Name.Named:
-            return None if str(holder.get(Name.N)) in _SAFE_NAMED_ACTIONS else "actions"
-        return _ACTION_CATEGORY.get(str(kind))
+            return None if str(action.get(Name.N)) in _SAFE_NAMED_ACTIONS else "actions"
+        return None if isinstance(action.get(Name.D), (Array, Name, String)) else "actions"
 
 
 def run(ctx: ToolContext) -> dict[str, Any]:
