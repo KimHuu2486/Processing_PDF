@@ -46,7 +46,8 @@ Names are prefixed with `PDF_TOOLS_`. An unknown or invalid name stops the start
 | `MEMORY_LIMIT_BYTES` | 400 MiB | Resident memory of a tool and its child processes |
 | `JOBS_PER_WINDOW`, `JOB_WINDOW_SECONDS` | 5, 600 | Jobs per client address |
 | `POLLS_PER_MINUTE` | 60 | Status and result requests per client address |
-| `DAILY_OUTBOUND_BYTES` | 150 MiB | Result bytes per UTC day. Starts again after a restart |
+| `DAILY_OUTBOUND_BYTES` | 100 MiB | Result bytes per UTC day for all clients together. Starts again after a restart |
+| `CLIENT_DAILY_OUTBOUND_BYTES` | 40 MiB | The same for each client address |
 
 `HOST` is `0.0.0.0`. The port comes from `PORT` or `PDF_TOOLS_PORT`, default 8000.
 

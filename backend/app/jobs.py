@@ -30,6 +30,8 @@ _TICK_SECONDS = 1.0
 class Job:
     id: str
     tool: Tool
+    client: str = field(repr=False)
+    """The address, for the limits only. It must never reach a log."""
     directory: Path
     document: BinaryIO
     """The input until the job starts, the result afterwards."""
@@ -63,7 +65,9 @@ class JobManager:
         self._settings = settings
         self._workspace = Workspace(settings.work_dir)
         self._runner = Runner(settings.memory_limit_bytes, settings.inspect_timeout_seconds)
-        self._budget = OutboundBudget(settings.daily_outbound_bytes)
+        self._budget = OutboundBudget(
+            settings.daily_outbound_bytes, settings.client_daily_outbound_bytes
+        )
         self._jobs: dict[str, Job] = {}
         self._queue: deque[Job] = deque()
         self._running: Job | None = None
@@ -111,27 +115,35 @@ class JobManager:
     def is_available(self, tool: Tool) -> bool:
         return self.network_isolated or tool.network_isolation == "preferred"
 
-    def check_admission(self, tool: Tool) -> None:
+    def check_admission(self, tool: Tool, client: str) -> None:
         """Raise when a job cannot be accepted. Needs nothing from the request body."""
         if self._shutting_down:
             raise ApiError("server-restarting", retry_after=_RETRY_SECONDS)
         if not self.is_available(tool):
             raise ApiError("tool-unavailable")
-        if self._budget.exhausted:
-            raise ApiError("daily-limit", retry_after=self._budget.seconds_until_reset())
+        if self._budget.is_used_up(client):
+            raise self._daily_limit()
+        if any(job.status == "uploading" and job.client == client for job in self._jobs.values()):
+            raise ApiError("queue-full", retry_after=_RETRY_SECONDS)
         active = sum(job.status in _ACTIVE for job in self._jobs.values())
         stored = self._downloading_bytes + sum(job.reserved_bytes for job in self._jobs.values())
         if active > self._settings.max_waiting or stored >= self._settings.max_stored_bytes:
             raise ApiError("queue-full", retry_after=_RETRY_SECONDS)
 
-    def reserve(self, tool: Tool) -> tuple[Job, str]:
+    def _daily_limit(self) -> ApiError:
+        seconds = self._budget.seconds_until_reset()
+        # Also in the body, because the status of a failed job has no Retry-After.
+        return ApiError("daily-limit", details={"retryAfter": seconds}, retry_after=seconds)
+
+    def reserve(self, tool: Tool, client: str) -> tuple[Job, str]:
         """Take a place in the queue before the upload starts."""
-        self.check_admission(tool)
+        self.check_admission(tool, client)
         job_id, token = secrets.token_hex(16), secrets.token_urlsafe(16)
         now = time.monotonic()
         job = Job(
             id=job_id,
             tool=tool,
+            client=client,
             directory=self._workspace.directory(job_id),
             document=self._workspace.private_file(),
             token_digest=_digest(token),
@@ -226,7 +238,7 @@ class JobManager:
 
     def _refund(self, job: Job) -> None:
         if job.reserved_bytes:
-            self._budget.refund(job.reserved_bytes)
+            self._budget.refund(job.client, job.reserved_bytes)
             job.reserved_bytes = 0
 
     def _end(
@@ -236,8 +248,8 @@ class JobManager:
             job.status = "succeeded"
         else:
             job.status = "cancelled" if error == "cancelled" else "failed"
-            retry_after = self._budget.seconds_until_reset() if error == "daily-limit" else None
-            job.error = ApiError(error, details=details, retry_after=retry_after)
+            is_limit = error == "daily-limit"
+            job.error = self._daily_limit() if is_limit else ApiError(error, details=details)
         # The password and the options are not needed any more.
         job.request = None
         job.stage = None
@@ -268,6 +280,10 @@ class JobManager:
 
     async def _execute(self, job: Job) -> None:
         assert job.request is not None
+        if self._budget.is_used_up(job.client):
+            # An earlier job used the rest while this one waited.
+            self._end(job, "daily-limit")
+            return
         job.status, job.stage = "running", "starting"
 
         def on_stage(stage: str) -> None:
@@ -286,7 +302,7 @@ class JobManager:
             job.document = result
         elif error is None:
             error = "conversion-failed"
-        if error is None and not self._budget.reserve(outcome.output_bytes):
+        if error is None and not self._budget.reserve(job.client, outcome.output_bytes):
             error = "daily-limit"
         if error is None:
             job.reserved_bytes = outcome.output_bytes
@@ -324,6 +340,7 @@ class JobManager:
                     ):
                         self._cancel(job)
                 if now >= next_sweep:
+                    self._budget.purge()
                     next_sweep = now + self._settings.sweep_seconds
                     kept = {*self._jobs, *([self._running.id] if self._running else [])}
                     self._workspace.sweep(kept)

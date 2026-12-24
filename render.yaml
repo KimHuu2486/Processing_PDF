@@ -49,6 +49,7 @@ services:
       # Address of the web app, such as https://pdf-tools.onrender.com. Without it browsers refuse the answers.
       - key: PDF_TOOLS_ALLOWED_ORIGINS
         sync: false
-      # Proxies that add the address of the client. Check it after the first deployment.
+      # Proxies that add the address of the client. Only a guess: measure it before the address is made public,
+      # as described in step 7 of docs/DEPLOYMENT.md.
       - key: PDF_TOOLS_TRUSTED_PROXY_HOPS
         value: "1"

@@ -43,13 +43,18 @@ class RateLimiter:
 
 
 class OutboundBudget:
-    """Bytes of results that may be sent per UTC day."""
+    """Bytes of results that may be sent per UTC day, to all clients and to each of them."""
 
-    def __init__(self, daily_bytes: int, clock: Clock = time.time) -> None:
+    def __init__(self, daily_bytes: int, client_daily_bytes: int, clock: Clock = time.time) -> None:
         self._limit = daily_bytes
+        self._client_limit = client_daily_bytes
         self._clock = clock
         self._day = self._today()
         self._used = 0
+        self._used_by: dict[str, int] = {}
+
+    def __len__(self) -> int:
+        return len(self._used_by)
 
     def _today(self) -> int:
         return int(self._clock() // _DAY)
@@ -57,23 +62,31 @@ class OutboundBudget:
     def _roll(self) -> None:
         if self._today() != self._day:
             self._day, self._used = self._today(), 0
+            self._used_by.clear()
 
-    @property
-    def exhausted(self) -> bool:
+    def is_used_up(self, client: str) -> bool:
         self._roll()
-        return self._used >= self._limit
+        return self._used >= self._limit or self._used_by.get(client, 0) >= self._client_limit
 
-    def reserve(self, size: int) -> bool:
+    def reserve(self, client: str, size: int) -> bool:
         self._roll()
-        if self._used + size > self._limit:
+        used_by_client = self._used_by.get(client, 0) + size
+        if self._used + size > self._limit or used_by_client > self._client_limit:
             return False
         self._used += size
+        self._used_by[client] = used_by_client
         return True
 
-    def refund(self, size: int) -> None:
+    def refund(self, client: str, size: int) -> None:
         """Return a reservation that was never sent."""
         self._roll()
         self._used = max(0, self._used - size)
+        if (left := self._used_by.pop(client, 0) - size) > 0:
+            self._used_by[client] = left
+
+    def purge(self) -> None:
+        """Forget the clients of an earlier day."""
+        self._roll()
 
     def seconds_until_reset(self) -> int:
         return math.ceil(_DAY - self._clock() % _DAY)

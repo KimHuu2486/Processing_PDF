@@ -197,12 +197,15 @@ def test_encrypted_input(server: Server) -> None:
 
 
 def test_four_simultaneous_submissions(start_server: StartServer) -> None:
-    server = start_server()
+    server = start_server(TRUSTED_PROXY_HOPS="1")
     data = make_pdf(1)
+
+    def submit(client: int) -> httpx.Response:
+        headers = {"X-Forwarded-For": f"203.0.113.{client}"}
+        return server.post("probe-misbehave", data, {"action": "sleep"}, headers=headers)
+
     with ThreadPoolExecutor(4) as pool:
-        responses = list(
-            pool.map(lambda _: server.post("probe-misbehave", data, {"action": "sleep"}), range(4))
-        )
+        responses = list(pool.map(submit, range(4)))
     assert sorted(item.status_code for item in responses) == [202, 202, 202, 429]
     refused = next(item for item in responses if item.status_code == 429)
     assert code(refused) == "queue-full"
@@ -254,11 +257,34 @@ def test_daily_outbound_limit(start_server: StartServer) -> None:
     second = server.submit("probe-echo", data)
     body = second.wait()
     assert body["error"]["code"] == "daily-limit"
+    assert 0 < body["error"]["details"]["retryAfter"] <= 86400
     # A result that is deleted without a download gives its share back.
     first.delete()
     third = server.submit("probe-echo", data)
     assert third.wait()["status"] == "succeeded"
     assert third.result().content == data
+
+
+def test_daily_share_of_one_address(start_server: StartServer) -> None:
+    data = make_pdf(1)
+    server = start_server(CLIENT_DAILY_OUTBOUND_BYTES=str(len(data)), TRUSTED_PROXY_HOPS="1")
+    first, second = ({"X-Forwarded-For": f"203.0.113.{item}"} for item in (1, 2))
+    slow = server.submit("probe-misbehave", data, {"action": "sleep"}, headers=first)
+    echo = server.submit("probe-echo", data, headers=first)
+    waiting = server.submit("probe-misbehave", data, {"action": "sleep"}, headers=first)
+    slow.delete()
+    echo.wait("succeeded")
+    # The share was used up while this one waited, so it does not start.
+    assert waiting.wait()["error"]["code"] == "daily-limit"
+    assert server.events("job-finished")[-1]["durationMs"] < 500
+    assert echo.result().content == data
+
+    refused = server.post("probe-echo", data, headers=first)
+    assert (refused.status_code, code(refused)) == (429, "daily-limit")
+    assert 0 < int(refused.headers["retry-after"]) <= 86400
+    # Somebody else is not affected.
+    assert server.submit("probe-echo", data, headers=second).wait()["status"] == "succeeded"
+    assert "203.0.113" not in server.log()
 
 
 def test_unread_results_cannot_fill_the_disk(start_server: StartServer) -> None:
