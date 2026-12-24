@@ -174,15 +174,15 @@ Option `removeLinks` (default `false`) also removes links to web and mail addres
 | `report.removed` | Removed |
 |---|---|
 | `javascript` | All JavaScript: document, page, annotation, form field and bookmark scripts |
-| `actions` | Every action except going to a place in the document, first, previous, next and last page, and `http`, `https` and `mailto` links. Includes launching programs, submitting forms, opening other files and actions on opening |
+| `actions` | Every action except going to a place in the document, first, previous, next and last page, and `http`, `https` and `mailto` links. Includes launching programs, submitting forms, opening other files, actions on opening and unknown kinds. What counts is where an action is used, not the type it claims |
 | `embeddedFiles` | Attachments, attachment annotations, associated files and portfolios |
 | `multimedia` | Sound, video, 3D and rich media annotations and actions |
 | `xfa` | XFA forms. The ordinary form fields stay |
 | `metadata` | Document properties, all XMP metadata and modification dates. The file identifier is renewed unless the file is encrypted |
 | `privateData` | Page thumbnails, private application data, hidden page templates and unknown entries in the document catalog |
 | `signatures` | Signature values, which include names and certificates |
-| `hiddenLayers` | Layers that are off by default, with their text, vector graphics, images, forms and annotations |
-| `hiddenAnnotations` | Annotations marked as hidden, except form fields |
+| `hiddenLayers` | Layers that are not shown when the document is opened at 100%, with their text, vector graphics, images, forms and annotations. Includes layers that only their usage settings for viewing turn off |
+| `hiddenAnnotations` | Annotations marked as hidden or as not shown on screen, also if they would be printed. Includes form fields without a visible place, with their values |
 | `externalReferences` | References from streams to external files |
 | `links` | With `removeLinks` only |
 
@@ -190,7 +190,7 @@ Values are the number of places found. Earlier revisions of the file, unused obj
 
 `layersFlattened` means that the document had layers: the visible ones are now ordinary content. `structureRemoved` means that accessibility tags were removed because they could repeat the text of a hidden layer.
 
-**Not removed:** visible content, comments and the names of their authors, form fields and their values, bookmarks, accessibility tags in files without hidden layers, metadata inside images (EXIF), text hidden by colour, size, position or another object, content outside the visible page area, and layers inside Type 3 fonts. Sanitizing does not replace redaction.
+**Not removed:** visible content, comments and the names of their authors, visible form fields and their values, bookmarks, accessibility tags in files without hidden layers, metadata inside images (EXIF), text hidden by colour, size, position or another object, content outside the visible page area, and letters of a removed layer in a font that visible text also uses. Sanitizing does not replace redaction.
 
 ### `word-to-pdf` (19), `excel-to-pdf` (20), `powerpoint-to-pdf` (21)
 
