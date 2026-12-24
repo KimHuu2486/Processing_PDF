@@ -4,16 +4,35 @@ import { offline } from "../offline/instance";
 import { useI18n } from "../platform/i18n";
 import { Button } from "../ui/primitives/Button";
 import { TextPage } from "./AppPage";
+import { hasWaitingFiles } from "./openFiles";
 
 /** What browsers say when code of the page does not load, for example of a build that is gone. */
 const MISSING_CODE = /dynamically imported module|Importing a module script failed|Unable to preload/i;
 
-function CrashPage({ isCodeMissing }: { isCodeMissing: boolean }) {
+const isCodeMissing = (error: Error) => MISSING_CODE.test(error.message);
+
+/**
+ * Browsers drop requests when a device changes its network, and then remember the failure until the
+ * page is loaded again. So the page does that by itself, but only once in a row and never while a
+ * file is on its way to the tool.
+ */
+function canReload(error: Error) {
+  const [load] = performance.getEntriesByType?.("navigation") ?? [];
+  return (
+    isCodeMissing(error) &&
+    navigator.onLine &&
+    !hasWaitingFiles() &&
+    load !== undefined &&
+    (load as PerformanceNavigationTiming).type !== "reload"
+  );
+}
+
+function CrashPage({ isMissing }: { isMissing: boolean }) {
   const { t } = useI18n();
   return (
-    <TextPage title={t(isCodeMissing ? "core.crash.files.title" : "core.crash.title")}>
+    <TextPage title={t(isMissing ? "core.crash.files.title" : "core.crash.title")}>
       <p role="alert" className="mt-1 text-text-2">
-        {t(isCodeMissing ? "core.crash.files.description" : "core.crash.description")}
+        {t(isMissing ? "core.crash.files.description" : "core.crash.description")}
       </p>
       <Button variant="primary" className="mt-6" onPress={offline.applyUpdate}>
         {t("core.crash.reload")}
@@ -22,19 +41,21 @@ function CrashPage({ isCodeMissing }: { isCodeMissing: boolean }) {
   );
 }
 
-export class ErrorBoundary extends Component<{ children: ReactNode }, { error: Error | null }> {
-  state: { error: Error | null } = { error: null };
+export class ErrorBoundary extends Component<{ children: ReactNode }, { error: Error | null; isReloading: boolean }> {
+  state: { error: Error | null; isReloading: boolean } = { error: null, isReloading: false };
 
   static getDerivedStateFromError(error: Error) {
-    return { error };
+    return { error, isReloading: canReload(error) };
   }
 
   componentDidCatch(error: Error, info: ErrorInfo) {
     console.error("The page crashed", error, info);
+    if (this.state.isReloading) offline.applyUpdate();
   }
 
   render() {
-    const { error } = this.state;
-    return error ? <CrashPage isCodeMissing={MISSING_CODE.test(error.message)} /> : this.props.children;
+    const { error, isReloading } = this.state;
+    if (isReloading) return null;
+    return error ? <CrashPage isMissing={isCodeMissing(error)} /> : this.props.children;
   }
 }

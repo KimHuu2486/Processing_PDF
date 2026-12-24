@@ -182,14 +182,12 @@ test("a build that switches the worker off removes it and its files", async ({ c
 test.describe("without stored files", () => {
   test.use({ serviceWorkers: "block" });
 
-  test("code of a build that is gone is explained, and a reload helps", async ({ page, site }, info) => {
+  test("code of a build that is gone is fetched from the new one", async ({ page, site }, info) => {
     await page.goto("./");
     await expect(page.getByRole("heading", { level: 1, name: "Công cụ PDF" })).toBeVisible();
     makeNextBuild("dist", info.outputPath("next"));
     site.deploy(info.outputPath("next"));
     await page.evaluate(() => (location.hash = "#/merge"));
-    await expect(page.getByRole("heading", { level: 1, name: "Không tải được phần này của trang" })).toBeVisible();
-    await page.getByRole("button", { name: "Tải lại trang" }).click();
     await expect(page.getByRole("heading", { level: 1, name: "Gộp PDF" })).toBeVisible();
   });
 });

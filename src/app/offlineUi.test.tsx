@@ -1,12 +1,13 @@
 import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { OfflineState } from "../offline/offline";
 import { offline } from "../offline/instance";
 import { App } from "./App";
 import { ErrorBoundary } from "./ErrorBoundary";
 import { AppUi } from "./AppUi";
+import { sendFilesTo, takeFiles } from "./openFiles";
 
 vi.mock("../platform/registry", () => ({
   missingTools: [],
@@ -107,5 +108,39 @@ describe("ErrorBoundary", () => {
     };
     render(<AppUi><ErrorBoundary><Broken /></ErrorBoundary></AppUi>);
     expect(screen.getByRole("heading", { level: 1, name: title })).toBeInTheDocument();
+  });
+
+  describe("lost code", () => {
+    const Broken = () => {
+      throw new Error("Failed to fetch dynamically imported module: x.js");
+    };
+    const crash = (type: string) => {
+      vi.spyOn(console, "error").mockImplementation(() => {});
+      vi.stubGlobal("performance", { ...performance, now: () => 0, getEntriesByType: () => [{ type }] });
+      const reload = vi.spyOn(offline, "applyUpdate").mockImplementation(() => {});
+      render(<AppUi><ErrorBoundary><Broken /></ErrorBoundary></AppUi>);
+      return reload;
+    };
+    afterEach(() => {
+      vi.unstubAllGlobals();
+      vi.restoreAllMocks();
+      takeFiles("demo");
+    });
+
+    it("loads the page again by itself", () => {
+      expect(crash("navigate")).toHaveBeenCalledTimes(1);
+      expect(screen.queryByRole("alert")).toBeNull();
+    });
+
+    it("does so only once in a row", () => {
+      expect(crash("reload")).not.toHaveBeenCalled();
+      expect(screen.getByRole("alert")).toBeInTheDocument();
+    });
+
+    it("leaves the choice to the user while a file is on its way to the tool", () => {
+      sendFilesTo("demo", [new File(["x"], "a.pdf")]);
+      expect(crash("navigate")).not.toHaveBeenCalled();
+      expect(screen.getByRole("alert")).toBeInTheDocument();
+    });
   });
 });

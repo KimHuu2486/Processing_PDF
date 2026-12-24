@@ -126,3 +126,34 @@ test("local-only mode is enforced by the browser and survives a reload", async (
   await expect(isOn).not.toBeChecked();
   await expect(policy).toHaveCount(0);
 });
+
+test("a tool opens although the network drops while it loads", async ({ page }) => {
+  await page.goto("./");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  let isDown = true;
+  let dropped = 0;
+  page.on("request", (request) => {
+    if (request.isNavigationRequest()) isDown = false;
+  });
+  await page.route(/\/assets\/.*\.js$/, (route) => {
+    if (!isDown) return route.fallback();
+    dropped += 1;
+    return route.abort("failed");
+  });
+  await page.evaluate(() => (location.hash = "#/sign"));
+  await expect(page.getByRole("heading", { level: 1, name: "Ký PDF" })).toBeVisible();
+  expect(dropped).toBeGreaterThan(0);
+});
+
+test("code that stays away is explained, without loading the page again and again", async ({ page }) => {
+  await page.goto("./");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  let loads = 0;
+  page.on("load", () => (loads += 1));
+  await page.route(/\/assets\/Tool-.*\.js$/, (route) => route.abort("failed"));
+  await page.evaluate(() => (location.hash = "#/sign"));
+  await expect(page.getByRole("heading", { level: 1, name: "Không tải được phần này của trang" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Tải lại trang" })).toBeVisible();
+  await page.waitForTimeout(1000);
+  expect(loads).toBe(1);
+});

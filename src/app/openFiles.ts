@@ -24,3 +24,6 @@ export function takeFiles(toolId: string): readonly File[] | null {
   waiting = null;
   return sent?.toolId === toolId ? sent.files : null;
 }
+
+/** Whether files are on their way to a tool that has not taken them yet. */
+export const hasWaitingFiles = () => waiting !== null;

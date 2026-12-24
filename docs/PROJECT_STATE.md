@@ -30,6 +30,7 @@ Phases 0 and 1 are complete. 37, 38, 46, 71 and 72 are being built, and the shar
 | `c275685` | Viewer (62), installable and offline (74) | 1321 unit tests; E2E without failures: Chromium 504, mobile 388, Firefox 231, WebKit 231 (one of them rerun, because the container was read-only), operations 19 on Chromium. With the server switched off after one visit, the coordinator used a tool that had never been opened. Not tested: a real phone, a real installation, real print dialogs |
 | `01ea3f9` | Job API client, consent, server screens: 11 (server part), 12, 13, 15, 16, 19-21, 30, 31, 34, 36, 54; `render.yaml`, `DEPLOYMENT.md` | Unit tests pass (1436; seven needed a completed stub after the merge). With the real backend container and the service worker active: 91 pass. E2E without failures: Chromium 506, mobile 390, Firefox 233, WebKit 233. The coordinator converted a Word file through the interface: no upload before the consent. Not tested: Render itself, the number of proxies there, the new CI job |
 | `1277aa4` | Screens: 49-53, 55-61, and the shared editor layer | 1564 unit tests; E2E without failures: Chromium 612, mobile 474, Firefox 283, WebKit 282, operations 19 on Chromium; with the real backend container 91. The coordinator redacted a word through the interface in a document with hidden copies: no trace in any decoded object. The crash screen once seen in the background mode of `watermark` did not return in 177 openings under load and 40 repeated offline tests; its cause is unknown. Not tested: real phones, Safari on a device |
+| `2318643` | Editing (37, 46) and annotations (38) | 1652 unit tests; E2E: Chromium 649, mobile 503, Firefox 303, WebKit 302 pass. One mobile test showed the crash screen that was seen before. Cause found: Chromium cancels requests when the network of the machine changes, here because containers started (`ERR_NETWORK_CHANGED`), and browsers do not ask again for a script that failed. The page now loads again by itself once. The coordinator replaced a line and marked words in a Vietnamese contract at two sizes |
 
 ## Branches
 
@@ -53,7 +54,6 @@ Orca Run `run_88250ce04100`. Each worker has its own worktree and branch `KimHuu
 | Task | Model | Branch | Owns |
 |---|---|---|---|
 | Batch (71), workflows (72), check of 73, 75-83, 85 | Opus 5.6 | `v2-batch-workflow` | `src/features/workflows`, additions to `src/platform` and `src/features/shared` |
-| Edit (37), annotate (38), hyperlinks (46) | Opus 5.6 | `v2-edit-annotate` | `src/features/edit`, `src/features/annotate`, additions to the shared editor layer |
 | Fixes for redaction (53) and sanitize (54) leaks found by the independent review | Opus 5.6 | `v2-fix-leaks` | `src/pdf/redact*`, `src/pdf/coveredText*`, `src/features/redact`, sanitize and Office checks in `backend/app` |
 
 ## Releases
