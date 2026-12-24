@@ -72,10 +72,10 @@ that need it are hidden.*
 Chi tiết và giới hạn / *Details and limits*: [docs/SECURITY.md](docs/SECURITY.md).
 
 > [!WARNING]
-> PDF Tools không phải PDF sanitizer. Tệp đầu vào và đầu ra vẫn phải được xem là
-> nội dung không tin cậy.<br>
-> *PDF Tools is not a PDF sanitizer. Treat both input and output files as
-> untrusted content.*
+> Không công cụ nào bảo đảm một tệp là an toàn. Hãy xem tệp từ nguồn lạ là nội dung không tin cậy, kể cả
+> sau khi xử lý.<br>
+> *No tool guarantees that a file is safe. Treat files from unknown sources as untrusted content, even
+> after processing.*
 
 ## Quick Start
 
@@ -125,10 +125,8 @@ Kiến trúc / *Architecture*: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 4. Mở URL `https://<github-username>.github.io/<repository-name>/`.<br>
    *Open `https://<github-username>.github.io/<repository-name>/`.*
 
-Workflow dùng tên repository làm base path khi build, vì vậy assets và PDF
-Worker vẫn hoạt động nếu repository có tên khác.<br>
-*The workflow uses the repository name as the build base path, so assets and
-the PDF Worker continue to work under a different repository name.*
+Bản build dùng đường dẫn tương đối nên chạy được dưới mọi tên repository.<br>
+*The build uses relative paths, so it works under any repository name.*
 
 ## Máy chủ tùy chọn / Optional server
 

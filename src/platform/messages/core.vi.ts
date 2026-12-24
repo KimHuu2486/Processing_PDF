@@ -343,7 +343,7 @@ const messages = {
   "core.privacy.title": "Quyền riêng tư",
   "core.privacy.files.title": "Tệp của bạn",
   "core.privacy.files.all-local": "Mọi công cụ xử lý tệp ngay trong trình duyệt trên máy của bạn. Tệp không được gửi đi đâu.",
-  "core.privacy.files.some-upload": "Phần lớn công cụ xử lý tệp ngay trong trình duyệt trên máy của bạn. Công cụ nào cần tải tệp lên máy chủ sẽ hỏi bạn trước, mỗi lần dùng.",
+  "core.privacy.files.some-upload": "Phần lớn công cụ xử lý tệp ngay trong trình duyệt trên máy của bạn. Công cụ nào cần tải tệp lên máy chủ sẽ hỏi bạn trước, mỗi lần dùng. Khi bạn tải tệp lên, máy chủ nhớ địa chỉ mạng của bạn lâu nhất đến hết ngày (giờ UTC) để giới hạn lượng dùng.",
   "core.privacy.files.closing": "Khi bạn đóng hoặc tải lại trang, tệp và kết quả chưa tải xuống sẽ mất. PDF Tools không giữ bản nào.",
   "core.privacy.mode.title": "Chặn tải tệp lên",
   "core.privacy.mode.label": "Chỉ xử lý trên máy này",

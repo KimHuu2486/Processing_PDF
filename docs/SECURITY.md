@@ -28,6 +28,7 @@ The mechanisms are described in [ARCHITECTURE.md](ARCHITECTURE.md#privacy-bounda
 | Language, theme, mode, pinned and recent tools, saved workflows with the text typed in their options, files of the app | Browser storage | Until the user deletes them |
 | Signatures | Browser storage, only if the user saves them | Until the user deletes them |
 | Files sent to the server | Files without a name on the server's disk; the input of a running job in a private folder | Input until the job ends, result until its download starts, everything for at most 10 minutes |
+| Network address of a visitor who uses the server | Memory of the server, to count the limits | Until the next day (UTC) or a restart |
 | Passwords | Memory only | One job. They are never stored, logged or passed as an argument |
 
 There are no accounts, cookies, advertisements or usage statistics. The log of the server has the job
@@ -52,8 +53,8 @@ open.
 - Tools run under the same system user as the service. The separation depends on seccomp, `/proc`
   settings and, where the kernel has it, Landlock. Without seccomp, conversions from
   Office and to PDF/A refuse to work.
-- Limits, and the addresses they count by, are kept in memory only and start again with the server. They slow abuse down and do not stop an
-  attack from many addresses.
+- Limits, and the addresses they count by, are kept in memory only and start again with the server. They
+  slow abuse down and do not stop an attack from many addresses.
 - Behind a proxy, the limits per address work only with the right `TRUSTED_PROXY_HOPS`.
   [DEPLOYMENT.md](DEPLOYMENT.md) says how to measure it.
 - Results were not checked with Acrobat.

@@ -345,7 +345,7 @@ const messages = {
   "core.privacy.title": "Privacy",
   "core.privacy.files.title": "Your files",
   "core.privacy.files.all-local": "Every tool processes files in the browser on your device. Files are not sent anywhere.",
-  "core.privacy.files.some-upload": "Most tools process files in the browser on your device. A tool that needs to upload files to a server asks you first, every time.",
+  "core.privacy.files.some-upload": "Most tools process files in the browser on your device. A tool that needs to upload files to a server asks you first, every time. When you upload a file, the server remembers your network address until the end of the day (UTC) at the latest, to limit how much each visitor uses.",
   "core.privacy.files.closing": "When you close or reload the page, files and results you did not download are gone. PDF Tools keeps no copy.",
   "core.privacy.mode.title": "Block uploads",
   "core.privacy.mode.label": "Process on this device only",
