@@ -196,7 +196,7 @@ Chỉ thêm mục lục nếu sau khi viết README dài đến mức người �
 **Files:**
 - Verify: `README.md`
 - Verify: `docs/images/pdf-tools-home.png`
-- Verify: `docs/superpowers/specs/2026-07-31-readme-product-landing-design.md`
+- Verify: `docs/archive/2026-07-31-readme-product-landing-design.md`
 
 **Interfaces:**
 - Consumes: README và screenshot hoàn thành.

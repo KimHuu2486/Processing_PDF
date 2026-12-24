@@ -93,7 +93,7 @@ Sends the file once with a generated name. The job is deleted when the download 
 | 503 | `server-restarting`, `memory-limit`, `tool-unavailable` |
 | 504 | `job-timeout` |
 
-All 429 answers, `server-restarting` and `not-ready` have `Retry-After` in seconds. `daily-limit` means that the results of this UTC day have reached 100 MiB for all clients or 40 MiB for this address (defaults). It also has the seconds in `details.retryAfter`, because a job can end with it: the size of a result is known only after the work. `type-mismatch` means that the content does not fit the file's extension; `unsupported-type` means that the tool does not take this kind of file.
+All 429 answers, `server-restarting` and `not-ready` have `Retry-After` in seconds. `daily-limit` means that the results of this UTC day have reached the shared 100 MiB limit or an optional per-address limit. It also has the seconds in `details.retryAfter`, because a job can end with it: the size of a result is known only after the work. `type-mismatch` means that the content does not fit the file's extension; `unsupported-type` means that the tool does not take this kind of file.
 
 ## Data
 

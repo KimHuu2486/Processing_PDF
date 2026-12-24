@@ -14,7 +14,7 @@ what protects both, and what it does not promise.
 | One job reads the document of another | One job at a time; waiting files and results have no name on the disk | `backend/tests/test_isolation.py` |
 | Macros, embedded objects and links in Office files | Refused or removed before LibreOffice opens a cleaned copy | `backend/tests/test_office.py` |
 | Archive that grows when it is unpacked | Measured before use | Backend tests |
-| Overload by one visitor | Limits for jobs, requests, unfinished uploads (one) and data sent per day (40 MiB) per address; limits for waiting jobs and data sent per day (100 MiB) for all | `backend/tests/test_api.py`, `test_lifecycle.py` |
+| Overload by one visitor | Limits for jobs, requests, unfinished uploads (one) per address; limits for waiting jobs and data sent per day (100 MiB) for all | `backend/tests/test_api.py`, `test_lifecycle.py` |
 | Removed content stays in the result | The finished file is read again and searched; if anything is found, there is no result | `src/features/redact` and `test_sanitize.py` |
 
 The mechanisms are described in [ARCHITECTURE.md](ARCHITECTURE.md#privacy-boundary) and in the

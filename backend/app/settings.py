@@ -54,10 +54,10 @@ class Settings(BaseModel):
     memory_limit_bytes: int = Field(default=400 * MIB, ge=32 * MIB)
 
     jobs_per_window: int = Field(default=5, ge=1)
-    job_window_seconds: float = Field(default=600, gt=0)
+    job_window_seconds: float = Field(default=150, gt=0)
     polls_per_minute: int = Field(default=60, ge=1)
     daily_outbound_bytes: int = Field(default=100 * MIB, ge=1)
-    client_daily_outbound_bytes: int = Field(default=40 * MIB, ge=1)
+    client_daily_outbound_bytes: int | None = Field(default=None, ge=1)
 
     @model_validator(mode="after")
     def _check(self) -> Self:

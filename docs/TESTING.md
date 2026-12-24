@@ -39,7 +39,7 @@ The proxy gives each test another client address, so the real limits apply per t
 | Spec | Content |
 |---|---|
 | `tools.server.ts` | Every tool with a real conversion; the result is opened and checked |
-| `batch.server.ts` | Several files with one consent, waiting for the limit per address (about two minutes), workflows |
+| `batch.server.ts` | Several files with one consent, waiting for the limit per address (about 30 seconds), workflows |
 | `jobs.server.ts` | Consent, sleeping and missing server, full queue, limits, cancelling, lost network, Local-only mode |
 | `screens.server.ts` | Widths, accessibility, both themes and languages, keyboard |
 
