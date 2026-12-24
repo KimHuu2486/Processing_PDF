@@ -1,12 +1,14 @@
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import { useEffect, useState } from "react";
 
+import { toJobErrorInfo } from "../../platform/errors";
+import type { Message } from "../../platform/messages";
 import { loadPdfDocument, type PdfDocumentHandle } from "./pdfDocuments";
 
 type LoadedState = {
   file: File;
   document: PDFDocumentProxy | null;
-  error: string | null;
+  error: Message | null;
 };
 
 export function usePdfDocument(file: File | null) {
@@ -28,7 +30,7 @@ export function usePdfDocument(file: File | null) {
       if (!controller.signal.aborted) {
         setLoaded({
           file, document: null,
-          error: error instanceof Error ? error.message : "Không thể hiển thị PDF.",
+          error: toJobErrorInfo(error).message,
         });
       }
     });

@@ -1,0 +1,33 @@
+const messages = {
+  "text-to-pdf.submit": "Tạo PDF",
+  "text-to-pdf.done": "Đã tạo PDF",
+  "text-to-pdf.types": "Tệp TXT hoặc Markdown",
+  "text-to-pdf.from": "Nguồn chữ",
+  "text-to-pdf.from.file": "Từ tệp",
+  "text-to-pdf.from.typed": "Dán hoặc gõ",
+  "text-to-pdf.typed": "Nội dung",
+  "text-to-pdf.typed-name": "Văn bản",
+  "text-to-pdf.type-first": "Hãy dán hoặc gõ nội dung trước.",
+  "text-to-pdf.format": "Kiểu nội dung",
+  "text-to-pdf.format.auto": "Theo tên tệp",
+  "text-to-pdf.format.txt": "Chữ thường",
+  "text-to-pdf.format.md": "Markdown",
+  "text-to-pdf.help.txt": "Giữ nguyên từng dòng. Dòng dài tự xuống hàng.",
+  "text-to-pdf.help.auto": "Tệp .md dùng Markdown, các tệp khác là chữ thường.",
+  "text-to-pdf.help.md": "Trình bày tiêu đề, danh sách, bảng và liên kết. Ảnh không được đưa vào.",
+  "text-to-pdf.page-size": "Khổ giấy",
+  "text-to-pdf.page-size.a4": "A4",
+  "text-to-pdf.page-size.letter": "Letter",
+  "text-to-pdf.font-size": "Cỡ chữ",
+  "text-to-pdf.font-size-check": "Kiểm tra lại cỡ chữ trong Thêm tùy chọn.",
+  "text-to-pdf.progress": "Đang viết trang {page}",
+  "text-to-pdf.empty": "Tệp không có chữ. Hãy chọn tệp khác.",
+  "text-to-pdf.not-text": "Đây không phải tệp văn bản. Hãy chọn tệp TXT hoặc Markdown.",
+  "text-to-pdf.encoding-guessed":
+    "Tệp không dùng bảng mã Unicode nên một số chữ có thể sai. Nếu thấy chữ sai, hãy lưu lại tệp ở dạng UTF-8 rồi thử lại.",
+  "text-to-pdf.missing-characters": "Phông chữ không có các ký tự này nên chúng không hiển thị đúng: {characters}",
+  "text-to-pdf.images-skipped": "Ảnh không được đưa vào. Chữ mô tả ảnh được giữ lại.",
+  "text-to-pdf.html-skipped": "Các thẻ HTML trong tệp đã bị bỏ qua.",
+} as const;
+
+export default messages;

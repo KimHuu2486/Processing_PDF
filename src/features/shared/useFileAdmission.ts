@@ -1,13 +1,15 @@
 import { useEffect, useRef, useState } from "react";
 
 import { LARGE_FILE_BYTES, LARGE_PAGE_COUNT } from "../../pdf/validation";
-import { abortable } from "./abortable";
+import { abortable } from "../../lib/abortable";
+import { JobError } from "../../platform/errors";
+import { coreMessage, type Message } from "../../platform/messages";
 
 type InputItem = { file: File; pageCount?: number };
-export type FileIssue = { name: string; message: string };
+export type FileIssue = { name: string; message: Message };
 type Totals = { totalBytes: number; totalPages: number };
 type Options<T extends InputItem> = {
-  kind: "pdf" | "image";
+  kind: "pdf" | "image" | "other";
   parse: (file: File, signal: AbortSignal) => Promise<T>;
   onAccepted: (items: T[]) => void;
   release?: (item: T) => void;
@@ -94,7 +96,7 @@ export function useFileAdmission<T extends InputItem>(options: Options<T>) {
         if (signal.aborted) return;
         issues.push({
           name: file.name,
-          message: error instanceof Error ? error.message : "Không thể đọc tệp.",
+          message: error instanceof JobError ? error.info.message : coreMessage("core.input.unreadable"),
         });
       }
       setProgress({ completed: index + 1, total: session.files.length });
@@ -161,5 +163,5 @@ export function useFileAdmission<T extends InputItem>(options: Options<T>) {
 }
 
 export type FileAdmissionState = Pick<ReturnType<typeof useFileAdmission>,
-  "isReading" | "progress" | "errors" | "warning" | "cancel" | "continueReading" | "dismissErrors" | "dismissWarning"
+  "isReading" | "isBusy" | "progress" | "errors" | "warning" | "cancel" | "continueReading" | "dismissErrors" | "dismissWarning"
 >;

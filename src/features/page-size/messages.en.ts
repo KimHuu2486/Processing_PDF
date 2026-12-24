@@ -1,0 +1,35 @@
+import type vi from "./messages.vi";
+
+const messages = {
+  "page-size.resize-progress": "Resizing page {current} of {total}",
+  "page-size.margins-progress": "Adding margins to page {current} of {total}",
+  "page-size.error.paper": "Each side of the paper must be 2 to 5000 mm.",
+  "page-size.error.margins": "Margins must be 0 to 500 mm, with at least one above 0.",
+  "page-size.error.no-pages": "Select at least one page.",
+  "page-size.error.page-too-small": "Page {page} is too small for the chosen margins. Reduce them or let the page grow.",
+  "page-size.warning.cut-off": "Page {pages}: the content is larger than the new paper, so part of it is hidden. That part is still in the file.",
+  "page-size.mode": "What to change",
+  "page-size.mode.paper": "Paper size",
+  "page-size.mode.margins": "Margins",
+  "page-size.orientation": "Orientation",
+  "page-size.orientation.auto": "As each page",
+  "page-size.orientation.portrait": "Portrait",
+  "page-size.orientation.landscape": "Landscape",
+  "page-size.content": "Content",
+  "page-size.content.fit": "Fit the paper",
+  "page-size.content.keep": "Keep its size",
+  "page-size.keep-help": "What is larger than the new paper is hidden, but stays in the file.",
+  "page-size.top": "Top (mm)",
+  "page-size.bottom": "Bottom (mm)",
+  "page-size.left": "Left (mm)",
+  "page-size.right": "Right (mm)",
+  "page-size.margin-mode": "How to add margins",
+  "page-size.margin-mode.expand": "Larger page",
+  "page-size.margin-mode.shrink": "Smaller content",
+  "page-size.submit": "Change paper size",
+  "page-size.submit-margins": "Add margins",
+  "page-size.done": "Paper size changed on {count, plural, one {# page} other {# pages}}",
+  "page-size.margins-done": "Margins added to {count, plural, one {# page} other {# pages}}",
+} as const satisfies Record<keyof typeof vi, string>;
+
+export default messages;

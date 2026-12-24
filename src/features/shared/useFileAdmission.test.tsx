@@ -1,6 +1,7 @@
 import { act, renderHook } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
+import { JobError } from "../../platform/errors";
 import { useFileAdmission } from "./useFileAdmission";
 
 type Item = { file: File; pageCount: number };
@@ -12,15 +13,25 @@ describe("file admission", () => {
     const { result } = renderHook(() => useFileAdmission({
       kind: "pdf",
       parse: async (input: File) => {
-        if (input.name === "bad.pdf") throw new Error("Unreadable PDF");
+        if (input.name === "bad.pdf") throw new JobError("corrupt-pdf");
         return { file: input, pageCount: 1 };
       },
       onAccepted: (items) => { accepted = items; },
     }));
     await act(() => result.current.addFiles([file("a.pdf"), file("bad.pdf"), file("b.pdf")]));
     expect(accepted.map((item) => item.file.name)).toEqual(["a.pdf", "b.pdf"]);
-    expect(result.current.errors).toEqual([{ name: "bad.pdf", message: "Unreadable PDF" }]);
+    expect(result.current.errors).toEqual([{ name: "bad.pdf", message: { key: "core.error.corrupt-pdf" } }]);
     expect(result.current.isBusy).toBe(false);
+  });
+
+  it("does not show the text of an unexpected exception", async () => {
+    const { result } = renderHook(() => useFileAdmission({
+      kind: "pdf",
+      parse: async (): Promise<Item> => { throw new Error("internal detail"); },
+      onAccepted: () => {},
+    }));
+    await act(() => result.current.addFiles([file("a.pdf")]));
+    expect(result.current.errors).toEqual([{ name: "a.pdf", message: { key: "core.input.unreadable" } }]);
   });
 
   it("aborts reading and releases late results instead of adding them", async () => {

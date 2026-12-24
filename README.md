@@ -11,8 +11,8 @@
 
 [**Trải nghiệm ngay · Live Demo →**](https://kimhuu2486.github.io/Processing_PDF/)
 
-Không upload · Không tài khoản · Không backend xử lý tài liệu<br>
-*No uploads · No account · No document-processing backend*
+Không tài khoản · Không quảng cáo · Không theo dõi<br>
+*No account · No ads · No tracking*
 
 </div>
 
@@ -20,52 +20,68 @@ Không upload · Không tài khoản · Không backend xử lý tài liệu<br>
 
 ## Tại sao chọn PDF Tools? / Why PDF Tools?
 
-PDF Tools là một static web app tiếng Việt giúp bạn chỉnh sửa PDF ngay trong
-trình duyệt. Tài liệu được xử lý client-side và không rời khỏi thiết bị.
+PDF Tools là ứng dụng web để xem, chỉnh sửa và chuyển đổi PDF, có tiếng Việt và tiếng Anh. Phần lớn
+công cụ xử lý tệp ngay trong trình duyệt. Một số chuyển đổi cần máy chủ tùy chọn, và ứng dụng luôn hỏi
+trước khi tải tệp lên.
 
-*PDF Tools is a Vietnamese-first static web app for editing PDFs directly in
-your browser. Documents are processed client-side and never leave your device.*
+*PDF Tools is a web app for viewing, editing and converting PDFs, in Vietnamese and English. Most tools
+process files in the browser. Some conversions need an optional server, and the app always asks before
+it uploads a file.*
 
 | | Tiếng Việt | English |
 |---|---|---|
-| **Riêng tư / Private** | Tài liệu chỉ tồn tại trong bộ nhớ của tab hiện tại. | Documents stay in the current tab's memory. |
-| **Tức thì / Instant** | Mở công cụ và xử lý ngay, không cần đăng ký hoặc đăng nhập. | Start processing immediately—no sign-up or login. |
-| **Dễ triển khai / Easy to host** | Chạy như một static web app, không cần server xử lý PDF. | Runs as a static web app with no PDF-processing server. |
+| **Riêng tư / Private** | Công cụ trên máy không gửi tệp đi đâu. | Tools that run on the device send files nowhere. |
+| **Tức thì / Instant** | Không cần đăng ký hoặc đăng nhập. | No sign-up or login. |
+| **Ngoại tuyến / Offline** | Công cụ trên máy vẫn chạy khi không có mạng, sau lần mở đầu tiên. | Tools on the device work without a network after the first visit. |
+| **Dễ triển khai / Easy to host** | Chỉ là các tệp tĩnh; máy chủ là tùy chọn. | Static files; the server is optional. |
 
 ## Công cụ / Tools
 
-| Công cụ / Tool | Mô tả / Description |
-|---|---|
-| **Gộp PDF / Merge PDF** | Kết hợp nhiều tài liệu theo thứ tự đã chọn. / *Combine multiple documents in your chosen order.* |
-| **Tách PDF / Split PDF** | Trích một khoảng trang liên tục thành file mới. / *Extract a continuous page range into a new file.* |
-| **Sắp xếp PDF / Organize PDF** | Đổi thứ tự, xoay hoặc xóa trang. / *Reorder, rotate, or remove pages.* |
-| **Đánh số trang / Page Numbers** | Chọn phạm vi, vị trí và cỡ chữ. / *Choose the range, position, and font size.* |
-| **Ảnh sang PDF / Images to PDF** | Ghép và sắp xếp ảnh JPG hoặc PNG thành PDF. / *Arrange JPG or PNG images into a PDF.* |
-| **Quét sang PDF / Scan to PDF** | Chụp bằng camera hoặc dùng ảnh có sẵn. / *Capture with a camera or use existing images.* |
-| **Cắt lề PDF / Crop PDF** | Điều chỉnh vùng hiển thị của một hoặc nhiều trang. / *Adjust the visible area of one or more pages.* |
+| Nhóm / Group | Trên máy / On the device | Cần máy chủ / Needs the server |
+|---|---|---|
+| **Sắp xếp trang / Organize pages** | Gộp, tách, sắp xếp, trích, xóa và xoay trang / *Merge, split, organize, extract, remove and rotate pages* | |
+| **Chỉnh sửa / Edit** | Sửa PDF, ghi chú, cắt lề, số trang và đầu, chân trang, hình mờ và nền, khổ giấy và lề, mục lục, thông tin tài liệu / *Edit, annotate, crop, page numbers, header and footer, watermark and background, page size and margins, bookmarks, document details* | |
+| **Ký và biểu mẫu / Sign and forms** | Ký, điền và tạo biểu mẫu, cố định nội dung / *Sign, fill and create forms, flatten* | |
+| **Chuyển sang PDF / Convert to PDF** | Ảnh, quét bằng camera, văn bản, HTML / *Images, camera scans, text, HTML* | Word, Excel, PowerPoint |
+| **Chuyển từ PDF / Convert from PDF** | Ảnh, văn bản, PowerPoint / *Images, text, PowerPoint* | Word, Excel, HTML, PDF/A |
+| **Tối ưu và sửa / Optimize and fix** | Giảm dung lượng, đổi màu trang / *Compress, page colors* | Sửa tệp lỗi, chỉnh thẳng trang, thêm cách giảm dung lượng / *Repair, deskew, more ways to compress* |
+| **Bảo mật / Security** | Đặt và gỡ mật khẩu, che và xóa nội dung / *Protect, unlock, redact* | Làm sạch tệp / *Sanitize* |
+| **Xem và tiện ích / View and utilities** | Xem, so sánh, bố cục in, tệp đính kèm, quy trình nhiều bước / *View, compare, print layout, attachments, workflows of several steps* | |
+
+Bản trên GitHub Pages không có máy chủ, trừ khi bạn tự triển khai và kết nối. Khi đó các công cụ cần máy
+chủ được ẩn.<br>
+*The GitHub Pages version has no server unless you deploy and connect your own. Without one, the tools
+that need it are hidden.*
 
 ## Quyền riêng tư & bảo mật / Privacy & Security
 
-- PDF và ảnh chỉ được đọc vào bộ nhớ của tab hiện tại.<br>
-  *PDFs and images are read only into the current tab's memory.*
-- Không có database, analytics, local storage hay API xử lý tài liệu.<br>
-  *No database, analytics, local storage, or document-processing API is used.*
-- Metadata EXIF/XMP/IPTC và comment của JPEG được loại bỏ trước khi nhúng; EXIF
-  orientation vẫn được áp dụng để hiển thị đúng chiều.<br>
-  *JPEG EXIF/XMP/IPTC metadata and comments are removed before embedding, while
-  EXIF orientation is still applied.*
+- Công cụ trên máy chỉ giữ tệp trong bộ nhớ của tab. Tệp và kết quả mất khi đóng tab.<br>
+  *Tools on the device keep files only in the memory of the tab. Files and results are gone when it is
+  closed.*
+- Công cụ cần máy chủ hỏi trước mỗi lần tải lên. Máy chủ xóa tệp sau khi xử lý, chậm nhất sau 10
+  phút. Chế độ chỉ xử lý trên máy chặn mọi lần tải lên.<br>
+  *Tools that need the server ask before every upload. The server deletes the files after processing,
+  at the latest after 10 minutes. Local-only mode blocks all uploads.*
+- Trình duyệt lưu ngôn ngữ, giao diện, chế độ chỉ xử lý trên máy, công cụ đã ghim hoặc dùng gần đây, quy
+  trình bạn lưu (gồm cả chữ gõ trong tùy chọn) và các tệp của ứng dụng. Hình chữ ký chỉ được lưu khi bạn
+  chọn lưu. Mật khẩu, tên tệp và nội dung tệp không được lưu.<br>
+  *The browser stores the language, theme, local-only mode, pinned or recent tools, workflows you save
+  (with the text typed in their options) and the files of the app. Images of signatures are stored only if
+  you choose to. Passwords, file names and file contents are not stored.*
+
+Chi tiết và giới hạn / *Details and limits*: [docs/SECURITY.md](docs/SECURITY.md).
 
 > [!WARNING]
-> PDF Tools không phải PDF sanitizer. Tệp đầu vào và đầu ra vẫn phải được xem là
-> nội dung không tin cậy.<br>
-> *PDF Tools is not a PDF sanitizer. Treat both input and output files as
-> untrusted content.*
+> Không công cụ nào bảo đảm một tệp là an toàn. Hãy xem tệp từ nguồn lạ là nội dung không tin cậy, kể cả
+> sau khi xử lý.<br>
+> *No tool guarantees that a file is safe. Treat files from unknown sources as untrusted content, even
+> after processing.*
 
 ## Quick Start
 
 Yêu cầu / *Requirements*: **Node.js 24+**
 
-```powershell
+```sh
 npm install
 npm run dev
 ```
@@ -75,22 +91,27 @@ Vite sẽ in URL development server ra terminal.<br>
 
 ### Kiểm tra chất lượng / Quality checks
 
-```powershell
+```sh
 npm run typecheck
 npm run lint
 npm test
 npm run build
 npm run test:e2e
+npm run test:e2e:server   # Docker
 ```
+
+Xem / *See* [docs/TESTING.md](docs/TESTING.md) và / *and* [backend/README.md](backend/README.md#develop).
 
 ## Tech Stack
 
 | Nhóm / Area | Công nghệ / Technologies |
 |---|---|
-| **UI** | React 19, TypeScript 5, Tailwind CSS 4 |
-| **PDF** | pdf-lib, PDF.js |
+| **UI** | React 19, TypeScript 5, Tailwind CSS 4, React Aria |
+| **PDF** | @cantoo/pdf-lib, PDF.js |
+| **Backend** (tùy chọn / *optional*) | Python 3.13, FastAPI, LibreOffice, qpdf, veraPDF |
 | **Tooling** | Vite 8, Vitest 4, Playwright |
-| **Architecture** | Static web app, Web Worker |
+
+Kiến trúc / *Architecture*: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Triển khai GitHub Pages / GitHub Pages Deployment
 
@@ -104,28 +125,33 @@ npm run test:e2e
 4. Mở URL `https://<github-username>.github.io/<repository-name>/`.<br>
    *Open `https://<github-username>.github.io/<repository-name>/`.*
 
-Workflow dùng tên repository làm base path khi build, vì vậy assets và PDF
-Worker vẫn hoạt động nếu repository có tên khác.<br>
-*The workflow uses the repository name as the build base path, so assets and
-the PDF Worker continue to work under a different repository name.*
+Bản build dùng đường dẫn tương đối nên chạy được dưới mọi tên repository.<br>
+*The build uses relative paths, so it works under any repository name.*
+
+## Máy chủ tùy chọn / Optional server
+
+Backend chạy trong một container và thêm các công cụ ở cột bên phải của bảng trên. Cách triển khai:
+[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).<br>
+*The backend runs in one container and adds the tools in the right column of the table above. To deploy
+it, see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).*
 
 ## Giới hạn & lưu ý an toàn / Limitations & Safety
 
 > [!IMPORTANT]
-> Crop chỉ thay đổi vùng hiển thị (`CropBox`), không xóa dữ liệu ẩn và không phù
-> hợp để che thông tin nhạy cảm.<br>
-> *Cropping changes only the visible area (`CropBox`); it does not remove hidden
-> data and must not be used for redaction.*
+> Cắt lề chỉ thay đổi vùng hiển thị (`CropBox`), không xóa dữ liệu ẩn. Để xóa thông tin nhạy cảm, hãy
+> dùng **Che và xóa nội dung**.<br>
+> *Cropping changes only the visible area (`CropBox`); it does not remove hidden data. Use **Redact PDF**
+> to remove sensitive content.*
 
 > [!NOTE]
-> PDF có mật khẩu, PDF hỏng, OCR, nén file và chuyển đổi Office chưa được hỗ trợ.
-> Bookmark, form, attachment, metadata nâng cao và chữ ký số không được cam kết
-> bảo toàn khi chỉnh sửa. Khả năng xử lý file lớn phụ thuộc vào RAM của thiết bị.
-> Ảnh có độ phân giải cực lớn hoặc PDF có kích thước trang bất thường vẫn có thể
-> làm tab hết bộ nhớ dù file nén nhỏ.<br>
-> *Password-protected or damaged PDFs, OCR, compression, and Office conversion
-> are not supported. Bookmarks, forms, attachments, advanced metadata, and
-> digital signatures are not guaranteed to survive editing. Large-file capacity
-> depends on the device's available memory. Extremely high-resolution images or
-> PDFs with abnormal page dimensions can exhaust the tab's memory even when the
-> compressed file is small.*
+> Không có OCR. Chữ ký là hình ảnh, không phải chữ ký số, và chữ ký số có sẵn mất hiệu lực khi tệp được
+> sửa. Công cụ cần máy chủ nhận tệp tối đa 20 MB. Trong trình duyệt, tệp rất lớn có thể làm tab hết bộ
+> nhớ.<br>
+> *There is no OCR. Signatures are pictures, not digital signatures, and existing digital signatures
+> become invalid when a file is changed. Tools that need the server take files of up to 20 MB. In the
+> browser, very large files can exhaust the memory of the tab.*
+
+## Giấy phép / License
+
+MIT, xem / *see* [LICENSE](LICENSE). Thư viện đi kèm giữ giấy phép riêng của chúng.<br>
+*The included libraries keep their own licences.*

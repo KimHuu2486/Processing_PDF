@@ -13,7 +13,7 @@ import {
   PDFRef,
   PDFStream,
   PDFString,
-} from "pdf-lib";
+} from "@cantoo/pdf-lib";
 
 import { PdfToolError } from "./errors";
 import { resolve, ResourceUsage, type UsedResources } from "./pageResources";

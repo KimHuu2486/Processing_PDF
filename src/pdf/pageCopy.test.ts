@@ -10,10 +10,13 @@ import {
   PDFRef,
   PDFStream,
   PDFString,
-} from "pdf-lib";
+} from "@cantoo/pdf-lib";
 import { describe, expect, it } from "vitest";
 
-import { executePdfJob } from "./engine";
+import merge from "../features/merge/merge.op";
+import organize from "../features/organize/organize.op";
+import splitFiles from "../features/split/split-files.op";
+import { openOutput, runOperation } from "../test/operation";
 import { assertNoOrphanPages, copySelectedPages } from "./pageCopy";
 
 const n = (name: string) => PDFName.of(name);
@@ -488,29 +491,30 @@ describe("tools that copy pages", () => {
   it("split does not leak a linked page", async () => {
     const f = await makeFixture();
     f.set(1, "Annots", [link({ Dest: [f.refs[2], "Fit"] })]);
-    const result = await executePdfJob({
-      id: "s", type: "split", source: await input(f), range: { start: 1, end: 1 },
+    const { output } = await runOperation(splitFiles, {
+      file: await input(f), method: { kind: "ranges", ranges: [{ start: 1, end: 1 }] },
     });
-    expectOnly(await PDFDocument.load(result), [1]);
+    expectOnly(await openOutput(output), [1]);
   });
 
   it("organize does not leak a deleted page", async () => {
     const f = await makeFixture();
     f.set(1, "Annots", [link({ Dest: [f.refs[2], "Fit"] })]);
-    const result = await executePdfJob({
-      id: "o", type: "organize", source: await input(f),
-      pages: [3, 1, 0].map((pageIndex) => ({ id: `p${pageIndex}`, sourceId: "in", pageIndex, rotation: 0 as const })),
+    const { output } = await runOperation(organize, {
+      file: await input(f),
+      pages: [3, 1, 0].map((pageIndex) => ({ pageIndex, rotation: 0 as const })),
+      outputName: "o.pdf",
     });
-    expectOnly(await PDFDocument.load(result), [1, 2, 4]);
+    expectOnly(await openOutput(output), [1, 2, 4]);
   });
 
   it("merge of a file with itself keeps each copy's links inside that copy", async () => {
     const f = await makeFixture();
     f.set(1, "Annots", [link({ Dest: [f.refs[2], "Fit"] })]);
-    const result = await executePdfJob({
-      id: "m", type: "merge", sources: [await input(f, "a"), await input(f, "b")],
+    const { output: job } = await runOperation(merge, {
+      files: [await input(f, "a"), await input(f, "b")], outputName: "m.pdf",
     });
-    const output = await PDFDocument.load(result);
+    const output = await openOutput(job);
     expect(output.getPageCount()).toBe(8);
     expect(countPageObjects(output)).toBe(8);
     expect(linkTarget(output, annots(output, 1)[0])).toBe(3);

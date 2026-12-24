@@ -1,7 +1,8 @@
-import { type PDFDocumentProxy } from "pdfjs-dist";
+import { AnnotationMode, type PDFDocumentProxy } from "pdfjs-dist";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { cn } from "../../lib/cn";
+import { useI18n } from "../../platform/i18n";
 
 type ScheduledRender = {
   cancelled: boolean;
@@ -46,6 +47,10 @@ type PdfPageCanvasProps = {
   rotation?: number;
   maxWidth?: number;
   className?: string;
+  /** Leaves out the white paper, so that what lies under the page shows. */
+  isTransparent?: boolean;
+  /** Annotations to leave out, by their id in PDF.js, separated by spaces. */
+  hiddenAnnotations?: string;
   onSize?: (size: { width: number; height: number }) => void;
 };
 
@@ -55,8 +60,11 @@ export function PdfPageCanvas({
   rotation = 0,
   maxWidth = 240,
   className,
+  isTransparent = false,
+  hiddenAnnotations,
   onSize,
 }: PdfPageCanvasProps) {
+  const { t } = useI18n();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [renderError, setRenderError] = useState<{
     document: PDFDocumentProxy;
@@ -114,10 +122,18 @@ export function PdfPageCanvas({
         onSize?.({ width: viewport.width, height: viewport.height });
         const context = canvas.getContext("2d");
         if (!context) return;
+        if (hiddenAnnotations !== undefined) {
+          const hidden = new Set(hiddenAnnotations.split(" ").filter(Boolean));
+          const storage = document.annotationStorage;
+          for (const [id] of [...storage]) if (!hidden.has(id)) storage.remove(id);
+          for (const id of hidden) storage.setValue(id, { noView: true });
+        }
         renderTask = page.render({
           canvas,
           canvasContext: context,
           viewport,
+          background: isTransparent ? "rgba(0, 0, 0, 0)" : undefined,
+          annotationMode: hiddenAnnotations === undefined ? undefined : AnnotationMode.ENABLE_STORAGE,
           transform: ratio === 1 ? undefined : [ratio, 0, 0, ratio, 0, 0],
         });
         await renderTask.promise;
@@ -150,7 +166,7 @@ export function PdfPageCanvas({
       }
       loadedPage?.cleanup();
     };
-  }, [document, maxWidth, onSize, pageNumber, rotation]);
+  }, [document, hiddenAnnotations, isTransparent, maxWidth, onSize, pageNumber, rotation]);
 
   const hasError =
     renderError?.document === document &&
@@ -159,8 +175,8 @@ export function PdfPageCanvas({
 
   if (hasError) {
     return (
-      <div className="flex min-h-32 items-center justify-center text-sm text-slate-500">
-        Không thể hiển thị trang
+      <div className="flex min-h-32 items-center justify-center text-sm text-text-2">
+        {t("core.preview.page-failed")}
       </div>
     );
   }
@@ -168,8 +184,8 @@ export function PdfPageCanvas({
   return (
     <canvas
       ref={canvasRef}
-      className={cn("block max-w-full bg-white shadow-sm", className)}
-      aria-label={`Xem trước trang ${pageNumber}`}
+      className={cn("block max-w-full shadow-sm", !isTransparent && "bg-white", className)}
+      aria-label={t("core.preview.page", { page: pageNumber })}
     />
   );
 }
@@ -218,7 +234,7 @@ export function LazyPdfPageCanvas({
     <div
       ref={rootRef}
       className={cn(
-        "flex min-h-48 w-full items-center justify-center",
+        "flex w-full items-center justify-center",
         placeholderClassName,
       )}
       style={
@@ -229,11 +245,7 @@ export function LazyPdfPageCanvas({
           : undefined
       }
     >
-      {isVisible ? (
-        <PdfPageCanvas {...canvasProps} onSize={handleSize} />
-      ) : (
-        <span className="text-xs text-slate-500">Đang chờ xem trước…</span>
-      )}
+      {isVisible && <PdfPageCanvas {...canvasProps} onSize={handleSize} />}
     </div>
   );
 }

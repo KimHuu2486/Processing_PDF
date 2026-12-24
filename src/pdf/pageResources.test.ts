@@ -6,7 +6,7 @@ import {
   type PDFObject,
   PDFRawStream,
   PDFRef,
-} from "pdf-lib";
+} from "@cantoo/pdf-lib";
 import { describe, expect, it } from "vitest";
 
 import { copySelectedPages } from "./pageCopy";
@@ -56,7 +56,11 @@ async function create(): Promise<Fixture> {
 }
 
 function dump(doc: PDFDocument): string {
-  return doc.context.enumerateIndirectObjects().map(([ref, object]) => {
+  // A loaded file still lists its object streams next to the objects read from them.
+  const objects = doc.context.enumerateIndirectObjects().filter(
+    ([, object]) => !(object instanceof PDFRawStream && object.dict.get(n("Type")) === n("ObjStm")),
+  );
+  return objects.map(([ref, object]) => {
     if (!(object instanceof PDFRawStream)) return `${ref} ${object}`;
     let body = object.contents;
     try {

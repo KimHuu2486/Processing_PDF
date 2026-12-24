@@ -1,0 +1,9 @@
+-c requirements.txt
+httpx
+mypy
+pdfminer.six==20260107
+pytest
+pytest-timeout
+pytest-xdist
+python-pptx
+ruff

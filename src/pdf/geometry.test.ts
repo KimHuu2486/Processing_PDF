@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  calculatePageNumberPlacement,
   normalizedCropToBox,
   visualMarginsToPhysical,
 } from "./geometry";
@@ -41,34 +40,6 @@ describe("visualMarginsToPhysical", () => {
         { left: 0.4, top: 0.4, right: 0.3, bottom: 0.3 },
         0,
       ),
-    ).toThrow(/36 pt/);
-  });
-});
-
-describe("calculatePageNumberPlacement", () => {
-  it("centers a bottom number on an unrotated page", () => {
-    expect(
-      calculatePageNumberPlacement(
-        { x: 10, y: 20, width: 200, height: 300 },
-        0,
-        "bottom-center",
-        20,
-        12,
-        24,
-      ),
-    ).toEqual({ x: 100, y: 44, rotation: 0 });
-  });
-
-  it("maps top-left visual coordinates onto a 90-degree page", () => {
-    expect(
-      calculatePageNumberPlacement(
-        { x: 0, y: 0, width: 200, height: 300 },
-        90,
-        "top-left",
-        20,
-        12,
-        24,
-      ),
-    ).toEqual({ x: 36, y: 24, rotation: 90 });
+    ).toThrow(expect.objectContaining({ code: "invalid-input" }));
   });
 });

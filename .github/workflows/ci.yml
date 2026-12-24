@@ -1,23 +1,27 @@
 name: CI
 
 on:
-  push:
-    branches-ignore: [main]
   pull_request:
   workflow_dispatch:
+  # pages.yml runs this for main and deploys the dist artifact built and tested here.
+  workflow_call:
 
 permissions:
   contents: read
 
-jobs:
-  quality:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v6
+concurrency:
+  # The prefix keeps a call from pages.yml out of the group of that workflow.
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
-      - name: Setup Node
-        uses: actions/setup-node@v4
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v4
         with:
           node-version: 24
           cache: npm
@@ -25,20 +29,141 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Install Playwright browsers
-        run: npx playwright install --with-deps
-
       - name: Typecheck
         run: npm run typecheck
 
       - name: Lint
         run: npm run lint
 
-      - name: Unit and integration tests
-        run: npm test
-
+      # Set the repository variable to connect GitHub Pages to a backend. See docs/DEPLOYMENT.md.
       - name: Production build
+        env:
+          VITE_API_ORIGIN: ${{ vars.VITE_API_ORIGIN }}
         run: npm run build
 
+      - name: Upload dist
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist
+          if-no-files-found: error
+
+      - name: Install PDF validators
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends qpdf poppler-utils
+
+      - name: Unit tests
+        run: npm test
+
+  browsers:
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: chromium
+            install: chromium
+            projects: --project=chromium --project=mobile
+          - name: firefox-webkit
+            install: firefox webkit
+            projects: --project=firefox --project=webkit
+    name: browsers (${{ matrix.name }})
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install browsers and PDF validators
+        run: |
+          npx playwright install --with-deps ${{ matrix.install }}
+          sudo apt-get install -y --no-install-recommends qpdf poppler-utils
+
+      - name: Download dist
+        uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist
+
       - name: End-to-end tests
-        run: npm run test:e2e
+        env:
+          E2E_SKIP_BUILD: "1"
+          VITE_API_ORIGIN: ${{ vars.VITE_API_ORIGIN }}
+        run: npx playwright test ${{ matrix.projects }}
+
+      - name: Upload report
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: report-${{ matrix.name }}
+          path: playwright-report
+          retention-days: 7
+
+  server:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install browsers and PDF validators
+        run: |
+          npx playwright install --with-deps chromium firefox webkit
+          sudo apt-get install -y --no-install-recommends qpdf poppler-utils
+
+      - name: Operations in real browsers
+        run: npx playwright test -c e2e/operations
+
+      - name: Build the backend image
+        run: docker build --tag pdf-tools-backend:e2e backend
+
+      - name: End-to-end tests with the server
+        env:
+          E2E_BACKEND_IMAGE: pdf-tools-backend:e2e
+        run: npm run test:e2e:server
+
+      - name: Upload report
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: report-server
+          path: playwright-report
+          retention-days: 7
+
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+
+      - name: Install dependencies
+        working-directory: backend
+        run: |
+          python -m venv .venv
+          .venv/bin/pip install --require-hashes --only-binary :all: -r requirements.txt -r requirements-dev.txt
+
+      - name: Format, lint and types
+        working-directory: backend
+        run: .venv/bin/ruff format --check . && .venv/bin/ruff check . && .venv/bin/mypy
+
+      # In the image, with the memory of the smallest hosting plan.
+      - name: Tests, smoke run and failure probes
+        working-directory: backend
+        run: ./container-tests.sh
