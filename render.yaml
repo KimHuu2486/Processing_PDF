@@ -2,7 +2,8 @@
 # Nothing here costs money or deploys by itself. See docs/DEPLOYMENT.md.
 services:
   - type: web
-    name: pdf-tools
+    name: pdf-tools-kimhuu
+    branch: main
     runtime: static
     buildCommand: npm ci && npm run build
     staticPublishPath: ./dist
@@ -15,7 +16,7 @@ services:
       # Address of the backend. It must be the address that Render gave the service below: the name alone
       # can belong to somebody else, who would then receive the files. Empty: browser tools only.
       - key: VITE_API_ORIGIN
-        value: https://pdf-tools-api-cf38.onrender.com
+        value: https://pdf-tools-kimhuu-api.onrender.com
     headers:
       # The page brings its own Content Security Policy. This one adds what a page cannot say itself.
       - path: /*
@@ -36,7 +37,8 @@ services:
         value: public, max-age=31536000, immutable
 
   - type: web
-    name: pdf-tools-api
+    name: pdf-tools-kimhuu-api
+    branch: main
     runtime: docker
     plan: free
     region: singapore
@@ -49,7 +51,7 @@ services:
     envVars:
       # Address of the web app. Without it browsers refuse the answers.
       - key: PDF_TOOLS_ALLOWED_ORIGINS
-        value: https://pdf-tools-ai78.onrender.com
+        value: https://pdf-tools-kimhuu.onrender.com
       # Proxies that add the address of the client. Measured on Render as described in step 7 of
       # docs/DEPLOYMENT.md: a lower number counts proxies instead of visitors.
       - key: PDF_TOOLS_TRUSTED_PROXY_HOPS
