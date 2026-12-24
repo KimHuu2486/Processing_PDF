@@ -75,8 +75,7 @@ it in all three browsers.
   specs. They load files, run the tool and cover both themes and both languages.
 - Service workers are blocked in all specs except `offline.spec.ts`, which starts its own server. That
   server can switch to another build (`makeNextBuild`) or stop, which stands for a lost connection.
-- Fixtures are generated from a seed by `./fixtures`; nothing is downloaded. IDs follow
-  `docs/research/qa-baseline.md` section 4.1. F03, F06, F14, F15, F17, F21 and F22 do not exist yet.
+- Fixtures are generated from a seed by `./fixtures`; nothing is downloaded.
 
 - `languages.spec.ts` looks for message keys and texts of the other language on every route, and
   `intake.spec.ts` drops and pastes a file on every route. Both take their routes from `./support/states`.
@@ -112,6 +111,15 @@ The container runs as root, so the copy ends up with root-owned files; add
 
 ## CI
 
-`ci.yml` runs `static` (typecheck, lint, unit), `build`, `e2e` (four projects, two shards
-each, in the Playwright container, against the uploaded `dist`), `e2e-server` (the server tools against
-the backend container), `e2e-operations`, `backend` (format, lint, types and `container-tests.sh`) and `e2e-report` (one merged HTML report). `pages.yml` calls it and deploys that same `dist`.
+`ci.yml` runs once for each push to a pull request, and a newer push cancels the older run.
+`pages.yml` calls it for `main` and publishes the `dist` that was tested.
+
+| Job | Content |
+|---|---|
+| `check` | Typecheck, lint, production build, unit tests |
+| `browsers (chromium)` | The app on desktop and phone size |
+| `browsers (firefox-webkit)` | The app in the other two browsers |
+| `server` | Operations in real browsers, then the server tools against the backend container |
+| `backend` | Format, lint, types and `container-tests.sh` |
+
+A failed browser job uploads its report. For a branch without a pull request, start the workflow by hand.
