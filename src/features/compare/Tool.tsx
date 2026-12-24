@@ -51,6 +51,9 @@ function useReport(files: readonly ResultFile[]) {
   return read?.files === files ? read.report : null;
 }
 
+/** The report is data for this screen. */
+const isPicture = ({ mimeType }: { mimeType: string }) => mimeType === "image/png";
+
 export default function CompareTool() {
   const { t, locale } = useI18n<CompareMessages>();
   const [items, setItems] = useState<readonly Item[]>([]);
@@ -66,7 +69,7 @@ export default function CompareTool() {
       setItems(all.slice(0, 2));
     },
   });
-  const job = useToolJob(execution, { changes: [items, sensitivity], canReturnSeveral: true });
+  const job = useToolJob(execution, { changes: [items, sensitivity], canReturnSeveral: true, isDownload: isPicture });
   const report = useReport(job.files);
   const isLocked = job.isProcessing;
   const [before, after] = items;
@@ -84,7 +87,6 @@ export default function CompareTool() {
     return count > 0 ? t("compare.done", { count }) : t("compare.done-same");
   }
 
-  const pictures = job.files.filter(({ mimeType }) => mimeType === "image/png");
   return (
     <ToolPage
       tool={tool}
@@ -92,7 +94,7 @@ export default function CompareTool() {
       action={
         <JobAction
           tool={tool}
-          job={{ ...job, files: pictures }}
+          job={{ ...job, files: job.downloads }}
           label={t("compare.submit")}
           missing={after ? undefined : t("compare.need-two")}
           onRun={() =>
@@ -104,7 +106,7 @@ export default function CompareTool() {
             })
           }
           doneTitle={doneTitle()}
-          note={pictures.length > 0 ? t("compare.note") : undefined}
+          note={job.downloads.length > 0 ? t("compare.note") : undefined}
           onStartOver={startOver}
         />
       }

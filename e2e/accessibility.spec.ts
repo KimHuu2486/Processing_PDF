@@ -47,7 +47,7 @@ for (const look of LOOKS) {
       // The page scrolls to the result. Without room for everything, a row half under the sticky
       // header would count as a small target.
       const { width } = page.viewportSize()!;
-      await page.setViewportSize({ width, height: 2400 });
+      await page.setViewportSize({ width, height: 3200 });
       expect(await violations(page)).toEqual([]);
     });
   }

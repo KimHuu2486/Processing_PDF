@@ -74,4 +74,17 @@ describe("CompareTool", () => {
     expect(screen.getByRole("deletion")).toHaveTextContent("đã bỏ: 100");
     expect(screen.getByRole("insertion")).toHaveTextContent("đã thêm: 250");
   });
+
+  it("starts over without a question once the pictures were downloaded", async () => {
+    const page: PageComparison = { ...same, status: "changed" };
+    const done = finished([page, same]);
+    const picture = { name: "a_diff-1.png", mimeType: "image/png", blob: new Blob(), size: 1, url: "blob:picture" };
+    job = { ...done, files: [...done.files, picture] };
+    const user = await open("a.pdf", "b.pdf");
+    await user.click(screen.getByRole("button", { name: "Làm tệp khác" }));
+    await user.click(screen.getByRole("button", { name: "Hủy" }));
+    await user.click(screen.getByRole("link", { name: "Tải xuống" }));
+    await user.click(screen.getByRole("button", { name: "Làm tệp khác" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
 });
