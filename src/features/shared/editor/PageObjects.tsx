@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEve
 
 import { cn } from "../../../lib/cn";
 import { useI18n } from "../../../platform/i18n";
-import { boxAround, moveBox, resizeBox, type Box, type Corner, type Point, type Size } from "./boxMath";
+import { boxAround, clamp, moveBox, resizeBox, type Box, type Corner, type Point, type Size } from "./boxMath";
 import type { EditorObject } from "./useEditorObjects";
 
 export interface PageObjectsProps<T extends EditorObject> {
@@ -21,10 +21,22 @@ export interface PageObjectsProps<T extends EditorObject> {
   /** Look of an object that is not selected. */
   className?: string;
   /** Shortest side, in points. */
-  minimum?: number;
+  minimum?: number | ((object: T) => number);
   keepsAspect?: (object: T) => boolean;
   /** Given while a drawing tool is active: a drag on the page makes a new box. */
   onDraw?: (box: Box) => void;
+  /**
+   * Given while a pen or a text marker is active: the way of the pointer counts, not a box. It
+   * goes across objects, and two fingers still zoom.
+   */
+  trace?: {
+    readonly preview: (points: readonly Point[]) => ReactNode;
+    readonly onEnd: (points: readonly Point[]) => void;
+  };
+  /** Given while a drawing tool is active: a press without a drag. Otherwise it ends the selection. */
+  onPress?: (point: Point) => void;
+  /** What the user can do with an object besides selecting and removing it. */
+  mobility?: (object: T) => "free" | "fixed-size" | "fixed";
   isDisabled?: boolean;
 }
 
@@ -52,8 +64,10 @@ interface Gesture {
   readonly from: Point;
   readonly group: string;
   /** The object that moves or changes its size. Without one a new box is drawn. */
-  readonly target?: { id: string; box: Box; corner: Corner | null; keepsAspect: boolean };
+  readonly target?: { id: string; box: Box; corner: Corner | null; keepsAspect: boolean; minimum: number; isFixed: boolean };
   hasMoved: boolean;
+  /** The way of the pointer in page units, for `trace`. */
+  readonly points: Point[];
 }
 
 /** The objects on a page, on top of its picture: selection, moving, resizing and drawing. */
@@ -70,6 +84,9 @@ export function PageObjects<T extends EditorObject>({
   minimum = 6,
   keepsAspect = () => false,
   onDraw,
+  trace,
+  onPress,
+  mobility = () => "free",
   isDisabled = false,
 }: PageObjectsProps<T>) {
   const { t } = useI18n();
@@ -81,7 +98,10 @@ export function PageObjects<T extends EditorObject>({
   const gestureCount = useRef(0);
   const [draft, setDraft] = useState<Box | null>(null);
   const selected = objects.find(({ id }) => id === selectedId);
-  const canDraw = onDraw !== undefined && !isDisabled;
+  const [way, setWay] = useState<readonly Point[] | null>(null);
+  const isTracing = trace !== undefined && !isDisabled;
+  const canDraw = isTracing || ((onDraw !== undefined || onPress !== undefined) && !isDisabled);
+  const minimumOf = (object: T) => (typeof minimum === "function" ? minimum(object) : minimum);
 
   // A new object takes the focus, so that the keyboard goes on from there.
   const lastSelected = useRef(selectedId);
@@ -102,6 +122,8 @@ export function PageObjects<T extends EditorObject>({
     };
   };
 
+  const onPage = ({ x, y }: Point): Point => ({ x: clamp(x, 0, page.width), y: clamp(y, 0, page.height) });
+
   const begin = (event: PointerEvent<HTMLElement>, target?: Gesture["target"]) => {
     event.preventDefault();
     event.currentTarget.setPointerCapture?.(event.pointerId);
@@ -112,8 +134,13 @@ export function PageObjects<T extends EditorObject>({
       group: `drag-${target?.id ?? "new"}-${gestureCount.current}`,
       target,
       hasMoved: false,
+      points: [toPage(event)],
     };
   };
+
+  const rulesOf = (object: T) => ({
+    keepsAspect: keepsAspect(object), minimum: minimumOf(object), isFixed: mobility(object) === "fixed",
+  });
 
   const pressObject = (event: PointerEvent<HTMLElement>, object: T) => {
     event.stopPropagation();
@@ -123,7 +150,7 @@ export function PageObjects<T extends EditorObject>({
     if (event.pointerType === "touch" && object.id !== selectedId && !canDraw) return;
     event.currentTarget.focus({ preventScroll: true });
     onSelect(object.id);
-    begin(event, { id: object.id, box: object.box, corner: null, keepsAspect: keepsAspect(object) });
+    begin(event, { id: object.id, box: object.box, corner: null, ...rulesOf(object) });
   };
 
   const move = (event: PointerEvent) => {
@@ -135,12 +162,18 @@ export function PageObjects<T extends EditorObject>({
     const start = toPage({ clientX: from.x, clientY: from.y });
     const now = toPage(event);
     if (!target) {
-      setDraft(boxAround(start, now, page));
+      if (isTracing) {
+        // Browsers join quick movements into one event.
+        const events = event.nativeEvent.getCoalescedEvents?.() ?? [];
+        active.points.push(...(events.length > 0 ? events : [event]).map(toPage).map(onPage));
+        setWay([...active.points]);
+      } else if (onDraw) setDraft(boxAround(start, now, page));
       return;
     }
+    if (target.isFixed) return;
     const [dx, dy] = [now.x - start.x, now.y - start.y];
     const box = target.corner
-      ? resizeBox(target.box, target.corner, dx, dy, page, { minimum, keepsAspect: target.keepsAspect })
+      ? resizeBox(target.box, target.corner, dx, dy, page, target)
       : moveBox(target.box, dx, dy, page);
     onChange(target.id, box, group);
   };
@@ -149,12 +182,15 @@ export function PageObjects<T extends EditorObject>({
     const active = gesture.current;
     gesture.current = null;
     setDraft(null);
+    setWay(null);
     if (!active) return;
     ignoresClick.current = true;
     if (active.target || isCancelled) return;
-    if (!active.hasMoved) return onSelect(null);
+    if (!active.hasMoved) return onPress && !isDisabled ? onPress(active.points[0]) : onSelect(null);
+    if (isTracing) return trace.onEnd(active.points);
     const box = boxAround(toPage({ clientX: active.from.x, clientY: active.from.y }), toPage(event), page);
-    if (box.width >= minimum && box.height >= minimum) onDraw?.(box);
+    const shortest = typeof minimum === "function" ? 6 : minimum;
+    if (box.width >= shortest && box.height >= shortest) onDraw?.(box);
   };
 
   const onKeyDown = (event: KeyboardEvent, object: T) => {
@@ -166,10 +202,12 @@ export function PageObjects<T extends EditorObject>({
       layer.current?.closest<HTMLElement>("[role=region]")?.focus({ preventScroll: true });
     } else if (event.key === "Enter" || event.key === " ") onSelect(object.id);
     else if (arrow) {
+      const freedom = mobility(object);
+      if (freedom === "fixed" || (freedom === "fixed-size" && event.altKey)) return event.preventDefault();
       const step = event.shiftKey ? 10 : 1;
       const [dx, dy] = [arrow[0] * step, arrow[1] * step];
       const box = event.altKey
-        ? resizeBox(object.box, "south-east", dx, dy, page, { minimum, keepsAspect: keepsAspect(object) })
+        ? resizeBox(object.box, "south-east", dx, dy, page, rulesOf(object))
         : moveBox(object.box, dx, dy, page);
       onChange(object.id, box, `keys-${object.id}`);
     } else return;
@@ -189,7 +227,7 @@ export function PageObjects<T extends EditorObject>({
       ref={layer}
       data-page-objects
       // Pages are white in every theme, so the selection keeps its dark colour.
-      className={cn("@container absolute inset-0 [--select:#1f5fbf]", canDraw && "cursor-crosshair touch-none")}
+      className={cn("@container absolute inset-0 [--select:#1f5fbf]", canDraw && "cursor-crosshair", canDraw && (isTracing ? "touch-pinch-zoom" : "touch-none"))}
       onPointerDown={(event) => {
         if (canDraw && event.button === 0) begin(event);
       }}
@@ -226,7 +264,8 @@ export function PageObjects<T extends EditorObject>({
           className={cn(
             "absolute select-none",
             className,
-            !isDisabled && "cursor-move",
+            !isDisabled && (mobility(object) === "fixed" ? "cursor-pointer" : "cursor-move"),
+            isTracing && "pointer-events-none",
             object.id === selectedId && "touch-none outline-2 outline-select",
           )}
           style={place(object.box)}
@@ -234,7 +273,7 @@ export function PageObjects<T extends EditorObject>({
           {children?.(object)}
         </div>
       ))}
-      {selected && !isDisabled && (
+      {selected && !isDisabled && !isTracing && mobility(selected) === "free" && (
         <div aria-hidden="true" className="pointer-events-none absolute" style={place(selected.box)}>
           {CORNERS.map(({ corner, cursor, place: near, dotPlace }) => (
             <div key={corner}>
@@ -245,7 +284,7 @@ export function PageObjects<T extends EditorObject>({
                 onPointerDown={(event) => {
                   event.stopPropagation();
                   if (event.button !== 0) return;
-                  begin(event, { id: selected.id, box: selected.box, corner, keepsAspect: keepsAspect(selected) });
+                  begin(event, { id: selected.id, box: selected.box, corner, ...rulesOf(selected) });
                 }}
                 onClick={(event) => event.stopPropagation()}
               />
@@ -257,6 +296,7 @@ export function PageObjects<T extends EditorObject>({
           ))}
         </div>
       )}
+      {way && trace?.preview(way)}
       {draft && <div className="pointer-events-none absolute border-2 border-select bg-select/10" style={place(draft)} />}
     </div>
   );

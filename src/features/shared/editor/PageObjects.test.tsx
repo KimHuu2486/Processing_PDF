@@ -107,6 +107,47 @@ describe("PageObjects", () => {
     expect(onSelect).toHaveBeenLastCalledWith(null);
   });
 
+  it("follows a pen across objects, and leaves two fingers to the browser", () => {
+    const [onEnd, preview] = [vi.fn(), vi.fn(() => null)];
+    const { layer, container, onSelect } = setup({ selectedId: "a", trace: { onEnd, preview } });
+    expect(layer).toHaveClass("touch-pinch-zoom");
+    expect(object("a")).toHaveClass("pointer-events-none");
+    expect(container.querySelectorAll("[data-corner]")).toHaveLength(0);
+    fireEvent.pointerDown(layer, { button: 0, pointerId: 1, clientX: 50, clientY: 50 });
+    fireEvent.pointerMove(layer, { pointerId: 1, clientX: 80, clientY: 50 });
+    fireEvent.pointerMove(layer, { pointerId: 1, clientX: 400, clientY: 60 });
+    fireEvent.pointerUp(layer, { pointerId: 1, clientX: 400, clientY: 60 });
+    expect(preview).toHaveBeenLastCalledWith([{ x: 100, y: 100 }, { x: 160, y: 100 }, { x: 600, y: 120 }]);
+    expect(onEnd).toHaveBeenCalledWith([{ x: 100, y: 100 }, { x: 160, y: 100 }, { x: 600, y: 120 }]);
+    onEnd.mockClear();
+    fireEvent.pointerDown(layer, { button: 0, pointerId: 1, clientX: 50, clientY: 50 });
+    fireEvent.pointerMove(layer, { pointerId: 1, clientX: 80, clientY: 50 });
+    fireEvent.pointerCancel(layer, { pointerId: 1 });
+    expect(onEnd).not.toHaveBeenCalled();
+    expect(onSelect).not.toHaveBeenCalled();
+  });
+
+  it("tells where the page was pressed while a drawing tool is active", () => {
+    const onPress = vi.fn();
+    const { layer, drag, onSelect } = setup({ onPress, onDraw: vi.fn() });
+    drag(layer, [200, 20], [201, 20]);
+    expect(onPress).toHaveBeenCalledWith({ x: 400, y: 40 });
+    expect(onSelect).not.toHaveBeenCalled();
+  });
+
+  it("neither moves nor resizes what is fixed", () => {
+    const { container, drag, onChange, onRemove } = setup({ selectedId: "a", mobility: ({ id }) => (id === "a" ? "fixed" : "fixed-size") });
+    expect(container.querySelectorAll("[data-corner]")).toHaveLength(0);
+    drag(object("a"), [60, 60], [80, 50]);
+    fireEvent.keyDown(object("a"), { key: "ArrowRight" });
+    fireEvent.keyDown(object("b"), { key: "ArrowRight", altKey: true });
+    expect(onChange).not.toHaveBeenCalled();
+    fireEvent.keyDown(object("b"), { key: "ArrowRight" });
+    expect(onChange).toHaveBeenCalledOnce();
+    fireEvent.keyDown(object("a"), { key: "Delete" });
+    expect(onRemove).toHaveBeenCalledWith("a");
+  });
+
   it("does nothing while a job runs", () => {
     const { container, drag, onChange, onRemove } = setup({ selectedId: "a", isDisabled: true });
     expect(container.querySelectorAll("[data-corner]")).toHaveLength(0);

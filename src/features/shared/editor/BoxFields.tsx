@@ -11,12 +11,14 @@ export interface BoxFieldsProps {
   minimum?: number;
   keepsAspect?: boolean;
   isDisabled?: boolean;
+  /** For objects whose size follows from something else. */
+  fields?: readonly (typeof FIELDS)[number][];
 }
 
 const FIELDS = ["x", "y", "width", "height"] as const;
 
 /** Place and size of an object in numbers: the way without dragging. */
-export function BoxFields({ box, page, onChange, minimum = 6, keepsAspect = false, isDisabled }: BoxFieldsProps) {
+export function BoxFields({ box, page, onChange, minimum = 6, keepsAspect = false, isDisabled, fields = FIELDS }: BoxFieldsProps) {
   const { t } = useI18n();
   const options = { minimum, keepsAspect };
   const largest = resizeBox(box, "south-east", page.width, page.height, page, options);
@@ -35,7 +37,7 @@ export function BoxFields({ box, page, onChange, minimum = 6, keepsAspect = fals
   };
   return (
     <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-1">
-      {FIELDS.map((field) => {
+      {fields.map((field) => {
         const [low, high] = limits[field];
         const max = Math.floor(pointsToMm(Math.max(0, high)) * 10) / 10;
         return (

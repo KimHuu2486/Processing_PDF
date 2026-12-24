@@ -8,7 +8,7 @@ const tool: ToolManifest = {
   category: "security",
   execution: "local",
   title: { vi: "Che và xóa nội dung", en: "Redact PDF" },
-  shortTitle: { vi: "Che nội dung", en: "Redact" },
+  shortTitle: { vi: "Che và xóa nội dung", en: "Redact" },
   description: {
     vi: "Xóa hẳn chữ và ảnh nhạy cảm khỏi trang",
     en: "Permanently remove sensitive text and images",
