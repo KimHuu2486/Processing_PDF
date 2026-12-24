@@ -1,7 +1,7 @@
 # Architecture
 
 PDF Tools is a static web app that processes files in the browser. A separate backend covers jobs
-that a browser cannot do well. The app works without it, and no tool uses it yet.
+that a browser cannot do well. The app works without it: the tools that need it are hidden.
 
 | Part | Code | Deployed as |
 |---|---|---|
@@ -58,7 +58,8 @@ own page frame:
 Every tool without a file uses `ToolPage`.
 
 `openFiles.ts` hands files from the homepage or a finished tool to the next one in memory.
-`holdRoute` and `useToolJob` ask before edits or a result that was not downloaded are lost.
+`holdRoute`, `useToolJob` and `useBatch` ask before edits, a running job or results that were not
+downloaded are lost. Several results count as downloaded once each of them or the ZIP was.
 
 ### Text and themes
 
@@ -69,7 +70,9 @@ Security Policy allows no inline script.
 
 ### Offline use and updates
 
-`buildPlugin.ts` writes `sw.js` after the build, with the path and SHA-256 of every file in `dist`.
+`buildPlugin.ts` writes `sw.js` after the build, with the path and SHA-256 of every file in `dist`, except
+`licenses/third-party.txt`. That file has the licences of the libraries and is made during the build by
+`thirdPartyNotices.ts`.
 
 | Stored | Files | Compressed size |
 |---|---|---|
@@ -103,6 +106,7 @@ without network access, is polled, downloaded and deleted. One job runs at a tim
 and the file with `/v1/capabilities`, upload once, ask for the status, download the result. The upload
 starts only after the server has answered, because a file must not wait for a sleeping server.
 
+- While the job runs, `wakeLock.ts` keeps the screen on, because phones stop a page when they lock it.
 - The token of a job stays in memory and travels in a header.
 - Cancelling, closing the page and turning on Local-only mode delete the job. If that request is lost,
   the server ends the job itself once nobody has asked for it for 90 seconds.
@@ -143,7 +147,7 @@ settings. Passwords are never stored.
   announces a longer time.
 - Local-only mode refuses grants, cancels running uploads, hides tools that need the server, and adds
   a stricter Content Security Policy to the page. Browsers cannot lift a policy, so turning the mode
-  off needs a reload.
+  off needs a reload. Other open tabs follow when the mode is turned on, not when it is turned off.
 - Each E2E test fails if the page requests anything except app files.
 
 ## Add a tool screen

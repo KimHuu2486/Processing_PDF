@@ -7,21 +7,21 @@ deployment, CI and dependencies. Redaction, sanitizing and Office input are cove
 No finding is critical or high. **Reproduced** means seen in Chromium or in the container;
 **code** means that it follows from the lines named; **suspected** means not proven.
 
-| # | Severity | Finding | Evidence |
-|---|---|---|---|
-| 1 | Medium | One downloaded file marks all results as saved | Reproduced |
-| 2 | Medium | Local-only mode does not reach tabs that are already open | Reproduced |
-| 3 | Medium | The daily transfer limit leaves almost nothing of the monthly quota for the web app | Code, calculation |
-| 4 | Medium | A few large results stop the server for everybody until midnight UTC | Code |
-| 5 | Medium | README promises more privacy than the app gives | Code |
-| 6 | Low | Leaving during a running job does not ask | Reproduced |
-| 7 | Low | A phone with a locked screen loses its server job | Code; behaviour of phones suspected |
-| 8 | Low | "Download all" needs a second copy of all results in memory | Code; crash on phones suspected |
-| 9 | Low | One client can hold all three places of the queue | Reproduced for the blocking, code for the duration |
-| 10 | Low | All visitors may share one rate limit on Render | Suspected |
-| 11 | Low | The build has no licence notices of its JavaScript libraries | Reproduced |
-| 12 | Low | Nothing announces updates of the backend's libraries and base image | Code |
-| 13 | Low | Saving a workflow after another tab saved one makes a duplicate | Code |
+| # | Severity | Finding | Evidence | Status |
+|---|---|---|---|---|
+| 1 | Medium | One downloaded file marks all results as saved | Reproduced | Fixed |
+| 2 | Medium | Local-only mode does not reach tabs that are already open | Reproduced | Fixed |
+| 3 | Medium | The daily transfer limit leaves almost nothing of the monthly quota for the web app | Code, calculation | Fixed |
+| 4 | Medium | A few large results stop the server for everybody until midnight UTC | Code | Fixed |
+| 5 | Medium | README promises more privacy than the app gives | Code | Fixed |
+| 6 | Low | Leaving during a running job does not ask | Reproduced | Fixed |
+| 7 | Low | A phone with a locked screen loses its server job | Code; behaviour of phones suspected | Fixed |
+| 8 | Low | "Download all" needs a second copy of all results in memory | Code; crash on phones suspected | Fixed |
+| 9 | Low | One client can hold all three places of the queue | Reproduced for the blocking, code for the duration | Fixed |
+| 10 | Low | All visitors may share one rate limit on Render | Suspected | Open |
+| 11 | Low | The build has no licence notices of its JavaScript libraries | Reproduced | Fixed |
+| 12 | Low | Nothing announces updates of the backend's libraries and base image | Code | Fixed |
+| 13 | Low | Saving a workflow after another tab saved one makes a duplicate | Code | Fixed |
 
 ## Medium
 
@@ -34,6 +34,7 @@ No finding is critical or high. **Reproduced** means seen in Chromium or in the 
 - **Effect:** The other results are lost without a question, after a batch that may have taken long.
 - **Fix:** Remember the addresses of the downloaded files, and count the results as saved only when all
   of them were downloaded or the ZIP was.
+- **Status:** Fixed. The addresses of downloaded files are kept in `useSavedFiles.ts`.
 
 ### 2. Local-only mode does not reach tabs that are already open
 
@@ -44,6 +45,8 @@ No finding is critical or high. **Reproduced** means seen in Chromium or in the 
 - **Effect:** The user believes that uploads are blocked. Consent is still asked, so nothing leaves
   silently.
 - **Fix:** On a `storage` event that turns the mode on, call the same function as the switch.
+- **Status:** Fixed. `localOnly.ts` follows the other tab, which also withdraws an open question and deletes
+  a running job.
 
 ### 3. The daily transfer limit leaves almost nothing of the monthly quota for the web app
 
@@ -56,6 +59,7 @@ No finding is critical or high. **Reproduced** means seen in Chromium or in the 
   static site was not confirmed. GitHub Pages is not affected.
 - **Fix:** Lower the default to about 80 MiB, or recommend GitHub Pages for the web app when the backend
   is on Render.
+- **Status:** Fixed. The default is 100 MiB a day, about 3.3 GB a month.
 
 ### 4. A few large results stop the server for everybody until midnight UTC
 
@@ -66,6 +70,9 @@ No finding is critical or high. **Reproduced** means seen in Chromium or in the 
   run for minutes and then end with `daily-limit`.
 - **Effect:** All server tools refuse everybody for up to a day.
 - **Fix:** Add a daily share for each address, for example 50 MiB, next to the common limit.
+- **Status:** Fixed. Each address has 40 MiB a day, checked before the upload and again before the work. The
+  size of a result is known only after the work, so a job whose result is larger than the rest of the share
+  still ends with `daily-limit`. The app says in how many hours the limit ends.
 
 ### 5. README promises more privacy than the app gives
 
@@ -78,6 +85,7 @@ No finding is critical or high. **Reproduced** means seen in Chromium or in the 
   stored. The privacy page and the consent dialog are correct in both languages.
 - **Fix:** Limit the claims to the browser-only setup and copy the storage list of the privacy page.
   `docs/ARCHITECTURE.md:4` is outdated as well: "no tool uses it yet".
+- **Status:** Fixed in the README and `ARCHITECTURE.md`.
 
 ## Low
 
@@ -88,6 +96,7 @@ No finding is critical or high. **Reproduced** means seen in Chromium or in the 
   question and the job is deleted. A batch asks only once its first file is finished.
 - **Effect:** A wrong tap ends a conversion of up to four minutes. The original file is safe.
 - **Fix:** Treat a running job as unsaved work.
+- **Status:** Fixed for single jobs and batches.
 
 ### 7. A phone with a locked screen loses its server job
 
@@ -97,6 +106,8 @@ No finding is critical or high. **Reproduced** means seen in Chromium or in the 
   Phones are expected to stop the timers of a page when the screen is locked; not tested on a device.
 - **Effect:** The user returns to an error, although it explains the reason, and has to upload again.
 - **Fix:** Hold a screen wake lock while a server job runs. A longer lease would block the queue.
+- **Status:** Fixed with a wake lock (`wakeLock.ts`) in browsers that have it. It does not help when the
+  user locks the phone or changes to another app. Not tested on a phone.
 
 ### 8. "Download all" needs a second copy of all results in memory
 
@@ -106,6 +117,9 @@ No finding is critical or high. **Reproduced** means seen in Chromium or in the 
   the `Blob` is made.
 - **Effect:** A phone may close the tab, and with it all results. Suspected, not measured.
 - **Fix:** Turn the parts of each file into a `Blob` when it is finished and build the ZIP from those.
+- **Status:** Fixed. With ten results of 15 MB in Chromium, making the ZIP needed 291 MB more in the page's
+  process before, and 115 to 136 MB after (three runs each). All processes of the browser together: 292 MB
+  before, 216 to 250 MB after.
 
 ### 9. One client can hold all three places of the queue
 
@@ -116,6 +130,7 @@ No finding is critical or high. **Reproduced** means seen in Chromium or in the 
   needs about 1.4 Mbit/s of upload to arrive in time; below that, trying again cannot help. The error
   text recommends a faster connection or a smaller file.
 - **Fix:** Allow each address one unfinished upload.
+- **Status:** Fixed. A second upload gets `queue-full`. Several addresses can still fill the queue together.
 
 ### 10. All visitors may share one rate limit on Render
 
@@ -124,6 +139,8 @@ No finding is critical or high. **Reproduced** means seen in Chromium or in the 
   needed 3 to get the address of the client. If that still holds, 1 selects the address of a proxy.
 - **Effect:** Unrelated visitors share 5 jobs in 10 minutes. Step 7 of the first deployment finds this.
 - **Fix:** Do not skip that step, and store the measured number in `render.yaml`.
+- **Status:** Open. The value is unchanged. `DEPLOYMENT.md` requires measuring it before the address is made
+  public.
 
 ### 11. The build has no licence notices of its JavaScript libraries
 
@@ -133,6 +150,7 @@ No finding is critical or high. **Reproduced** means seen in Chromium or in the 
   have theirs. `docs/DEPENDENCIES.md` already recommends a notices file.
 - **Effect:** None for users; a formal breach by the publisher.
 - **Fix:** Generate one file with the licences of the production dependencies during the build.
+- **Status:** Fixed. `licenses/third-party.txt` is made during the build and linked in the footer.
 
 ### 12. Nothing announces updates of the backend's libraries and base image
 
@@ -141,6 +159,8 @@ No finding is critical or high. **Reproduced** means seen in Chromium or in the 
 - **Effect:** Fixes for the programs that read files of strangers (qpdf, LibreOffice, Pillow, veraPDF)
   arrive only when someone thinks of it. The sandbox limits the damage.
 - **Fix:** Add `pip` and `docker` for `/backend`, and rebuild the image at a fixed interval.
+- **Status:** Fixed for updates through Dependabot. The packages that `apt-get` installs in the image are
+  still updated only when the image is built again.
 
 ### 13. Saving a workflow after another tab saved one makes a duplicate
 
@@ -149,6 +169,7 @@ No finding is critical or high. **Reproduced** means seen in Chromium or in the 
   in tab A has an id that no longer exists, so saving adds a second one with the same name.
 - **Effect:** A confusing copy. Nothing is lost.
 - **Fix:** Keep the ids of entries whose content did not change.
+- **Status:** Fixed. A workflow that both tabs changed is still saved as a second one.
 
 ## Checked without a finding
 
@@ -173,9 +194,8 @@ No finding is critical or high. **Reproduced** means seen in Chromium or in the 
   path, and the update notice does not appear beside a tool.
 - **First load:** about 185 KB of code and styles compressed, without fonts.
 - **CI:** read-only by default, write access only in the deployment job, tests before deployment, the tested
-  build is the deployed one, backend packages pinned by hash. `npm audit --omit=dev` reports nothing. With
-  development tools it reports 21 (2 critical: Vite and cross-spawn, on Windows). `PROJECT_STATE.md` lists
-  their update as open.
+  build is the deployed one, backend packages pinned by hash. `npm audit` reports nothing, after an
+  update of the development tools that removed 21 advisories.
 
 ## Not checked
 
