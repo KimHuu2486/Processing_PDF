@@ -135,10 +135,9 @@ test("a tool opens although the network drops while it loads", async ({ page }) 
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   let isDown = true;
   let dropped = 0;
-  page.on("request", (request) => {
-    if (request.isNavigationRequest()) isDown = false;
-  });
   await page.route(/\/assets\/.*\.js$/, (route) => {
+    // The network is back when the page asks for the files by itself.
+    if (route.request().resourceType() === "fetch") isDown = false;
     if (!isDown) return route.fallback();
     dropped += 1;
     return route.abort("failed");
@@ -153,7 +152,9 @@ test("code that stays away is explained, without loading the page again and agai
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   let loads = 0;
   page.on("load", () => (loads += 1));
-  await page.route(/\/assets\/Tool-.*\.js$/, (route) => route.abort("failed"));
+  await page.route(/\/assets\/Tool-.*\.js$/, (route) =>
+    route.request().resourceType() === "fetch" ? route.fallback() : route.abort("failed"),
+  );
   await page.evaluate(() => (location.hash = "#/sign"));
   await expect(page.getByRole("heading", { level: 1, name: "Không tải được phần này của trang" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Tải lại trang" })).toBeVisible();

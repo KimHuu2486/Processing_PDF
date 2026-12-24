@@ -1,5 +1,6 @@
 import json
 import re
+import time
 from concurrent.futures import ThreadPoolExecutor
 
 import httpx
@@ -380,7 +381,11 @@ def test_password_never_appears_in_process_arguments(server: Server) -> None:
     data = encrypted_pdf(user="hunter2-secret", pages=1)
     job = server.submit("probe-misbehave", data, {"action": "sleep"}, password="hunter2-secret")
     job.wait("running")
-    seen = command_lines().values()
+    # The job counts as running a moment before the process shows its own command line.
+    seen: list[str] = []
+    deadline = time.monotonic() + 5
+    while time.monotonic() < deadline and not any("app/child.py" in line for line in seen):
+        seen += command_lines().values()
     assert any("app/child.py" in line for line in seen)
     assert not any("hunter2" in line for line in seen)
     job.delete()

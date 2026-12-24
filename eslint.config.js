@@ -4,7 +4,7 @@ import reactHooks from "eslint-plugin-react-hooks";
 import reactRefresh from "eslint-plugin-react-refresh";
 import tseslint from "typescript-eslint";
 
-const NETWORK_BAN = "Only src/platform/server.ts may use the network. The service worker loads the files of the app.";
+const NETWORK_BAN = "Only src/platform/server.ts may use the network. The offline folder loads the files of the app.";
 const NETWORK_GLOBALS = ["fetch", "XMLHttpRequest", "WebSocket", "WebTransport", "EventSource", "RTCPeerConnection"];
 
 export default tseslint.config(
@@ -35,7 +35,7 @@ export default tseslint.config(
   },
   {
     files: ["src/**/*.{ts,tsx}"],
-    ignores: ["src/platform/server.ts", "src/offline/sw.ts", "src/**/*.test.{ts,tsx}"],
+    ignores: ["src/platform/server.ts", "src/offline/sw.ts", "src/offline/refreshCode.ts", "src/**/*.test.{ts,tsx}"],
     rules: {
       "no-restricted-globals": [
         "error",

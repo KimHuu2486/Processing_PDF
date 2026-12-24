@@ -2,7 +2,7 @@
 
 Tracks the 85 approved capabilities. `Tool` is the route that owns the capability (see `DESIGN_SYSTEM.md`).
 
-Totals: Verified 49, Implemented 28, Partially supported 2, In progress 6.
+Totals: Verified 51, Implemented 34.
 
 Statuses: **Pending**, **In progress**, **Partially supported** (works with a stated gap), **Implemented** (works, evidence incomplete), **Verified** (output checked with a reader independent of the library that wrote it: qpdf and poppler for PDF, veraPDF for PDF/A, LibreOffice for slides), **Blocked**.
 
@@ -60,8 +60,8 @@ Statuses: **Pending**, **In progress**, **Partially supported** (works with a st
 | 50 | Unlock PDF | Local | `unlock` | Verified | operation tests, E2E `unlock` | Needs the password |
 | 51 | Change Password | Local | `protect` | Verified | operation tests, E2E `protect` |  |
 | 52 | PDF Permissions | Local | `protect` | Verified | operation tests, E2E `protect` | Some apps ignore permissions |
-| 53 | Redact PDF | Local | `redact` | Partially supported | operation tests, E2E `redact`, search of all decoded objects | Known leak: fonts shared with kept pages can still spell removed text (LibreOffice exports). Must not be released before it is fixed. Pages with marked areas become images; attachments are dropped |
-| 54 | Sanitize PDF | Server | `sanitize` | Partially supported | backend tests, server E2E `tools` | Known defects: some hidden layers stay and become visible, and actions declared as another type stay. Must not be released before they are fixed. Does not replace redaction; comments and typed form text stay |
+| 53 | Redact PDF | Local | `redact` | Verified | operation tests, E2E `redact`, search of all decoded objects and fonts; coordinator repeated the reviewed leak | Pages with marked areas become images; fonts of kept pages are rewritten; attachments are dropped; the size of a black box shows the length of the text. Not tested in Acrobat |
+| 54 | Sanitize PDF | Server | `sanitize` | Verified | backend tests, server E2E `tools`; coordinator repeated ten samples of the review | Does not replace redaction; comments and visible form text stay; letters of a removed layer can stay in a shared font |
 | 55 | Sign PDF | Local | `sign` | Verified | operation tests, E2E `sign` | A picture, not a digital signature |
 | 56 | Fill PDF Forms | Local | `fill-form` | Verified | operation tests, E2E `fill-form` | XFA-only forms are refused; field scripts do not run |
 | 57 | Create PDF Forms | Local | `create-form` | Implemented | operation tests, E2E `create-form` | No text size setting; starting values only for text fields |
@@ -78,18 +78,18 @@ Statuses: **Pending**, **In progress**, **Partially supported** (works with a st
 | 68 | Invert Colors | Local | `page-colors` | Verified | operation tests, E2E `page-colors` |  |
 | 69 | Extract Attachments | Local | `attachments` | Implemented | operation tests, E2E `attachments` |  |
 | 70 | Add Attachments | Local | `attachments` | Verified | operation tests, E2E `attachments` |  |
-| 71 | Batch Processing | App | system | In progress | |  |
-| 72 | Workflow Builder | App | system | In progress | |  |
+| 71 | Batch Processing | App | system | Implemented | unit tests, E2E `batch`, server E2E `batch` | Tools that need work on single pages take one file; memory on real phones is not tested |
+| 72 | Workflow Builder | App | system | Implemented | unit tests, E2E `workflows` | Saved in the browser only; passwords are asked at each run |
 | 73 | Local-only Mode | App | system | Implemented | E2E `platform`, server E2E `jobs` | Enforced by the content security policy of the browser |
 | 74 | PWA and Offline Mode | App | system | Implemented | unit tests, E2E `offline` | Installation on a real device is not tested |
-| 75 | Drag and Drop | App | system | In progress | FileDropzone tests |  |
-| 76 | Clipboard Support | App | system | In progress | |  |
+| 75 | Drag and Drop | App | system | Implemented | FileDropzone tests, E2E `intake` |  |
+| 76 | Clipboard Support | App | system | Implemented | E2E `intake` | Pastes files; browsers do not offer every type |
 | 77 | Undo and Redo | App | system | Implemented | unit tests, E2E `organize`, `bookmarks`, `redact` | Within one tool |
-| 78 | Live Preview | App | system | In progress | |  |
+| 78 | Live Preview | App | system | Implemented | unit tests, screenshots | Not for conversions on the server |
 | 79 | Favorites | App | system | Implemented | E2E `shell` |  |
 | 80 | Recent Tools | App | system | Implemented | E2E `shell` |  |
 | 81 | Dark Mode | App | system | Implemented | E2E `shell`, `accessibility` |  |
 | 82 | Vietnamese and English localization | App | system | Implemented | catalog tests, E2E `platform`, `responsive` |  |
-| 83 | Download as ZIP | App | system | In progress | E2E `pdf-to-images`, `split` |  |
+| 83 | Download as ZIP | App | system | Implemented | E2E `batch`, `pdf-to-images`, `split` |  |
 | 84 | Processing Progress and Cancellation | App | system | Implemented | runner tests, server E2E `jobs` |  |
 | 85 | Automatic Server Cleanup | Server | system | Implemented | backend tests, server E2E `jobs` | At most 10 minutes; not run on Render |

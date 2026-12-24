@@ -4,7 +4,7 @@ Resume point for the PDF Tools v2 expansion.
 
 ## Current phase
 
-Phases 0 and 1 are complete. 37, 38, 46, 71 and 72 are being built, and the shared features 75, 76, 78 and 83 are being checked. All other capabilities have a screen; see `FEATURE_MATRIX.md`.
+All 85 capabilities are built; `FEATURE_MATRIX.md` has their status and limits. The findings of the release review are being fixed.
 
 ## Integration milestones
 
@@ -31,6 +31,7 @@ Phases 0 and 1 are complete. 37, 38, 46, 71 and 72 are being built, and the shar
 | `01ea3f9` | Job API client, consent, server screens: 11 (server part), 12, 13, 15, 16, 19-21, 30, 31, 34, 36, 54; `render.yaml`, `DEPLOYMENT.md` | Unit tests pass (1436; seven needed a completed stub after the merge). With the real backend container and the service worker active: 91 pass. E2E without failures: Chromium 506, mobile 390, Firefox 233, WebKit 233. The coordinator converted a Word file through the interface: no upload before the consent. Not tested: Render itself, the number of proxies there, the new CI job |
 | `1277aa4` | Screens: 49-53, 55-61, and the shared editor layer | 1564 unit tests; E2E without failures: Chromium 612, mobile 474, Firefox 283, WebKit 282, operations 19 on Chromium; with the real backend container 91. The coordinator redacted a word through the interface in a document with hidden copies: no trace in any decoded object. The crash screen once seen in the background mode of `watermark` did not return in 177 openings under load and 40 repeated offline tests; its cause is unknown. Not tested: real phones, Safari on a device |
 | `2318643` | Editing (37, 46) and annotations (38) | 1652 unit tests; E2E: Chromium 649, mobile 503, Firefox 303, WebKit 302 pass. One mobile test showed the crash screen that was seen before. Cause found: Chromium cancels requests when the network of the machine changes, here because containers started (`ERR_NETWORK_CHANGED`), and browsers do not ask again for a script that failed. The page now loads again by itself once. The coordinator replaced a line and marked words in a Vietnamese contract at two sizes |
+| `133b914` | Several files at once and workflows (71, 72), shared features 75, 76, 78 and 83, redaction and sanitize leaks closed, recovery after lost requests | 1835 unit tests. Full run on `ea35d8f`: Chromium 846, mobile 537, Firefox 326 pass; operations 37; with the real backend container 96; backend in the image at 512 MB 585. WebKit 323 pass, 2 failed: an empty page after lost requests (fixed) and a crash of the test container with 2 GB (passes with 3 GB). One backend test looked at a process too early (fixed). Failed tests were repeated after the fixes, not the whole run. The coordinator repeated the reviewed leaks: no trace of removed text in fonts, and ten sanitize samples clean |
 
 ## Branches
 
@@ -53,12 +54,11 @@ Orca Run `run_88250ce04100`. Each worker has its own worktree and branch `KimHuu
 
 | Task | Model | Branch | Owns |
 |---|---|---|---|
-| Batch (71), workflows (72), check of 73, 75-83, 85 | Opus 5.6 | `v2-batch-workflow` | `src/features/workflows`, additions to `src/platform` and `src/features/shared` |
-| Fixes for redaction (53) and sanitize (54) leaks found by the independent review | Opus 5.6 | `v2-fix-leaks` | `src/pdf/redact*`, `src/pdf/coveredText*`, `src/features/redact`, sanitize and Office checks in `backend/app` |
+| Fixes for the release review, development tools, README | Opus 5.6 | `v2-review-release` | Files named in `docs/research/release-review.md`, on that branch |
 
 ## Releases
 
-- The removed-page leak fix went to `main` on its own as `8259390` (cherry-picks of `4ff5960` and `3f4493f`) with the owner's approval. A split of a synthetic linked document on the public site left no data of the removed pages. Merge `main` into the integration branch before v2 is released.
+- The removed-page leak fix went to `main` on its own as `8259390` (cherry-picks of `4ff5960` and `3f4493f`) with the owner's approval. A split of a synthetic linked document on the public site left no data of the removed pages. `main` is merged into the integration branch.
 
 ## Open questions for the owner
 
@@ -72,8 +72,7 @@ Orca Run `run_88250ce04100`. Each worker has its own worktree and branch `KimHuu
 
 ## Next steps
 
-1. Merge batch and workflows (71, 72) and the check of 73, 75-83 and 85, then editing, annotations and links (37, 38, 46).
-2. Merge `main` into the integration branch and add `e2e/operations` to CI.
-3. Close the redaction and sanitize leaks before any release, then repeat the independent review. The first review stopped early: the frontend, dependencies, CI and resource exhaustion of the backend are not reviewed yet.
-4. Update Vite, Vitest and ESLint for the development-tool advisories reported by `npm audit`. Production dependencies report none.
-5. Finish `SECURITY.md`, `CLAUDE.md` and the README.
+1. Merge the fixes for the release review and the updated development tools, then run every suite again.
+2. Before the backend is made public: measure `TRUSTED_PROXY_HOPS` on Render (see `DEPLOYMENT.md`).
+3. With the owner: choose a licence, then decide about pushing the branch and releasing it.
+4. Not tested so far: Render itself, real phones, Acrobat, Microsoft Office, real print dialogs, the CI jobs on GitHub.

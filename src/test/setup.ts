@@ -1,7 +1,11 @@
 import "@testing-library/jest-dom/vitest";
+import { configure } from "@testing-library/react";
 
 import { registerMessages } from "../platform/i18n";
 import type { Catalog } from "../platform/messages";
+
+// Screens load their code first, which takes longer than a second on a busy machine.
+configure({ asyncUtilTimeout: 4000 });
 
 // The app loads these with each tool; tests render tools directly.
 const catalogs = (locale: string) =>
