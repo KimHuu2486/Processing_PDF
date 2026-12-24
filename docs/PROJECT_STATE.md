@@ -4,7 +4,7 @@ Resume point for the PDF Tools v2 expansion.
 
 ## Current phase
 
-All 85 capabilities are built; `FEATURE_MATRIX.md` has their status and limits. The findings of the release review are being fixed.
+All 85 capabilities are built; `FEATURE_MATRIX.md` has their status and limits. The findings of the release review are fixed except one that needs a deployment (step 1 below).
 
 ## Integration milestones
 
@@ -32,6 +32,7 @@ All 85 capabilities are built; `FEATURE_MATRIX.md` has their status and limits. 
 | `1277aa4` | Screens: 49-53, 55-61, and the shared editor layer | 1564 unit tests; E2E without failures: Chromium 612, mobile 474, Firefox 283, WebKit 282, operations 19 on Chromium; with the real backend container 91. The coordinator redacted a word through the interface in a document with hidden copies: no trace in any decoded object. The crash screen once seen in the background mode of `watermark` did not return in 177 openings under load and 40 repeated offline tests; its cause is unknown. Not tested: real phones, Safari on a device |
 | `2318643` | Editing (37, 46) and annotations (38) | 1652 unit tests; E2E: Chromium 649, mobile 503, Firefox 303, WebKit 302 pass. One mobile test showed the crash screen that was seen before. Cause found: Chromium cancels requests when the network of the machine changes, here because containers started (`ERR_NETWORK_CHANGED`), and browsers do not ask again for a script that failed. The page now loads again by itself once. The coordinator replaced a line and marked words in a Vietnamese contract at two sizes |
 | `133b914` | Several files at once and workflows (71, 72), shared features 75, 76, 78 and 83, redaction and sanitize leaks closed, recovery after lost requests | 1835 unit tests. Full run on `ea35d8f`: Chromium 846, mobile 537, Firefox 326 pass; operations 37; with the real backend container 96; backend in the image at 512 MB 585. WebKit 323 pass, 2 failed: an empty page after lost requests (fixed) and a crash of the test container with 2 GB (passes with 3 GB). One backend test looked at a process too early (fixed). Failed tests were repeated after the fixes, not the whole run. The coordinator repeated the reviewed leaks: no trace of removed text in fonts, and ten sanitize samples clean |
+| `901f856` | Findings of the release review fixed (12 of 13), development tools updated, README, `SECURITY.md` | 1852 unit tests; `npm audit` without findings. On `9e96134`: Chromium 849, mobile 539, WebKit 327 pass; Firefox 327 pass, 1 failed. On `9fbe8d3`: real backend container 100, operations 37, backend in the image at 512 MB 589, smoke run and probes pass. The Firefox failure was a real fault: annotate and edit dropped a tool chosen while the file was read. It is fixed; 144 repeated openings and the affected specs pass in all four browsers. The whole browser run was not repeated after that fix |
 
 ## Branches
 
@@ -50,11 +51,7 @@ All 85 capabilities are built; `FEATURE_MATRIX.md` has their status and limits. 
 
 ## Active workers
 
-Orca Run `run_88250ce04100`. Each worker has its own worktree and branch `KimHuu2486/<name>`.
-
-| Task | Model | Branch | Owns |
-|---|---|---|---|
-| Fixes for the release review, development tools, README | Opus 5.6 | `v2-review-release` | Files named in `docs/research/release-review.md`, on that branch |
+None. Orca Run `run_88250ce04100`; the finished branches `KimHuu2486/v2-*` are merged, except `v2-review-security`, which has no commits of its own.
 
 ## Releases
 
@@ -72,7 +69,6 @@ Orca Run `run_88250ce04100`. Each worker has its own worktree and branch `KimHuu
 
 ## Next steps
 
-1. Merge the fixes for the release review and the updated development tools, then run every suite again.
-2. Before the backend is made public: measure `TRUSTED_PROXY_HOPS` on Render (see `DEPLOYMENT.md`).
-3. With the owner: choose a licence, then decide about pushing the branch and releasing it.
-4. Not tested so far: Render itself, real phones, Acrobat, Microsoft Office, real print dialogs, the CI jobs on GitHub.
+1. Before the backend is made public: measure `TRUSTED_PROXY_HOPS` on Render (see `DEPLOYMENT.md`).
+2. With the owner: choose a licence, then decide about pushing the branch and releasing it.
+3. Not tested so far: Render itself, real phones, Acrobat, Microsoft Office, real print dialogs, the CI jobs on GitHub.
