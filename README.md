@@ -150,3 +150,8 @@ it, see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).*
 > *There is no OCR. Signatures are pictures, not digital signatures, and existing digital signatures
 > become invalid when a file is changed. Tools that need the server take files of up to 20 MB. In the
 > browser, very large files can exhaust the memory of the tab.*
+
+## Giấy phép / License
+
+MIT, xem / *see* [LICENSE](LICENSE). Thư viện đi kèm giữ giấy phép riêng của chúng.<br>
+*The included libraries keep their own licences.*

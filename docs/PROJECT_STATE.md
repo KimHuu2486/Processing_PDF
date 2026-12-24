@@ -37,7 +37,7 @@ All 85 capabilities are built; `FEATURE_MATRIX.md` has their status and limits. 
 ## Branches
 
 - Integration branch: `feature/pdf-tools-v2`, created from `main` at `ba0d82b`.
-- Nothing is pushed, merged into `main` or deployed without the owner's explicit approval.
+- The owner chose the MIT licence. Merging into `main` needs the owner's explicit approval.
 
 ## Baseline (`ba0d82b`)
 
@@ -57,10 +57,6 @@ None. Orca Run `run_88250ce04100`; the finished branches `KimHuu2486/v2-*` are m
 
 - The removed-page leak fix went to `main` on its own as `8259390` (cherry-picks of `4ff5960` and `3f4493f`) with the owner's approval. A split of a synthetic linked document on the public site left no data of the removed pages. `main` is merged into the integration branch.
 
-## Open questions for the owner
-
-- Project licence: none is present. The chosen dependencies allow MIT or Apache-2.0.
-
 ## Constraints
 
 - The development machine has about 3 GB of free RAM, which limits concurrent builds, browsers and containers.
@@ -70,5 +66,5 @@ None. Orca Run `run_88250ce04100`; the finished branches `KimHuu2486/v2-*` are m
 ## Next steps
 
 1. Before the backend is made public: measure `TRUSTED_PROXY_HOPS` on Render (see `DEPLOYMENT.md`).
-2. With the owner: choose a licence, then decide about pushing the branch and releasing it.
+2. The owner approved pushing the branch, a pull request and a backend on Render. Merging into `main` publishes the app and still needs approval.
 3. Not tested so far: Render itself, real phones, Acrobat, Microsoft Office, real print dialogs, the CI jobs on GitHub.

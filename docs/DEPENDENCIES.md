@@ -66,7 +66,7 @@ PWA choice: a hand-written service worker still needs a generated list of hashed
 - **PyMuPDF** is imported into our process. The cautious reading is that our backend and PyMuPDF form one combined work, so the backend must be offered under AGPL-compatible terms with full source. Distributing a Docker image also triggers the ordinary copyleft terms [A].
 - **Ghostscript** run unmodified as a separate process has a reasonable argument that section 13 is not triggered [A]. Artifex publicly disagrees for hosted use: its [FAQ](https://ghostscript.com/faq/) says deploying in a SaaS environment requires a commercial licence [D]. For a free service this is an avoidable dispute.
 - **pdf2docx** is now MIT, but it cannot run without PyMuPDF. The MIT label does not remove the AGPL obligation.
-- **A public repository is not enough.** There is no `LICENSE` file today, so visitors have no permission to reuse the code. That does not meet AGPL terms.
+- **A public repository is not enough.** This repository is under the MIT licence, which does not meet AGPL terms.
 
 If the owner later chooses AGPL-3.0 for the project, Ghostscript becomes an option for grayscale and hard PDF/A cases. PyMuPDF would still fail the no-AI rule.
 
@@ -301,7 +301,7 @@ System components: LibreOffice Writer/Calc/Impress `-nogui`, `fonts-noto-core`, 
 4. Ship redaction as rasterised pages plus document scrub, and test it with independent extractors and the black-rectangle control.
 5. Gate PDF/A on veraPDF. If Java does not fit the host, disable the feature instead of trusting an unvalidated file.
 6. Run Protect, Unlock, Change Password and Permissions in the browser, so passwords never leave the device.
-7. Ask the owner to choose a `LICENSE`. This dependency set does not force one; MIT or Apache-2.0 are straightforward.
+7. The repository uses the MIT licence, which this dependency set allows.
 8. Add a third-party notices file covering fonts (OFL), pdf.js wasm, pikepdf and any qpdf-wasm build.
 9. Describe PDF to Word as an editable approximation, and leave OpenCV out of the image.
 10. Resolve the npm `EALLOWREMOTE` policy before the lockfile changes.
