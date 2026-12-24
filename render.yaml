@@ -53,4 +53,4 @@ services:
       # Proxies that add the address of the client. Only a guess: measure it before the address is made public,
       # as described in step 7 of docs/DEPLOYMENT.md.
       - key: PDF_TOOLS_TRUSTED_PROXY_HOPS
-        value: "1"
+        value: "2"
