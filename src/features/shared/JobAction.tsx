@@ -10,6 +10,7 @@ import { PHASE_MESSAGES } from "./phaseMessages";
 import { StartOverDialog } from "./StartOverDialog";
 import type { ToolJob } from "./useToolJob";
 import { useNextTools } from "./useNextTools";
+import { downloadedUrl } from "./useSavedFiles";
 import { useZipDownload } from "./useZipDownload";
 
 export interface JobActionProps {
@@ -153,7 +154,8 @@ export function JobAction({
   return (
     <div
       onClickCapture={(event) => {
-        if ((event.target as Element).closest("a[download]")) job.markSaved();
+        const url = downloadedUrl(event.target);
+        if (url !== null) job.markSaved(url);
       }}
     >
       <ActionBar state={state()} />

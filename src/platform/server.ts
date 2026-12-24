@@ -3,6 +3,7 @@ import type { InputFile, JobOutput, OperationContext } from "./job";
 import { coreMessage, type Localized } from "./messages";
 import { MAX_KEPT_MINUTES, redeemUploadGrant, type UploadGrant } from "./policy";
 import { isServerProblem, serverError, type ExplainProblem, type ProblemOptions, type ServerProblem } from "./serverErrors";
+import { keepScreenOn } from "./wakeLock";
 
 // This is the only module that may use the network. ESLint enforces it.
 // The interface of the server is described in docs/API.md.
@@ -484,6 +485,7 @@ export function createServerTransport({ origin, blocked }: ServerTransportOption
       checkConnection();
       const signal = AbortSignal.any([context.signal, revoked]);
       let exit: ReturnType<typeof removeOnExit> | undefined;
+      const releaseScreen = keepScreenOn();
       try {
         await waitUntilReady(signal, context);
         const check = () => checkTool(tool, request.file, signal);
@@ -514,6 +516,8 @@ export function createServerTransport({ origin, blocked }: ServerTransportOption
         }
         const problem = isLost && isOffline() ? "offline" : failure.code;
         throw serverError(problem, failure.options, operation.explain);
+      } finally {
+        releaseScreen();
       }
     },
   };

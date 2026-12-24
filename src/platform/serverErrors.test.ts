@@ -29,6 +29,15 @@ describe("problems with the server", () => {
     expect(message("too-many-pages", { details: { pages: "x" } }).params).toBeUndefined();
   });
 
+  it("says when the daily limit ends", () => {
+    const message = (...args: Parameters<typeof serverError>) => serverError(...args).info.message;
+    expect(message("daily-limit", { retryAfter: 7300 })).toEqual({ key: "core.server.daily-limit-for", params: { hours: 3 } });
+    // A job that ends with it has no Retry-After.
+    expect(message("daily-limit", { details: { retryAfter: 60 } })).toEqual({ key: "core.server.daily-limit-for", params: { hours: 1 } });
+    expect(coreVi).toHaveProperty(["core.server.daily-limit-for"]);
+    expect(coreEn).toHaveProperty(["core.server.daily-limit-for"]);
+  });
+
   it("does not take inherited names for codes", () => {
     expect(isServerProblem("toString")).toBe(false);
   });

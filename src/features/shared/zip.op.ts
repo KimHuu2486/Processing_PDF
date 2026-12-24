@@ -7,7 +7,13 @@ import { zipOperation } from "./zip";
 
 /** Stores the files as they are: PDFs and images are already compressed. */
 export default defineOperation(zipOperation, async ({ files, outputName }, { progress }) => {
-  const parts: Uint8Array<ArrayBuffer>[] = [];
+  // The browser can move the data of a Blob out of memory, so only one file is held at a time.
+  const finished: Blob[] = [];
+  let parts: Uint8Array<ArrayBuffer>[] = [];
+  const store = () => {
+    finished.push(new Blob(parts));
+    parts = [];
+  };
   let failure: Error | null = null;
   const archive = new Zip((error, chunk) => {
     if (error) failure = error;
@@ -19,6 +25,7 @@ export default defineOperation(zipOperation, async ({ files, outputName }, { pro
     archive.add(entry);
     entry.push(new Uint8Array(await file.blob.arrayBuffer()), true);
     if (failure) throw failure;
+    store();
     progress({
       phase: "processing",
       fraction: (index + 1) / files.length,
@@ -26,6 +33,7 @@ export default defineOperation(zipOperation, async ({ files, outputName }, { pro
     });
   }
   archive.end();
+  store();
   const mimeType = "application/zip";
-  return { files: [{ name: outputName, mimeType, blob: new Blob(parts, { type: mimeType }) }] };
+  return { files: [{ name: outputName, mimeType, blob: new Blob(finished, { type: mimeType }) }] };
 });

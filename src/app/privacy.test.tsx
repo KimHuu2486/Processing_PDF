@@ -123,6 +123,21 @@ describe("privacy", () => {
     expect(screen.getByRole("link", { name: "Mở phần Quyền riêng tư" })).toHaveAttribute("href", "#/privacy");
   });
 
+  it("follows another tab that turns the mode on", async () => {
+    const { privacyPolicy } = await start("#/privacy");
+    const upload = privacyPolicy.requestUpload(request);
+    upload.catch(() => {});
+    expect(await screen.findByRole("alertdialog")).toBeInTheDocument();
+    localStorage.setItem("pdf-tools.local-only", "true");
+    act(() => {
+      window.dispatchEvent(new StorageEvent("storage", { key: "pdf-tools.local-only", newValue: "true" }));
+    });
+    await expect(upload).rejects.toMatchObject({ code: "local-only" });
+    expect(privacyPolicy.blocked.aborted).toBe(true);
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    expect(localOnly()).toBeChecked();
+  });
+
   it("asks for a reload to turn the mode off, because the browser keeps blocking until then", async () => {
     localStorage.setItem("pdf-tools.local-only", "true");
     const { user } = await start("#/privacy");

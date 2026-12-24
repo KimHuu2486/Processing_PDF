@@ -57,6 +57,16 @@ export interface PrivacyPolicyOptions {
 
 const STORAGE_KEY = "pdf-tools.local-only";
 
+/** The choice kept in the browser, which another tab can have made. */
+export function isLocalOnlyChosen(): boolean {
+  try {
+    return localStorage.getItem(STORAGE_KEY) === "true";
+  } catch {
+    // Storage can be blocked; every upload still needs the user's consent.
+    return false;
+  }
+}
+
 interface GrantDetails {
   readonly blobs: ReadonlySet<Blob>;
   /** Aborts when Local-only Mode is turned on. */
@@ -78,15 +88,14 @@ export function createPrivacyPolicy({ confirmUpload, enforce }: PrivacyPolicyOpt
     enforce();
   }
 
-  try {
-    if (localStorage.getItem(STORAGE_KEY) === "true") turnOn();
-  } catch {
-    // Storage can be blocked; every upload still needs the user's consent.
-  }
+  if (isLocalOnlyChosen()) turnOn();
 
   async function ask(request: UploadRequest) {
     if (localOnly) throw new JobError("local-only");
-    const agreed = await confirmUpload(request);
+    const { signal } = request;
+    // Turning the mode on, here or in another tab, withdraws the question.
+    const withdrawn = signal ? AbortSignal.any([signal, revocation.signal]) : revocation.signal;
+    const agreed = await confirmUpload({ ...request, signal: withdrawn });
     if (localOnly) throw new JobError("local-only");
     if (!agreed) throw new JobError("cancelled");
   }

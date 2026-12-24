@@ -33,6 +33,29 @@ describe("zip", () => {
     });
   });
 
+  it("does not keep the bytes of finished files until the end", async () => {
+    // Each file must have become part of a Blob before the next one is read.
+    const events: string[] = [];
+    const RealBlob = Blob;
+    vi.stubGlobal("Blob", class extends RealBlob {
+      constructor(...args: ConstructorParameters<typeof Blob>) {
+        super(...args);
+        events.push("blob");
+      }
+    });
+    const spy = (name: string) => {
+      const blob = new RealBlob([name]);
+      blob.arrayBuffer = async () => {
+        events.push(name);
+        return new TextEncoder().encode(name).buffer;
+      };
+      return { id: name, name, blob };
+    };
+    await run([spy("a"), spy("b")]);
+    vi.unstubAllGlobals();
+    expect(events.slice(0, 3)).toEqual(["a", "blob", "b"]);
+  });
+
   it("reports progress and refuses an empty list", async () => {
     const progress = vi.fn();
     await run([file("a.pdf", "1"), file("b.pdf", "2")], progress);

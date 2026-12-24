@@ -199,6 +199,48 @@ describe("a job on the server", () => {
   });
 });
 
+describe("the screen", () => {
+  function fakeWakeLock(request = vi.fn(async () => ({ release: vi.fn(async () => {}) }))) {
+    Object.defineProperty(navigator, "wakeLock", { value: { request }, configurable: true });
+    return request;
+  }
+  const show = (state: string) => {
+    Object.defineProperty(document, "visibilityState", { value: state, configurable: true });
+    document.dispatchEvent(new Event("visibilitychange"));
+  };
+  afterEach(() => {
+    Reflect.deleteProperty(navigator, "wakeLock");
+    Reflect.deleteProperty(document, "visibilityState");
+  });
+
+  it("stays on until the job ends, also after the page was hidden", async () => {
+    const request = fakeWakeLock();
+    let end = false;
+    fakeServer({ [`GET ${JOB}`]: [() => (end ? succeeded() : running())] });
+    const result = setup().start();
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(request).toHaveBeenCalledExactlyOnceWith("screen");
+    show("hidden");
+    expect(request).toHaveBeenCalledOnce();
+    show("visible");
+    expect(request).toHaveBeenCalledTimes(2);
+    end = true;
+    await vi.advanceTimersByTimeAsync(5000);
+    await result;
+    const last = (await request.mock.results[1].value) as { release: () => void };
+    expect(last.release).toHaveBeenCalled();
+    show("visible");
+    expect(request).toHaveBeenCalledTimes(2);
+  });
+
+  it("may turn off without an error when the browser refuses", async () => {
+    const request = fakeWakeLock(vi.fn(() => Promise.reject(new DOMException("", "NotAllowedError"))));
+    fakeServer({});
+    expect((await setup().finish()).output?.files).toHaveLength(1);
+    expect(request).toHaveBeenCalled();
+  });
+});
+
 describe("a sleeping server", () => {
   it("is asked again until it answers, and only then gets the file", async () => {
     const server = fakeServer({

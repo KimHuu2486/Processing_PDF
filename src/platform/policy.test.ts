@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { InputFile } from "./job";
 import { createPrivacyPolicy, enforceLocalOnlyCsp, redeemUploadGrant, type UploadGrant } from "./policy";
+import { createUploadConsent } from "./uploadConsent";
 
 const file = (name: string): InputFile => ({ id: name, name, blob: new Blob([name]) });
 const tool = { vi: "Thử", en: "Test" };
@@ -19,7 +20,7 @@ describe("privacy policy", () => {
     const files = [file("a.pdf")];
     const accepted = setup();
     const grant = await accepted.policy.requestUpload({ tool, files });
-    expect(accepted.confirmUpload).toHaveBeenCalledWith({ tool, files });
+    expect(accepted.confirmUpload).toHaveBeenCalledWith(expect.objectContaining({ tool, files }));
     expect(() => redeemUploadGrant(grant, files)).not.toThrow();
 
     const declined = setup(async () => false);
@@ -55,6 +56,16 @@ describe("privacy policy", () => {
     const request = policy.requestUpload({ tool, files: [file("a.pdf")] });
     policy.setLocalOnly(true);
     answer(true);
+    await expect(request).rejects.toMatchObject({ code: "local-only" });
+  });
+
+  it("withdraws the open question when Local-only Mode is turned on", async () => {
+    const consent = createUploadConsent();
+    const policy = createPrivacyPolicy({ confirmUpload: consent.ask, enforce: () => {} });
+    const request = policy.requestUpload({ tool, files: [file("a.pdf")] });
+    expect(consent.current()).not.toBeNull();
+    policy.setLocalOnly(true);
+    expect(consent.current()).toBeNull();
     await expect(request).rejects.toMatchObject({ code: "local-only" });
   });
 
