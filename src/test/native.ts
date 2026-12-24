@@ -30,6 +30,8 @@ async function bytesOf(file: Blob | Uint8Array): Promise<Uint8Array> {
   return file instanceof Blob ? new Uint8Array(await file.arrayBuffer()) : file;
 }
 
+const INPUT = "input.pdf";
+
 /** Runs a program on the file, whose path replaces `$file`; `$dir` is an empty folder. */
 export async function runNative(
   file: Blob | Uint8Array,
@@ -38,14 +40,15 @@ export async function runNative(
 ): Promise<{ stdout: string; outputs: Map<string, Buffer> }> {
   const directory = mkdtempSync(join(tmpdir(), "pdf-tools-"));
   try {
-    const path = join(directory, "input");
+    // Ubuntu lets qpdf open files in the temporary folder only if they end in .pdf.
+    const path = join(directory, INPUT);
     writeFileSync(path, await bytesOf(file));
     const stdout = execFileSync(
       program,
       parameters.map((value) => value.replace("$file", path).replace("$dir", directory)),
       { encoding: "utf8", maxBuffer: 1 << 28, stdio: ["ignore", "pipe", "pipe"] },
     );
-    const names = readdirSync(directory).filter((name) => name !== "input").sort();
+    const names = readdirSync(directory).filter((name) => name !== INPUT).sort();
     return { stdout, outputs: new Map(names.map((name) => [name, readFileSync(join(directory, name))])) };
   } finally {
     rmSync(directory, { recursive: true, force: true });
