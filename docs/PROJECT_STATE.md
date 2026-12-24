@@ -53,8 +53,7 @@ Orca Run `run_88250ce04100`. Each worker has its own worktree and branch `KimHuu
 
 | Task | Model | Branch | Owns |
 |---|---|---|---|
-| Batch (71), workflows (72), check of 73, 75-83, 85 | Opus 5.6 | `v2-batch-workflow` | `src/features/workflows`, additions to `src/platform` and `src/features/shared` |
-| Fixes for redaction (53) and sanitize (54) leaks found by the independent review | Opus 5.6 | `v2-fix-leaks` | `src/pdf/redact*`, `src/pdf/coveredText*`, `src/features/redact`, sanitize and Office checks in `backend/app` |
+| Fixes for the release review, development tools, README | Opus 5.6 | `v2-review-release` | Files named in `docs/research/release-review.md`, on that branch |
 
 ## Releases
 

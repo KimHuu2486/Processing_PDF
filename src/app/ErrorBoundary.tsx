@@ -1,6 +1,7 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
 
 import { offline } from "../offline/instance";
+import { refreshCode } from "../offline/refreshCode";
 import { useI18n } from "../platform/i18n";
 import { Button } from "../ui/primitives/Button";
 import { TextPage } from "./AppPage";
@@ -34,7 +35,7 @@ function CrashPage({ isMissing }: { isMissing: boolean }) {
       <p role="alert" className="mt-1 text-text-2">
         {t(isMissing ? "core.crash.files.description" : "core.crash.description")}
       </p>
-      <Button variant="primary" className="mt-6" onPress={offline.applyUpdate}>
+      <Button variant="primary" className="mt-6" onPress={() => (isMissing ? void refreshCode().then(offline.applyUpdate) : offline.applyUpdate())}>
         {t("core.crash.reload")}
       </Button>
     </TextPage>
@@ -50,7 +51,11 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { error: E
 
   componentDidCatch(error: Error, info: ErrorInfo) {
     console.error("The page crashed", error, info);
-    if (this.state.isReloading) offline.applyUpdate();
+    if (!this.state.isReloading) return;
+    void refreshCode().then((isOnline) => {
+      if (isOnline) offline.applyUpdate();
+      else this.setState({ isReloading: false });
+    });
   }
 
   render() {

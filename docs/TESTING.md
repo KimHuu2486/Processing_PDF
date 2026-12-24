@@ -105,6 +105,8 @@ docker run --rm --init --memory=2g --shm-size=512m -v <repo-copy>:/work -w /work
    CI=1 npx playwright test --project=webkit --workers=2'
 ```
 
+Give the container at least 3 GB: the offline test opens every tool in one session, and WebKit crashed with 2 GB.
+
 The container runs as root, so the copy ends up with root-owned files; add
 `&& chown -R <uid>:<gid> /work` to the command to keep it removable.
 

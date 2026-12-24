@@ -114,8 +114,9 @@ describe("ErrorBoundary", () => {
     const Broken = () => {
       throw new Error("Failed to fetch dynamically imported module: x.js");
     };
-    const crash = (type: string) => {
+    const crash = (type: string, answer = vi.fn(async () => new Response(""))) => {
       vi.spyOn(console, "error").mockImplementation(() => {});
+      vi.stubGlobal("fetch", answer);
       vi.stubGlobal("performance", { ...performance, now: () => 0, getEntriesByType: () => [{ type }] });
       const reload = vi.spyOn(offline, "applyUpdate").mockImplementation(() => {});
       render(<AppUi><ErrorBoundary><Broken /></ErrorBoundary></AppUi>);
@@ -125,11 +126,25 @@ describe("ErrorBoundary", () => {
       vi.unstubAllGlobals();
       vi.restoreAllMocks();
       takeFiles("demo");
+      document.head.innerHTML = "";
     });
 
-    it("loads the page again by itself", () => {
-      expect(crash("navigate")).toHaveBeenCalledTimes(1);
+    beforeEach(() => {
+      document.head.innerHTML = '<link rel="modulepreload" href="/assets/Tool.js">';
+    });
+
+    it("gets the files past the caches and loads the page again by itself", async () => {
+      const answer = vi.fn(async () => new Response(""));
+      const reload = crash("navigate", answer);
       expect(screen.queryByRole("alert")).toBeNull();
+      await vi.waitFor(() => expect(reload).toHaveBeenCalledTimes(1));
+      expect(answer).toHaveBeenCalledWith(expect.stringMatching(/Tool\.js$/), expect.objectContaining({ cache: "reload" }));
+    });
+
+    it("explains the problem instead if the network does not answer", async () => {
+      const reload = crash("navigate", vi.fn(() => Promise.reject(new TypeError("offline"))));
+      expect(await screen.findByRole("alert")).toBeInTheDocument();
+      expect(reload).not.toHaveBeenCalled();
     });
 
     it("does so only once in a row", () => {
