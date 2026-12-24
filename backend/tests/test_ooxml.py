@@ -117,11 +117,44 @@ def test_macros_are_found_by_content_type(tmp_path: Path) -> None:
     assert refused(tmp_path, data) == ("active-content-blocked", {"kind": "macros"})
 
 
-@pytest.mark.parametrize("encoding", ["utf-8", "utf-16"])
+@pytest.mark.parametrize("encoding", ["utf-8", "utf-16", "utf-32", "utf-32-be"])
 def test_document_type_declarations_are_refused(tmp_path: Path, encoding: str) -> None:
     text = f'<?xml version="1.0" encoding="{encoding}"?><!DOCTYPE a [<!ENTITY b "c">]><a>&b;</a>'
     data = edit(samples.word(), lambda parts: parts.update({"word/x.xml": text.encode(encoding)}))
     assert refused(tmp_path, data)[0] == "corrupt-file"
+
+
+@pytest.mark.parametrize(
+    ("codec", "name"),
+    [
+        ("utf-16-le", "UTF-16"),
+        ("utf-16-le", None),
+        ("utf-16-be", "UTF-16"),
+        ("utf-16-be", None),
+        ("utf-32-le", "UTF-32LE"),
+        ("utf-32-be", "UTF-32BE"),
+        ("utf-32-be", "ISO-10646-UCS-4"),
+        ("utf-32-be", None),
+    ],
+)
+@pytest.mark.parametrize("mark", ["", "\ufeff"])
+def test_no_encoding_hides_a_reference(
+    tmp_path: Path, codec: str, name: str | None, mark: str
+) -> None:
+    """Such a part is either cleaned like any other or refused."""
+
+    def change(parts: dict[str, bytes]) -> None:
+        text = re.sub(r"<\?xml.*?\?>\s*", "", parts[DOC_RELS].decode())
+        declaration = f'<?xml version="1.0" encoding="{name}"?>' if name else ""
+        parts[DOC_RELS] = (mark + declaration + text).encode(codec)
+
+    data = edit(with_link("image", "file:///etc/hostname"), change)
+    try:
+        _, parts = clean(tmp_path, data)
+    except ToolError:
+        assert refused(tmp_path, data)[0] == "corrupt-file"
+    else:
+        assert b"hostname" not in parts[DOC_RELS].replace(b"\0", b"")
 
 
 def test_broken_xml_is_refused(tmp_path: Path) -> None:
