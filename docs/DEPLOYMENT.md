@@ -29,11 +29,11 @@ build the web app again.
 
 1. Do not add a payment method to the workspace. Render then suspends services that use up a quota
    instead of charging for them.
-2. In the Render dashboard, choose **New > Blueprint** and select the repository. Render asks for
-   `VITE_API_ORIGIN` and `PDF_TOOLS_ALLOWED_ORIGINS`. Enter the addresses you expect,
-   `https://pdf-tools-api.onrender.com` and `https://pdf-tools.onrender.com`.
-3. Compare them with the addresses that Render gave the services. If a name was taken, the address has
-   an ending. Correct both variables, then start a deployment of both services by hand.
+2. In the Render dashboard, choose **New > Blueprint** and select the repository.
+3. Compare the addresses of both services with `VITE_API_ORIGIN` and `PDF_TOOLS_ALLOWED_ORIGINS` in
+   `render.yaml`. Render adds an ending to a name that is taken, so a new workspace gets other addresses.
+   Correct the file, push it and deploy both services again. **Never guess the address of the backend:**
+   it can belong to somebody else, who would then receive the files of the users.
 4. Open `https://<backend>/health`. It answers `{"status":"ok"}` with the version.
 5. Open `https://<backend>/v1/capabilities`. Every tool must have `"available": true`. Tools that are
    not available need seccomp filters, which the platform then does not allow.
