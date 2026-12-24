@@ -43,7 +43,7 @@ import {
 import type { IconComponent } from "../primitives/Icon";
 import type { ToolCategory, ToolItem } from "../tools";
 
-/** Tool list from docs/DESIGN_SYSTEM.md, used by the gallery and the search tests only. */
+/** Tool list from docs/DESIGN_SYSTEM.md, used by tests only. */
 type Language = "vi" | "en";
 type Text = [title: string, description: string, aliases: string[]];
 type Row = [id: string, category: string, icon: IconComponent, execution: ToolItem["execution"], vi: Text, en: Text];
@@ -414,12 +414,12 @@ const rows: Row[] = [
   ],
 ];
 
-export function galleryCategories(language: Language): ToolCategory[] {
+export function sampleCategories(language: Language): ToolCategory[] {
   return categoryRows.map(([id, vi, en]) => ({ id, title: language === "vi" ? vi : en }));
 }
 
 /** Aliases hold both languages plus the other title, so either language finds a tool. */
-export function galleryTools(language: Language, pinned: readonly string[] = []): ToolItem[] {
+export function sampleTools(language: Language, pinned: readonly string[] = []): ToolItem[] {
   return rows.map(([id, category, icon, execution, vi, en]) => {
     const [own, other] = language === "vi" ? [vi, en] : [en, vi];
     return {

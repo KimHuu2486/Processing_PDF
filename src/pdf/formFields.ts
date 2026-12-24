@@ -1,4 +1,4 @@
-import { PDFArray, PDFDict, type PDFDocument, PDFName, PDFNumber, type PDFObject, PDFRef, PDFStream } from "@cantoo/pdf-lib";
+import { PDFArray, PDFDict, type PDFDocument, PDFName, PDFNumber, type PDFObject, PDFStream } from "@cantoo/pdf-lib";
 
 import { decodeText } from "./bookmarks";
 import { annotationsOf } from "./flattenAnnotations";
@@ -225,9 +225,4 @@ export function readTraits(document: PDFDocument, fields: readonly FormField[]):
     calculated: calculated.map((field) => field.name),
     scripted: scripted.map((field) => field.name),
   };
-}
-
-/** The object number of a dictionary, registering it if it has none. */
-export function refOf({ context }: PDFDocument, dict: PDFDict): PDFRef {
-  return context.getObjectRef(dict) ?? context.register(dict);
 }

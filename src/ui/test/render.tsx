@@ -2,7 +2,7 @@ import { render } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactElement } from "react";
 
-import { en } from "../gallery/strings";
+import { en } from "./strings";
 import { UiProvider } from "../UiProvider";
 
 /** Renders with the English strings and a user-event session. */

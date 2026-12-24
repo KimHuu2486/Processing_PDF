@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { galleryTools } from "../gallery/tools";
+import { sampleTools } from "../test/sampleTools";
 import { foldText, searchTools } from "./searchTools";
 
-const vi = galleryTools("vi");
+const vi = sampleTools("vi");
 const ids = (query: string, tools = vi) => searchTools(tools, query).map((tool) => tool.id);
 
 describe("foldText", () => {
@@ -33,7 +33,7 @@ describe("searchTools", () => {
   it("lists both directions for a format, with the one that makes a PDF first", () => {
     expect(ids("word").slice(0, 2)).toEqual(["word-to-pdf", "pdf-to-word"]);
     expect(ids("docx").slice(0, 2)).toEqual(["word-to-pdf", "pdf-to-word"]);
-    expect(ids("word", galleryTools("en")).slice(0, 2)).toEqual(["word-to-pdf", "pdf-to-word"]);
+    expect(ids("word", sampleTools("en")).slice(0, 2)).toEqual(["word-to-pdf", "pdf-to-word"]);
     expect(ids("png").slice(0, 2)).toEqual(["images-to-pdf", "pdf-to-images"]);
   });
 

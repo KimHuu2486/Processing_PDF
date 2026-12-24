@@ -68,8 +68,8 @@ describe("untranslated text", () => {
 
   it("is not in any screen", () => {
     const paths = globSync("src/{app,features,ui,platform,offline}/**/*.{ts,tsx}").filter(
-      // The gallery is a page for developers. Manifests and messages hold both languages.
-      (path) => !/\.test\.|\/gallery\/|\/tool\.ts$|\/messages(\.\w+)?\.ts$|\/messages\/|\.d\.ts$/.test(path),
+      // Sample data is for tests only. Manifests and messages hold both languages.
+      (path) => !/\.test\.|\/ui\/test\/|\/tool\.ts$|\/messages(\.\w+)?\.ts$|\/messages\/|\.d\.ts$/.test(path),
     );
     expect(paths.length).toBeGreaterThan(100);
     expect(paths.flatMap((path) => fixedTexts(path, readFileSync(path, "utf8")))).toEqual([]);

@@ -2,8 +2,6 @@
 
 const splitWords = (text: string) => text.normalize("NFKC").split(/[^\p{L}\p{N}\p{Co}]+/u).filter(Boolean);
 const wordsOf = (text: string) => splitWords(text).map((word) => word.toLowerCase());
-/** Without spaces and punctuation: writers split and space text in different ways. */
-export const compactText = (text: string): string => wordsOf(text).join("");
 
 /** Addresses hold escapes, and rich notes hold markup. */
 function unescapeText(text: string): string {

@@ -1,12 +1,12 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 
-import { galleryCategories, galleryTools } from "../gallery/tools";
+import { sampleCategories, sampleTools } from "../test/sampleTools";
 import { AppHeader } from "../shell/AppHeader";
 import { renderUi } from "../test/render";
 import { HomeScreen } from "./HomeScreen";
 
-const categories = galleryCategories("en");
+const categories = sampleCategories("en");
 
 beforeAll(() => {
   Element.prototype.scrollIntoView = vi.fn();
@@ -18,7 +18,7 @@ function home(props: Partial<Parameters<typeof HomeScreen>[0]> = {}) {
     <HomeScreen
       title="PDF tools"
       openLabel="Open file"
-      tools={galleryTools("en")}
+      tools={sampleTools("en")}
       categories={categories}
       recent={[]}
       onOpenFiles={() => undefined}
@@ -40,7 +40,7 @@ describe("HomeScreen", () => {
   it("puts pinned tools and at most four known recent tools first", () => {
     renderUi(
       home({
-        tools: galleryTools("en", ["crop"]),
+        tools: sampleTools("en", ["crop"]),
         recent: ["merge", "gone", "split", "rotate", "sign", "edit"],
       }),
     );
@@ -119,7 +119,7 @@ describe("AppHeader", () => {
   const header = (
     <>
       <AppHeader
-        tools={galleryTools("en")}
+        tools={sampleTools("en")}
         menu={[{ id: "main", items: [{ id: "privacy", label: "Privacy" }] }]}
       />
       <main id="main" tabIndex={-1} />
