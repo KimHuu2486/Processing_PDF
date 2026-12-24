@@ -1,9 +1,11 @@
-import { PDFName } from "@cantoo/pdf-lib";
+import { PDFDict, PDFName, type PDFObject, type PDFPage, PDFRef, PDFStream } from "@cantoo/pdf-lib";
 import type { PDFPageProxy } from "pdfjs-dist";
 
 import type { InputFile } from "../platform/job";
 import { loadPdf } from "./document";
+import { annotationsOf } from "./flattenAnnotations";
 import { visibleBox } from "./pageFrame";
+import { resolve } from "./pageResources";
 import { withPdfReader } from "./render";
 
 /** In points from the top left of the displayed page. */
@@ -41,12 +43,52 @@ export async function readCoveredText(page: PDFPageProxy, boxes: readonly Displa
 /** How far around a page hidden text is looked for, in points. */
 const MARGIN = 1_000_000;
 
+export interface UnseenText {
+  /** Beyond the edges of the page. */
+  readonly outside: string;
+  /** What the drawings of each annotation say, in the order of the page, shown or not. */
+  readonly annotations: readonly string[];
+}
+
+/** Every drawing of an annotation, such as those of a pressed button. */
+function appearancesOf(page: PDFPage, annotation: PDFDict): PDFRef[] {
+  const { context } = page.doc;
+  const refs: PDFRef[] = [];
+  const pending: (PDFObject | undefined)[] = [annotation.get(PDFName.of("AP"))];
+  for (let value = pending.pop(); value; value = pending.pop()) {
+    const object = resolve(context, value);
+    if (object instanceof PDFDict && refs.length < 100) pending.push(...object.values());
+    else if (object instanceof PDFStream && value instanceof PDFRef) {
+      object.dict.set(PDFName.of("Type"), PDFName.of("XObject"));
+      object.dict.set(PDFName.of("Subtype"), PDFName.of("Form"));
+      refs.push(value);
+    }
+  }
+  return refs;
+}
+
 /**
- * The text of each page that lies beyond its edges. PDF.js leaves such text
- * out, so this reads a copy whose pages are larger.
+ * The text of each page that it does not show as its content. PDF.js leaves such
+ * text out, so this reads a copy with larger pages and a page for each annotation.
  */
-export async function readOutsideText(file: InputFile, indices: readonly number[], signal: AbortSignal): Promise<Map<number, string>> {
+export async function readUnseenText(file: InputFile, indices: readonly number[], signal: AbortSignal): Promise<Map<number, UnseenText>> {
   const copy = await loadPdf(file);
+  const total = copy.getPageCount();
+  /** Pages to read for each annotation of each page. */
+  const added = new Map<number, number[][]>();
+  for (const index of indices) {
+    const page = copy.getPage(index);
+    added.set(index, annotationsOf(page).map(({ dict }) => appearancesOf(page, dict).map((ref) => {
+      const extra = copy.addPage([100, 100]);
+      const inherited = page.node.getInheritableAttribute(PDFName.of("Resources"));
+      const own = resolve(copy.context, ref) as PDFStream;
+      if (inherited && !own.dict.has(PDFName.of("Resources"))) own.dict.set(PDFName.of("Resources"), inherited);
+      extra.node.set(PDFName.of("Resources"), copy.context.obj({ XObject: { A: ref } }));
+      extra.node.set(PDFName.of("Contents"), copy.context.register(copy.context.stream("/A Do")));
+      extra.node.set(PDFName.of("MediaBox"), copy.context.obj([-MARGIN, -MARGIN, MARGIN, MARGIN]));
+      return copy.getPageCount() - 1;
+    })));
+  }
   const sizes = indices.map((index) => {
     const page = copy.getPage(index);
     const { x, y, width, height } = visibleBox(page);
@@ -59,10 +101,18 @@ export async function readOutsideText(file: InputFile, indices: readonly number[
   const bytes = await copy.save({ addDefaultPage: false, updateFieldAppearances: false });
   const blob = new Blob([bytes as Uint8Array<ArrayBuffer>], { type: "application/pdf" });
   return withPdfReader({ ...file, blob }, async (reader) => {
-    const texts = new Map<number, string>();
+    const texts = new Map<number, UnseenText>();
+    const everything = { x: 0, y: 0, width: 2 * MARGIN, height: 2 * MARGIN };
     for (const [position, index] of indices.entries()) {
       signal.throwIfAborted();
-      texts.set(index, (await reader.withPage(index, (page) => splitText(page, [], sizes[position]))).outside);
+      const { outside } = await reader.withPage(index, (page) => splitText(page, [], sizes[position]));
+      const annotations: string[] = [];
+      for (const extras of added.get(index) ?? []) {
+        let text = "";
+        for (const extra of extras) if (extra >= total) text += `${(await reader.withPage(extra, (page) => splitText(page, [], everything))).rest}\n`;
+        annotations.push(text);
+      }
+      texts.set(index, { outside, annotations });
     }
     return texts;
   });

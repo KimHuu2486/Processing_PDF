@@ -1,7 +1,9 @@
 import { PDFDict, PDFDocument, PDFName, PDFStream } from "@cantoo/pdf-lib";
 
 import { decodeText } from "../../pdf/bookmarks";
+import { hasUnusedCharacters } from "../../pdf/cleanFonts";
 import type { DisplayedBox } from "../../pdf/coveredText";
+import { FONT_SYSTEM, type UnseenContent, unseenContent } from "../../pdf/hiddenText";
 import { resolve } from "../../pdf/pageResources";
 import type { RemovedText } from "../../pdf/quotedText";
 import { coveredPixels } from "../../pdf/rasterPage";
@@ -22,6 +24,17 @@ const BLACK = 48;
 
 function ensure(isTrue: boolean, what: string): void {
   if (!isTrue) throw new Error(what);
+}
+
+/** Languages are written into content, too, and are no text. */
+const LANGUAGE = /^[a-z]{2,3}(?:-[A-Za-z]{2,4})?$/;
+
+/** True if a page carries removed content besides what it shows. */
+export function holdsRemoved({ texts, names, data }: UnseenContent, removed: RemovedText): boolean {
+  return (
+    texts.some((text) => !LANGUAGE.test(text) && removed.isQuotedIn(text)) || names.some((name) => removed.isNamedIn(name)) ||
+    data.some((bytes) => removed.isStoredIn(bytes))
+  );
 }
 
 /** Reads the finished file again and throws unless the removal can be confirmed. */
@@ -47,6 +60,9 @@ export async function checkRedaction(
       const objects = resolve(document.context, (resources as PDFDict).get(PDFName.of("XObject")));
       ensure(objects instanceof PDFDict && objects.keys().length === 1, "drawings of an image page");
     }
+    const kept = document.getPageIndices().filter((index) => !images.has(index));
+    for (const index of kept) ensure(!holdsRemoved(unseenContent(document, document.getPage(index)), removed), "removed content in a stream");
+    ensure(!hasUnusedCharacters(document, kept), "a font with characters that no page shows");
     const reachable = reachableObjects(document);
     for (const [ref, object] of document.context.enumerateIndirectObjects()) {
       const type = object instanceof PDFStream ? object.dict.get(PDFName.of("Type")) : undefined;
@@ -59,7 +75,7 @@ export async function checkRedaction(
         if (value instanceof PDFDict) {
           const dict = value;
           if (!isContainer) FORBIDDEN_KEYS.forEach((key) => ensure(!dict.has(key), key.decodeText()));
-          pending.push(...dict.values());
+          pending.push(...dict.entries().flatMap(([key, value]) => (key === FONT_SYSTEM ? [] : [value])));
         } else if ("asArray" in value) pending.push(...(value as { asArray(): typeof pending }).asArray());
       }
     }

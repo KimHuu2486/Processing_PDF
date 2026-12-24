@@ -1,26 +1,30 @@
-import { PDFDocument, PDFName, PDFNumber, type PDFPage } from "@cantoo/pdf-lib";
+import { PDFArray, PDFDict, PDFDocument, PDFName, PDFNumber, type PDFPage, PDFStream } from "@cantoo/pdf-lib";
 
 import { hasAttachments } from "../../pdf/attachments";
 import { readBookmarks, someBookmark, writeBookmarks } from "../../pdf/bookmarks";
 import type { Bookmark } from "../../pdf/bookmarkTree";
+import { cleanFonts } from "../../pdf/cleanFonts";
 import { formatPages } from "../../pdf/copyWarnings";
-import { type CoveredText, type DisplayedBox, readCoveredText, readOutsideText } from "../../pdf/coveredText";
+import { type CoveredText, type DisplayedBox, readCoveredText, readUnseenText, type UnseenText } from "../../pdf/coveredText";
 import { loadPdf, savePdf } from "../../pdf/document";
 import { boxesOverlap, drawnObjects, type PageDrawing } from "../../pdf/drawnObjects";
 import { annotationsOf, flattenAnnotations, keepAnnotations } from "../../pdf/flattenAnnotations";
-import { alternativeTexts, blankTexts, fieldTexts, textsIn } from "../../pdf/hiddenText";
+import { blankTexts, fieldTexts, textsIn, unseenContent } from "../../pdf/hiddenText";
 import { clearDetails } from "../../pdf/metadata";
 import { copySelectedPages } from "../../pdf/pageCopy";
 import { displayedToPage } from "../../pdf/pageFrame";
+import { resolve } from "../../pdf/pageResources";
 import { pruneObjects } from "../../pdf/pruneObjects";
 import { type RemovedText, removedText } from "../../pdf/quotedText";
 import { addImagePage, type PageImage, renderCovered } from "../../pdf/rasterPage";
 import { type PageSize, POINTS_PER_INCH, withPdfReader } from "../../pdf/render";
+import { nameText } from "../../pdf/streams";
 import { validatePageIndices } from "../../pdf/validation";
-import type { OperationContext } from "../../platform/job";
+import type { InputFile, OperationContext } from "../../platform/job";
 import { coreMessage, type Message } from "../../platform/messages";
 import { defineOperation } from "../../platform/operation";
-import { checkRedaction } from "./checkRedaction";
+import { checkRedaction, holdsRemoved } from "./checkRedaction";
+import { findChangedPages } from "./comparePages";
 import { areaError, message, REDACT_DPI, type RedactArea, redactOperation } from "./operation";
 
 /** Annotations that carry files, media or programs of their own. */
@@ -36,6 +40,15 @@ function groupAreas(areas: readonly RedactArea[], sizes: readonly PageSize[]): M
     boxes.set(area.pageIndex, [...(boxes.get(area.pageIndex) ?? []), area]);
   }
   return boxes;
+}
+
+/** Characters without a meaning of their own, as fonts with a missing or false table give them. */
+const UNREADABLE = /[\p{Co}\p{Cn}\p{Cc}\ufffd]/u;
+function isUnreadable(text: string): boolean {
+  const letters = [...text.replace(/\s+/g, "")];
+  const unknown = letters.filter((letter) => UNREADABLE.test(letter)).length;
+  // A single one is a bullet or an icon.
+  return letters.length === 0 || (unknown > 1 && 2 * unknown >= letters.length) || unknown === letters.length;
 }
 
 /** Everything written under the marks: page text, notes and the values of fields. */
@@ -55,25 +68,36 @@ function collectRemoved(document: PDFDocument, boxes: ReadonlyMap<number, Displa
       return kind === "Widget" ? fieldTexts(document, dict) : kind === "Link" ? [] : textsIn(document, dict);
     });
     found.push(...extra);
-    if (texts[index].covered.some((text) => !text.trim()) && extra.every((text) => !text.trim())) withoutText.push(index);
+    if (texts[index].covered.some((text) => isUnreadable(text)) && extra.every((text) => !text.trim())) withoutText.push(index);
     for (const text of texts[index].covered) found.push(text, ...text.split("\n"));
   }
   return { removed: removedText(found), withoutText };
 }
 
+/** Shapes of letters that several scanned pages can share. */
+function sharedShapes(document: PDFDocument, image: PDFStream): PDFStream | undefined {
+  const { context } = document;
+  const parameters = resolve(context, image.dict.get(PDFName.of("DecodeParms")));
+  for (const item of parameters instanceof PDFArray ? parameters.asArray() : [parameters]) {
+    const dict = resolve(context, item);
+    const shapes = dict instanceof PDFDict ? resolve(context, dict.get(PDFName.of("JBIG2Globals"))) : undefined;
+    if (shapes instanceof PDFStream) return shapes;
+  }
+  return undefined;
+}
+
+const isImage = (document: PDFDocument, stream: PDFStream) => nameText(resolve(document.context, stream.dict.get(PDFName.of("Subtype")))) === "Image";
+
 const sameData = (a: Uint8Array, b: Uint8Array) => a.length === b.length && a.every((value, index) => value === b[index]);
 
 /**
- * Pages without marks that still hold content of a marked page out of sight:
- * tools that split sheets or crop pages leave the whole original behind.
+ * Pages without marks that still hold content of a marked page. Carriers have it
+ * out of sight: tools that split sheets or crop pages leave the whole original
+ * behind. Others show a picture that a mark touches.
  */
-function findCarriers(
-  document: PDFDocument,
-  boxes: ReadonlyMap<number, DisplayedBox[]>,
-  outside: ReadonlyMap<number, string>,
-  removed: RemovedText,
-): Set<number> {
+function findCarriers(document: PDFDocument, boxes: ReadonlyMap<number, DisplayedBox[]>, unseen: ReadonlyMap<number, UnseenText>, removed: RemovedText) {
   const carriers = new Set<number>();
+  const repeating = new Set<number>();
   const drawings = new Map<number, PageDrawing>();
   const drawingOf = (index: number) => {
     const drawing = drawings.get(index) ?? drawnObjects(document.getPage(index));
@@ -88,17 +112,40 @@ function findCarriers(
     return { contents, touched: touched.map(([stream]) => stream) };
   });
   const touched = marked.flatMap((page) => page.touched);
+  const shapes = touched.flatMap((stream) => sharedShapes(document, stream) ?? []);
+  const isSame = (a: PDFStream, b: PDFStream) => a === b || sameData(a.getContents(), b.getContents());
   for (let index = 0; index < document.getPageCount(); index += 1) {
     if (boxes.has(index)) continue;
     const { contents, objects } = drawingOf(index);
     const sharesContent = marked.some((page) => [...page.contents].some((stream) => contents.has(stream)));
-    const hidesObject = [...objects].some(([stream, { isPartlyHidden }]) =>
-      isPartlyHidden && touched.some((other) => other === stream || sameData(other.getContents(), stream.getContents())));
-    const hidesText =
-      removed.isQuotedIn(outside.get(index) ?? "") || alternativeTexts(document, document.getPage(index)).some((text) => removed.isQuotedIn(text));
-    if (sharesContent || hidesObject || hidesText) carriers.add(index);
+    const shared = [...objects].filter(([stream]) => touched.some((other) => isSame(other, stream)));
+    const sharesShapes = [...objects.keys()].some((stream) => {
+      const own = sharedShapes(document, stream);
+      return own !== undefined && shapes.some((other) => isSame(other, own));
+    });
+    if (sharesContent || sharesShapes || shared.some(([, { isPartlyHidden }]) => isPartlyHidden) || removed.isQuotedIn(unseen.get(index)?.outside ?? "")) {
+      carriers.add(index);
+    } else if (shared.some(([stream]) => isImage(document, stream))) repeating.add(index);
   }
-  return carriers;
+  return { carriers, repeating };
+}
+
+/** Takes out notes that mention removed content, also in a drawing that is not shown. Returns their pages. */
+function removeNotes(document: PDFDocument, unseen: ReadonlyMap<number, UnseenText>, removed: RemovedText): Set<number> {
+  const pages = new Set<number>();
+  for (const [index, { annotations }] of unseen) {
+    const page = document.getPage(index);
+    let position = -1;
+    keepAnnotations(page, ({ dict, kind }) => {
+      position += 1;
+      // Fields become part of the page if they are visible, and disappear if not.
+      if (PAYLOAD_KINDS.has(kind)) return true;
+      if (![annotations[position] ?? "", ...textsIn(document, dict)].some((text) => removed.isMentionedIn(text))) return true;
+      pages.add(index);
+      return false;
+    });
+  }
+  return pages;
 }
 
 /** Keeps the children of a bookmark that is left out. */
@@ -110,22 +157,16 @@ function filterBookmarks(bookmarks: readonly Bookmark[], keep: (bookmark: Bookma
 }
 
 interface Losses {
-  readonly notes: Set<number>;
   readonly fields: Set<number>;
   readonly undrawn: Set<number>;
 }
 
-/** Removes what a kept page does not need, and notes that mention the removed content. */
-function cleanPage(page: PDFPage, index: number, removed: RemovedText, losses: Losses): void {
+/** Removes what a kept page does not need. */
+function cleanPage(page: PDFPage, index: number, losses: Losses): void {
   const { undrawn, drawn } = flattenAnnotations(page, ({ kind }) => kind === "Widget");
   if (drawn > 0) losses.fields.add(index);
   if (undrawn.length > 0) losses.undrawn.add(index);
-  keepAnnotations(page, ({ dict, kind }) => {
-    if (PAYLOAD_KINDS.has(kind)) return false;
-    if (!textsIn(page.doc, dict).some((text) => removed.isQuotedIn(text))) return true;
-    losses.notes.add(index);
-    return false;
-  });
+  keepAnnotations(page, ({ kind }) => !PAYLOAD_KINDS.has(kind));
   EXTRA_PAGE_KEYS.forEach((key) => page.node.delete(PDFName.of(key)));
 }
 
@@ -150,8 +191,9 @@ export default defineOperation(
     const total = source.getPageCount();
     validatePageIndices(areas.map(({ pageIndex }) => pageIndex), total);
     const scale = dpi / POINTS_PER_INCH;
+    const hasFiles = hasAttachments(source, "everywhere");
 
-    const { boxes, texts, removed, withoutText, images, linked, target, copyWarnings } = await withPdfReader(file, async (reader) => {
+    const { boxes, texts, shown, removed, withoutText, images, linked, repeating, notes, losses, target, copyWarnings } = await withPdfReader(file, async (reader) => {
       const report = (key: "redact.reading" | "redact.progress", page: number, count: number, from: number, to: number) =>
         context.progress({ phase: "processing", fraction: from + ((to - from) * page) / count, message: message(key, { page, total: count }) });
       const sizes: PageSize[] = [];
@@ -165,8 +207,10 @@ export default defineOperation(
       }
       const { removed, withoutText } = collectRemoved(source, boxes, texts);
       const unmarked = source.getPageIndices().filter((index) => !boxes.has(index));
-      const outside = removed.isEmpty ? new Map<number, string>() : await readOutsideText(file, unmarked, context.signal);
-      const linked = findCarriers(source, boxes, outside, removed);
+      const isSearchable = !removed.isEmpty || removed.hasShort;
+      const unseen = isSearchable ? await readUnseenText(file, unmarked, context.signal) : new Map<number, UnseenText>();
+      const notes = removeNotes(source, unseen, removed);
+      const { carriers: linked, repeating } = findCarriers(source, boxes, unseen, removed);
 
       const images = new Map<number, PageImage>();
       const addImages = async (indices: readonly number[]) => {
@@ -179,21 +223,36 @@ export default defineOperation(
       await addImages([...boxes.keys(), ...linked].sort((a, b) => a - b));
       for (;;) {
         const { target, warnings } = await assemble(source, images);
+        const losses: Losses = { fields: new Set(), undrawn: new Set() };
+        const kept = source.getPageIndices().filter((index) => !images.has(index));
+        kept.forEach((index) => cleanPage(target.getPage(index), index, losses));
         // Such a page may still hold content of the others, so it cannot be kept as it is.
-        const unclear = [...new Set(warnings.filter(({ code }) => code === "unused-resources-kept").map(({ pageIndex }) => pageIndex))];
-        if (unclear.length === 0) return { boxes, texts, removed, withoutText, images, linked, target, copyWarnings: warnings };
+        const unclear = new Set(warnings.filter(({ code }) => code === "unused-resources-kept").map(({ pageIndex }) => pageIndex));
+        for (const index of kept) if (holdsRemoved(unseenContent(target, target.getPage(index)), removed)) unclear.add(index);
+        const { unsafe, rewritten } = cleanFonts(target, kept);
+        unsafe.forEach((index) => unclear.add(index));
+        let shown = new Map<number, string>();
+        if (unclear.size === 0 && kept.length > 0) {
+          const bytes = await target.save({ addDefaultPage: false, updateFieldAppearances: false });
+          const draft: InputFile = { ...file, blob: new Blob([bytes as Uint8Array<ArrayBuffer>], { type: "application/pdf" }) };
+          const isComparable = (index: number) => !losses.fields.has(index) && !losses.undrawn.has(index) && !notes.has(index);
+          const compared = await findChangedPages(
+            file, draft, { texts: texts.map(({ rest }) => rest), kept, withFields: losses.fields, fonts: rewritten }, isComparable, context.signal,
+          );
+          compared.changed.forEach((index) => unclear.add(index));
+          shown = compared.texts;
+        }
+        if (unclear.size === 0) {
+          return { boxes, texts, shown, removed, withoutText, images, linked, repeating, notes, losses, target, copyWarnings: warnings };
+        }
         unclear.forEach((index) => linked.add(index));
-        await addImages(unclear);
+        await addImages([...unclear]);
       }
     });
 
-    const losses: Losses = { notes: new Set(), fields: new Set(), undrawn: new Set() };
-    target.getPages().forEach((page, index) => {
-      if (!images.has(index)) cleanPage(page, index, removed, losses);
-    });
     const allBookmarks = readBookmarks(source);
     const keepBookmark = ({ title, uri = "", pageIndex }: Bookmark) =>
-      !removed.isQuotedIn(title) && !removed.isQuotedIn(uri) && !(pageIndex !== null && withoutText.includes(pageIndex));
+      !removed.isMentionedIn(title) && !removed.isMentionedIn(uri) && !(pageIndex !== null && withoutText.includes(pageIndex));
     const bookmarks = filterBookmarks(allBookmarks, keepBookmark);
     writeBookmarks(target, bookmarks);
     await clearDetails(target);
@@ -212,14 +271,19 @@ export default defineOperation(
     warnPages("redact.warning.images", boxes.keys());
     warnPages("redact.warning.linked-pages", linked);
     warnPages("redact.warning.resolution", [...images].filter(([, image]) => image.scale < scale).map(([index]) => index));
-    warnPages("redact.warning.repeated", texts.flatMap(({ rest }, index) => (removed.isRepeatedIn(rest) ? [index] : [])));
+    // Kept pages also show what their form fields hold, and images what their notes say.
+    const drawnNotes = new Set([...notes].filter((index) => images.has(index)));
+    warnPages("redact.warning.repeated", texts.flatMap(({ rest }, index) => (removed.isRepeatedIn(shown.get(index) ?? rest) || drawnNotes.has(index) ? [index] : [])));
+    warnPages("redact.warning.same-picture", [...repeating].filter((index) => !images.has(index)));
     warnPages("redact.warning.no-text", withoutText);
     if (someBookmark(allBookmarks, (bookmark) => !keepBookmark(bookmark))) warnings.push(message("redact.warning.bookmarks"));
-    warnPages("redact.warning.notes", losses.notes);
-    if (hasAttachments(source, "everywhere")) warnings.push(message("redact.warning.attachments"));
+    if (someBookmark(bookmarks, ({ title }) => removed.isSimilarTo(title))) warnings.push(message("redact.warning.similar-bookmarks"));
+    if (removed.hasShort) warnings.push(message("redact.warning.short-text"));
+    warnPages("redact.warning.notes", [...notes].filter((index) => !drawnNotes.has(index)));
+    if (hasFiles) warnings.push(message("redact.warning.attachments"));
     warnPages("redact.warning.fields", losses.fields);
     warnPages("redact.warning.undrawn-fields", losses.undrawn);
-    if (removed.isQuotedIn(outputName.replace(/\.pdf$/i, ""))) warnings.push(message("redact.warning.file-name"));
+    if (removed.isMentionedIn(outputName.replace(/\.pdf$/i, ""))) warnings.push(message("redact.warning.file-name"));
     warnPages("redact.warning.links", copyWarnings.filter(({ code }) => code === "link-target-removed").map(({ pageIndex }) => pageIndex));
     if (source.catalog.has(PDFName.of("OCProperties"))) warnings.push(coreMessage("core.copy.layers-removed"));
     return { files, warnings };

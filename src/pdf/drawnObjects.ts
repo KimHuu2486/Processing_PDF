@@ -23,6 +23,8 @@ const name = (value: string) => PDFName.of(value);
 const IDENTITY: Matrix = [1, 0, 0, 1, 0, 0];
 const MAX_DEPTH = 16;
 const MAX_DRAWN = 20_000;
+/** Finer than anyone can see. */
+const MAX_PIXELS_PER_POINT = 25;
 /** Images are often placed a little beyond the page on purpose. */
 const TOLERANCE = 1;
 
@@ -43,6 +45,15 @@ interface State {
   readonly matrix: Matrix;
   /** Undefined once content was clipped to a shape that is not a box. */
   readonly clip: PdfBox | undefined;
+  /** True if content is drawn see-through or through a mask. */
+  readonly isFaint: boolean;
+}
+
+/** The smallest box around both. */
+function around(a: PdfBox | undefined, b: PdfBox): PdfBox {
+  if (!a) return b;
+  const [x, y] = [Math.min(a.x, b.x), Math.min(a.y, b.y)];
+  return { x, y, width: Math.max(a.x + a.width, b.x + b.width) - x, height: Math.max(a.y + a.height, b.y + b.height) - y };
 }
 
 /**
@@ -82,6 +93,10 @@ export function drawnObjects(page: PDFPage): PageDrawing {
     }
   };
 
+  const numberOf = (value: PDFObject | undefined) => {
+    const number = resolve(context, value);
+    return number instanceof PDFNumber ? number.asNumber() : undefined;
+  };
   const numbers = (value: PDFObject | undefined, count: number): number[] | undefined => {
     const list = resolve(context, value);
     if (!(list instanceof PDFArray) || list.size() !== count) return undefined;
@@ -90,11 +105,32 @@ export function drawnObjects(page: PDFPage): PageDrawing {
   };
 
   let drawn = 0;
+  const images: { entry: DrawnObject; box: PdfBox }[] = [];
+  /** What is painted now can hide the images below it. */
+  const coverImages = (box: PdfBox) => {
+    for (const image of images) if (boxesOverlap(image.box, box)) image.entry.isPartlyHidden = true;
+  };
+  const isFaint = (stateDict: PDFDict, before: boolean): boolean => {
+    let faint = before;
+    for (const key of ["ca", "CA"]) {
+      const alpha = resolve(context, stateDict.get(name(key)));
+      if (alpha instanceof PDFNumber) faint = alpha.asNumber() < 1;
+    }
+    const mode = nameText(resolve(context, stateDict.get(name("BM"))));
+    return faint || (mode !== undefined && mode !== "Normal" && mode !== "Compatible") || dictOf(stateDict.get(name("SMask"))) !== undefined;
+  };
   const follow = (bytes: Uint8Array, resources: PDFDict | undefined, start: State, active: readonly PDFStream[]): void => {
     let state = start;
     const saved: State[] = [];
     let path: PdfBox | "other" | undefined;
     let clips = false;
+    /** Around everything the path touches. */
+    let bounds: PdfBox | undefined;
+    const reach = (coordinates: readonly number[]) => {
+      for (let index = 0; index + 1 < coordinates.length; index += 2) {
+        bounds = around(bounds, transformBox(state.matrix, { x: coordinates[index], y: coordinates[index + 1], width: 0, height: 0 }));
+      }
+    };
     const values = (operands: readonly Operand[], count: number) => {
       const list = operands.slice(-count).map((operand) => (operand.kind === "number" ? operand.value : NaN));
       if (list.length !== count || list.some(Number.isNaN)) throw new Error("Unexpected operands");
@@ -116,17 +152,33 @@ export function drawnObjects(page: PDFPage): PageDrawing {
           const isUpright = (state.matrix[1] === 0 && state.matrix[2] === 0) || (state.matrix[0] === 0 && state.matrix[3] === 0);
           const box = { x: Math.min(x, x + width), y: Math.min(y, y + height), width: Math.abs(width), height: Math.abs(height) };
           path = path || !isUpright ? "other" : transformBox(state.matrix, box);
+          bounds = around(bounds, transformBox(state.matrix, box));
           break;
         }
         case "m": case "l": case "c": case "v": case "y":
           path = "other";
+          reach(values(operands, operator === "c" ? 6 : operator === "m" || operator === "l" ? 2 : 4));
+          break;
+        case "gs": {
+          const operand = operands.at(-1);
+          const list = dictOf(resources?.get(name("ExtGState")));
+          const key = operand?.kind === "name" ? list?.keys().find((item) => nameText(item) === operand.value) : undefined;
+          const chosen = dictOf(key && list?.get(key));
+          if (chosen) state = { ...state, isFaint: isFaint(chosen, state.isFaint) };
+          break;
+        }
+        case "sh":
+          if (state.clip) coverImages(state.clip);
+          else images.forEach(({ entry }) => (entry.isPartlyHidden = true));
           break;
         case "W": case "W*":
           clips = true;
           break;
         case "n": case "f": case "F": case "f*": case "S": case "s": case "B": case "B*": case "b": case "b*":
           if (clips && path) state = { ...state, clip: path === "other" || !state.clip ? undefined : intersect(state.clip, path) };
+          if (bounds && !["n", "S", "s"].includes(operator)) coverImages(state.clip ? intersect(state.clip, bounds) : bounds);
           path = undefined;
+          bounds = undefined;
           clips = false;
           break;
         case "Do": {
@@ -146,13 +198,21 @@ export function drawnObjects(page: PDFPage): PageDrawing {
             matrix = combineMatrices((numbers(stream.dict.get(name("Matrix")), 6) ?? IDENTITY) as unknown as Matrix, matrix);
           }
           const placed = transformBox(matrix, box);
-          record(stream, placed, !state.clip || !isInside(placed, state.clip));
+          let hidden = !state.clip || !isInside(placed, state.clip) || state.isFaint;
+          if (!isForm) {
+            const pixels = (numberOf(stream.dict.get(name("Width"))) ?? 0) * (numberOf(stream.dict.get(name("Height"))) ?? 0);
+            hidden ||= pixels > placed.width * placed.height * MAX_PIXELS_PER_POINT ** 2;
+            coverImages(placed);
+          }
+          record(stream, placed, hidden);
+          const entry = objects.get(stream);
+          if (!isForm && entry) images.push({ entry, box: placed });
           if (!isForm || active.includes(stream)) break;
           if (active.length >= MAX_DEPTH) throw new Error("Drawings nested too deeply");
           follow(
             decodeStream(context, stream).bytes,
             dictOf(stream.dict.get(name("Resources"))) ?? resources,
-            { matrix, clip: state.clip && intersect(state.clip, placed) },
+            { matrix, clip: state.clip && intersect(state.clip, placed), isFaint: state.isFaint },
             [...active, stream],
           );
         }
@@ -167,7 +227,7 @@ export function drawnObjects(page: PDFPage): PageDrawing {
   );
   try {
     const bytes = join(contents.map((stream) => decodeStream(context, stream).bytes), [10]);
-    follow(bytes, resources, { matrix: IDENTITY, clip: visibleBox(page) }, []);
+    follow(bytes, resources, { matrix: IDENTITY, clip: visibleBox(page), isFaint: false }, []);
   } catch {
     recordAll(resources);
   }
