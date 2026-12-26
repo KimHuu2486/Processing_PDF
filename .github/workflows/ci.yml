@@ -22,6 +22,10 @@ jobs:
   changes:
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      contents: read
+      # To find the last commit of main that passed.
+      actions: read
     outputs:
       web: ${{ steps.find.outputs.web }}
       backend: ${{ steps.find.outputs.backend }}
@@ -33,9 +37,14 @@ jobs:
       - id: find
         env:
           EVENT: ${{ github.event_name }}
-          BEFORE: ${{ github.event.before }}
+          REF: ${{ github.ref }}
+          GH_TOKEN: ${{ github.token }}
         # No pipe: it would hide a failure, and every job would be skipped as if nothing had changed.
         run: |
+          if [[ $REF == refs/heads/main ]]; then
+            PASSED=$(gh run list --workflow ci.yml --branch main --status success --limit 1 --json headSha --jq '.[].headSha')
+            export PASSED
+          fi
           bash .github/scripts/changes.sh >> "$GITHUB_OUTPUT"
           cat "$GITHUB_OUTPUT"
 

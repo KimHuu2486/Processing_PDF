@@ -20,11 +20,13 @@ test("CI checks every push and pull request, and browsers only outside a push", 
   expect(ci).toContain('bash .github/scripts/changes.sh >> "$GITHUB_OUTPUT"\n');
 });
 
-test("a pull request checks everything, and so does a push with an unknown start", () => {
+test("a pull request checks everything, and so does main without a commit that passed", () => {
   const changes = (env: Record<string, string>) =>
     execFileSync("bash", [".github/scripts/changes.sh"], { env: { ...process.env, ...env }, encoding: "utf8" });
   expect(changes({ EVENT: "pull_request" })).toBe("web=true\nbackend=true\n");
-  expect(changes({ EVENT: "push", BEFORE: "1".repeat(40) })).toBe("web=true\nbackend=true\n");
+  for (const PASSED of ["", "1".repeat(40)]) {
+    expect(changes({ EVENT: "push", REF: "refs/heads/main", PASSED })).toBe("web=true\nbackend=true\n");
+  }
 });
 
 test("Render deploys main only after the checks", () => {

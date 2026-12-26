@@ -120,7 +120,8 @@ The container runs as root, so the copy ends up with root-owned files; add
 | Push that changes the backend | `backend` |
 | Pull request or manual run | All of them |
 
-`.github/scripts/changes.sh` decides what a push changed. Browsers and the real backend are tried only
+`.github/scripts/changes.sh` decides what a push changed: on `main` since the last commit that passed,
+on a branch since it left `main`. Browsers and the real backend are tried only
 in a pull request or a manual run.
 
 | Job | Content |
