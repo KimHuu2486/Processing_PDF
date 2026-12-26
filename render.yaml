@@ -1,5 +1,6 @@
 # Render Blueprint: the web app as a static site and the backend as one free Docker service.
-# Nothing here costs money or deploys by itself. See docs/DEPLOYMENT.md.
+# Nothing here costs money. A commit on main deploys the service whose files it changes, once CI has
+# passed. See docs/DEPLOYMENT.md.
 services:
   - type: web
     name: pdf-tools-kimhuu
@@ -7,7 +8,20 @@ services:
     runtime: static
     buildCommand: npm ci && npm run build
     staticPublishPath: ./dist
-    autoDeployTrigger: "off"
+    autoDeployTrigger: checksPass
+    buildFilter:
+      paths:
+        - src/**
+        - public/**
+        - index.html
+        - package.json
+        - package-lock.json
+        - vite.config.ts
+        - tsconfig*.json
+      ignoredPaths:
+        - src/**/*.test.ts
+        - src/**/*.test.tsx
+        - src/test/**
     previews:
       generation: "off"
     envVars:
@@ -45,7 +59,14 @@ services:
     dockerContext: ./backend
     dockerfilePath: ./backend/Dockerfile
     healthCheckPath: /health
-    autoDeployTrigger: "off"
+    autoDeployTrigger: checksPass
+    # What the image is made of.
+    buildFilter:
+      paths:
+        - backend/app/**
+        - backend/requirements.txt
+        - backend/Dockerfile
+        - backend/.dockerignore
     previews:
       generation: "off"
     envVars:

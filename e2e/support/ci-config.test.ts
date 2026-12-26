@@ -24,3 +24,8 @@ test("a pull request checks everything, and so does a push with an unknown start
   expect(changes({ EVENT: "pull_request" })).toBe("web=true\nbackend=true\n");
   expect(changes({ EVENT: "push", BEFORE: "1".repeat(40) })).toBe("web=true\nbackend=true\n");
 });
+
+test("Render deploys main only after the checks", () => {
+  const triggers = [...read("render.yaml").matchAll(/autoDeployTrigger: (\S+)/g)].map(([, value]) => value);
+  expect(triggers).toEqual(["checksPass", "checksPass"]);
+});

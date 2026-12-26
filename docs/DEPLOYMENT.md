@@ -8,8 +8,16 @@ that a browser cannot do well.
 | Browser only | Render static site | none | All that run in the browser |
 | With server | Render static site | Render free web service | All |
 
-`render.yaml` describes both services. It has no paid resource, and automatic deployments and previews
-are off, so each deployment is started by hand.
+`render.yaml` describes both services. It has no paid resource, and previews are off.
+
+## Automatic deployment
+
+Render deploys a commit on `main` once all its CI checks have passed. A service is deployed only when
+the commit changes a file in its `buildFilter`, so documentation, tests and workflows deploy nothing.
+
+- To keep a commit from being deployed, put `[skip render]` in its message.
+- A push to `main` is not tried in real browsers. Open a pull request for a change that needs that.
+- When a deployment is missing, start it with **Manual Deploy > Deploy latest commit**.
 
 ## Variables
 
@@ -58,8 +66,8 @@ build the web app again.
 9. Leave the backend alone for 15 minutes and run a tool again. The app shows that the server is
    starting and sends the file once it is ready.
 
-For a later version, start a deployment of each service by hand. Deploy the backend first when both
-changed.
+A later version is deployed by itself. When a change needs both services, keep the backend compatible
+with the earlier web app: the two deployments do not finish together.
 
 ## What the free plan means
 
@@ -68,7 +76,7 @@ changed.
 | The service stops after 15 minutes without requests and needs about a minute to start | The app wakes it when somebody opens the site, and again when a user picks a file for a server tool, and shows the wait. Do not keep it awake with a scheduled request: that uses nearly all free hours |
 | 750 hours a month for all free services of the workspace | Enough for one service that sleeps between uses |
 | 5 GB of outgoing traffic a month, shared by the web app and the backend | The backend sends at most 100 MiB of results a day across all addresses. That is about 3.3 GB a month; the rest is for the web app |
-| 500 build minutes a month | Building the image takes several minutes. This is one reason why automatic deployments are off |
+| 500 build minutes a month | Building the image takes several minutes. This is why each service is deployed only when its files change |
 | 0.1 CPU and 512 MB of memory | One job runs at a time, two may wait. A long conversion can take minutes |
 | Render may restart the service at any time | A running job is lost, and the app asks the user to start again |
 | No permanent disk | Nothing is lost: files are deleted after each job anyway |
