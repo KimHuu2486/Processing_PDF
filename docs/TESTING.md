@@ -111,11 +111,23 @@ The container runs as root, so the copy ends up with root-owned files; add
 
 ## CI
 
-`ci.yml` runs once for each push to a pull request or to `main`, and a newer push cancels the older run.
+`ci.yml` runs for every push and pull request, and a newer push to a branch cancels the older run.
+
+| Event | Jobs |
+|---|---|
+| Push that changes only documentation | `changes` |
+| Push that changes the web app, the tests or the workflows | `check`, `unit` |
+| Push that changes the backend | `backend` |
+| Pull request or manual run | All of them |
+
+`.github/scripts/changes.sh` decides what a push changed. Browsers and the real backend are tried only
+in a pull request or a manual run.
 
 | Job | Content |
 |---|---|
-| `check` | Typecheck, lint, production build, unit tests |
+| `changes` | Says which parts a push changed |
+| `check` | Typecheck, lint, production build |
+| `unit` | Unit tests, in two halves |
 | `browsers (chromium)` | The app on desktop and phone size |
 | `browsers (firefox-webkit)` | The app in the other two browsers |
 | `server` | Operations in real browsers, then the server tools against the backend container |

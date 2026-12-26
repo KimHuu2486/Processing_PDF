@@ -1,20 +1,44 @@
 name: CI
 
+# A push checks what it changed, as fast as possible. A pull request and a manual run check everything,
+# in real browsers too. Render deploys main once these checks have passed.
 on:
+  push:
+    branches: ["**"]
   pull_request:
   workflow_dispatch:
-  push:
-    branches: [main]
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
+  # A newer push to a branch cancels the older run. On main every commit keeps its own run: a
+  # cancelled one would leave its changes undeployed when the next commit touches other files.
+  group: ci-${{ github.event_name }}-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}
   cancel-in-progress: true
 
 jobs:
+  # Always runs, so that every commit has a check that Render can wait for.
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      web: ${{ steps.find.outputs.web }}
+      backend: ${{ steps.find.outputs.backend }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - id: find
+        env:
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+        run: .github/scripts/changes.sh | tee -a "$GITHUB_OUTPUT"
+
   check:
+    needs: changes
+    if: needs.changes.outputs.web == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -37,21 +61,45 @@ jobs:
       - name: Production build
         run: npm run build
 
+      # For the browser tests.
       - name: Upload dist
+        if: github.event_name != 'push'
         uses: actions/upload-artifact@v7
         with:
           name: dist
           path: dist
           if-no-files-found: error
 
+  unit:
+    needs: changes
+    if: needs.changes.outputs.web == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    name: unit (${{ matrix.shard }}/2)
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
       - name: Install PDF validators
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends qpdf poppler-utils
 
       - name: Unit tests
-        run: npm test
+        run: npm test -- --shard=${{ matrix.shard }}/2
 
   browsers:
     needs: check
+    if: github.event_name != 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:
@@ -101,6 +149,7 @@ jobs:
           retention-days: 7
 
   server:
+    if: github.event_name != 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -139,6 +188,8 @@ jobs:
           retention-days: 7
 
   backend:
+    needs: changes
+    if: needs.changes.outputs.backend == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:

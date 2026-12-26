@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 
 import { expect, test } from "@playwright/test";
@@ -10,8 +11,16 @@ test("Dependabot watches the web app, the backend, its image and the workflows",
   expect(watched.sort()).toEqual(["docker /backend", "github-actions /", "npm /", "pip /backend"]);
 });
 
-test("CI checks pull requests and main", () => {
+test("CI checks every push and pull request, and browsers only outside a push", () => {
   const ci = read(".github/workflows/ci.yml");
+  expect(ci).toContain('push:\n    branches: ["**"]');
   expect(ci).toContain("pull_request:");
-  expect(ci).toMatch(/push:\n\s+branches: \[main\]/);
+  expect(ci.match(/if: github\.event_name != 'push'/g)).toHaveLength(3);
+});
+
+test("a pull request checks everything, and so does a push with an unknown start", () => {
+  const changes = (env: Record<string, string>) =>
+    execFileSync(".github/scripts/changes.sh", { env: { ...process.env, ...env }, encoding: "utf8" });
+  expect(changes({ EVENT: "pull_request" })).toBe("web=true\nbackend=true\n");
+  expect(changes({ EVENT: "push", BEFORE: "1".repeat(40) })).toBe("web=true\nbackend=true\n");
 });
