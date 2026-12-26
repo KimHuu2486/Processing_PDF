@@ -63,6 +63,11 @@ const WAKE_LIMIT_MS = 120 * SECOND;
 const MAX_WAKE_PAUSE_MS = 5 * SECOND;
 /** The server sleeps after 15 minutes without requests. */
 const AWAKE_MS = 5 * 60 * SECOND;
+/**
+ * Asked until the server is awake. Not `/health`: EasyPrivacy, which Brave and many content blockers
+ * use, blocks that address on onrender.com.
+ */
+const WAKE_PATH = "/v1/capabilities";
 /** One attempt of a small request. Uploads and downloads have their own limits. */
 const REQUEST_TIMEOUT_MS = 20 * SECOND;
 /** Longer than the server's own limit, so that its answer comes first. */
@@ -244,7 +249,7 @@ export function createServerTransport({ origin, blocked }: ServerTransportOption
     for (let attempt = 0; ; attempt += 1) {
       try {
         // While it starts, the host answers with a page of its own or not at all.
-        if ((await getJson("/health", signal)).status === "ok") {
+        if (Array.isArray((await getJson(WAKE_PATH, signal)).tools)) {
           awakeUntil = Date.now() + AWAKE_MS;
           return;
         }
@@ -302,7 +307,7 @@ export function createServerTransport({ origin, blocked }: ServerTransportOption
   }
 
   async function checkTool(tool: string, file: InputFile, signal: AbortSignal): Promise<Capabilities> {
-    capabilities ??= (await getJson("/v1/capabilities", signal)) as unknown as Capabilities;
+    capabilities ??= (await getJson(WAKE_PATH, signal)) as unknown as Capabilities;
     const offered = capabilities.tools.find(({ id }) => id === tool);
     if (capabilities.retentionSeconds > MAX_KEPT_MINUTES * 60) {
       throw new Problem("tool-unavailable", { diagnostic: "The server keeps files longer than promised" });

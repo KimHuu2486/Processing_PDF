@@ -36,7 +36,7 @@ test("nothing is sent before the user agrees, and refusing sends nothing", async
   await expect(dialog).toContainText("chậm nhất sau 10 phút");
   await dialog.getByRole("button", { name: "Hủy" }).click();
   await expect(button(page, "Sửa tệp")).toBeVisible();
-  expect(traffic.calls.filter((call) => call !== "GET /health")).toEqual([]);
+  expect(traffic.calls.filter((call) => call !== "GET /v1/capabilities")).toEqual([]);
 });
 
 test("the home page and the browser tools never contact the server", async ({ page, traffic }) => {
@@ -55,10 +55,10 @@ test("Local-only mode hides the tools and contacts nobody", async ({ page, traff
   await expect(page.getByRole("link", { name: /Sửa tệp lỗi/ })).toHaveCount(0);
   await page.goto("./#/repair");
   await expect(page.getByText(/Công cụ này cần tải tệp lên/)).toBeVisible();
-  const blocked = await page.evaluate((url) => fetch(url).then(() => false, () => true), `${API_ORIGIN}/health`);
+  const blocked = await page.evaluate((url) => fetch(url).then(() => false, () => true), `${API_ORIGIN}/v1/capabilities`);
   expect(blocked).toBe(true);
   // The browser may announce the blocked attempt above, but it never leaves.
-  expect(traffic.calls.filter((call) => call !== "GET /health")).toEqual([]);
+  expect(traffic.calls.filter((call) => call !== "GET /v1/capabilities")).toEqual([]);
 });
 
 test("a server that does not answer is waited for, and the file stays here", async ({ page, server, traffic }) => {

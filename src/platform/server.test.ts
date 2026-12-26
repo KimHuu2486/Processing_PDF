@@ -44,7 +44,6 @@ interface Call { method: string; path: string; init: RequestInit }
 function fakeServer(answers: Record<string, Answer[]>) {
   const calls: Call[] = [];
   const queues: Record<string, Answer[]> = {
-    "GET /health": [() => json({ status: "ok" })],
     "GET /v1/capabilities": [() => capabilities()],
     [`GET ${JOB}`]: [() => succeeded()],
     [`GET ${JOB}/result`]: [() => new Response("result")],
@@ -153,7 +152,7 @@ describe("a job on the server", () => {
     expect(output?.files[0].name).toBe("out.pdf");
     expect(output?.notes).toEqual([{ key: "report", params: { pages: 3, found: 1 } }]);
     expect(server.calls.map(({ method, path }) => `${method} ${path}`)).toEqual([
-      "GET /health", "GET /v1/capabilities", `GET ${JOB}`, `GET ${JOB}`, `GET ${JOB}`, `GET ${JOB}/result`,
+      "GET /v1/capabilities", "GET /v1/capabilities", `GET ${JOB}`, `GET ${JOB}`, `GET ${JOB}`, `GET ${JOB}/result`,
     ]);
     expect(FakeUpload.sent).toHaveLength(1);
     expect(seen.map(({ phase }) => phase)).toEqual(["waking", "uploading", "uploading", "queued", "processing", "saving"]);
@@ -244,7 +243,7 @@ describe("the screen", () => {
 describe("a sleeping server", () => {
   it("is asked again until it answers, and only then gets the file", async () => {
     const server = fakeServer({
-      "GET /health": [offline, () => new Response("<html>starting</html>"), () => new Response("", { status: 503 }), () => json({ status: "ok" })],
+      "GET /v1/capabilities": [offline, () => new Response("<html>starting</html>"), () => new Response("", { status: 503 }), () => capabilities()],
     });
     const { start, seen } = setup();
     const job = start();
@@ -254,11 +253,18 @@ describe("a sleeping server", () => {
     expect(seen).toEqual([{ phase: "waking", fraction: null, startedAt: begun }]);
     await vi.advanceTimersByTimeAsync(10_000);
     await expect(job).resolves.toBeDefined();
-    expect(server.count("/health")).toBe(4);
+    expect(server.count("/v1/capabilities")).toBe(5);
+  });
+
+  it("is woken through an address that content blockers let pass", async () => {
+    const server = fakeServer({ "GET /health": [offline] });
+    const { finish } = setup();
+    expect((await finish()).output).toBeDefined();
+    expect(server.count("/health")).toBe(0);
   });
 
   it("is given up after two minutes, without an upload", async () => {
-    fakeServer({ "GET /health": [offline] });
+    fakeServer({ "GET /v1/capabilities": [offline] });
     const { error } = await setup().finish();
     expect(error?.info).toMatchObject({ server: "unreachable", retryable: true });
     expect(FakeUpload.sent).toHaveLength(0);
@@ -266,49 +272,48 @@ describe("a sleeping server", () => {
 
   it("is waited for again when it stopped since it last answered", async () => {
     const { calls } = fakeServer({
-      "GET /health": [() => json({ status: "ok" }), offline, () => json({ status: "ok" })],
-      "GET /v1/capabilities": [offline, () => capabilities()],
+      "GET /v1/capabilities": [() => capabilities(), offline, offline, () => capabilities()],
     });
     const { transport, finish, seen } = setup();
     transport.prewarm();
     await vi.advanceTimersByTimeAsync(0);
     expect((await finish()).output).toBeDefined();
     expect(calls.slice(0, 5).map(({ path }) => path)).toEqual([
-      "/health", "/v1/capabilities", "/health", "/health", "/v1/capabilities",
+      "/v1/capabilities", "/v1/capabilities", "/v1/capabilities", "/v1/capabilities", "/v1/capabilities",
     ]);
     expect(seen[0].phase).toBe("waking");
     expect(FakeUpload.sent).toHaveLength(1);
   });
 
   it("is woken ahead of a job, which then joins the same attempt", async () => {
-    const server = fakeServer({ "GET /health": [offline, () => json({ status: "ok" })] });
+    const server = fakeServer({ "GET /v1/capabilities": [offline, () => capabilities()] });
     const { transport, start } = setup();
     transport.prewarm();
     await vi.advanceTimersByTimeAsync(500);
     const job = start();
     await vi.advanceTimersByTimeAsync(5_000);
     await job;
-    expect(server.count("/health")).toBe(2);
+    expect(server.count("/v1/capabilities")).toBe(3);
   });
 
   it("is left alone when the tool is closed", async () => {
-    const server = fakeServer({ "GET /health": [offline] });
+    const server = fakeServer({ "GET /v1/capabilities": [offline] });
     const leave = setup().transport.prewarm();
     await vi.advanceTimersByTimeAsync(500);
     leave();
     await vi.advanceTimersByTimeAsync(60_000);
-    expect(server.count("/health")).toBe(1);
+    expect(server.count("/v1/capabilities")).toBe(1);
   });
 
   it("is never contacted in Local-only Mode, nor after it is turned on", async () => {
-    const server = fakeServer({ "GET /health": [offline] });
+    const server = fakeServer({ "GET /v1/capabilities": [offline] });
     const { transport, policy } = setup();
     transport.prewarm();
     await vi.advanceTimersByTimeAsync(500);
     policy.setLocalOnly(true);
     transport.prewarm();
     await vi.advanceTimersByTimeAsync(60_000);
-    expect(server.count("/health")).toBe(1);
+    expect(server.count("/v1/capabilities")).toBe(1);
   });
 
   it("is not asked again right after a job", async () => {
@@ -321,8 +326,8 @@ describe("a sleeping server", () => {
     const second = start();
     await vi.advanceTimersByTimeAsync(5_000);
     await second;
-    expect(server.count("/health")).toBe(1);
-    expect(server.count("/v1/capabilities")).toBe(1);
+    // Once to wake it, once for its tools.
+    expect(server.count("/v1/capabilities")).toBe(2);
   });
 });
 

@@ -4,8 +4,8 @@ The backend is optional. Tools that run in the browser never contact it. All res
 
 ## Flow
 
-1. `GET /health` until the service answers.
-2. `GET /v1/capabilities` for tools, limits and times.
+1. `GET /v1/capabilities` until the service answers.
+2. Read tools, limits and times from that answer.
 3. `POST /v1/jobs/{tool}` with the file. Keep `jobId` and `token`.
 4. `GET /v1/jobs/{id}` every `pollSeconds`.
 5. `GET /v1/jobs/{id}/result` once the status is `succeeded`.
@@ -18,6 +18,9 @@ Requests for a job need `Authorization: Bearer <token>`. Tokens never belong in 
 ### `GET /health`
 
 `{"status": "ok", "version": "0.1.0"}`. Not rate limited.
+
+For the host and for scripts. A web page must not depend on it: EasyPrivacy, which Brave and many content
+blockers use, blocks this address on onrender.com.
 
 ### `GET /v1/capabilities`
 
