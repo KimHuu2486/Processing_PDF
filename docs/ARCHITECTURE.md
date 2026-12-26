@@ -86,7 +86,7 @@ Security Policy allows no inline script.
 - A new version waits until all tabs are closed, or until the user accepts it in the line under the
   header. That line does not appear beside a tool. Accepting reloads only that tab.
 - Files of the previous build stay while another tab is open, because that tab still loads code from it.
-- Cache names contain the path of the app, because all GitHub Pages projects of a user share an origin.
+- Cache names contain the path of the app, because apps under different paths can share an origin.
 
 **To remove the service worker,** build with `VITE_SERVICE_WORKER=off` and deploy to the same address.
 The `sw.js` of that build replaces the old worker like any update, deletes the stored files and

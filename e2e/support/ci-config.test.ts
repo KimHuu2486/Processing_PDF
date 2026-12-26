@@ -10,9 +10,8 @@ test("Dependabot watches the web app, the backend, its image and the workflows",
   expect(watched.sort()).toEqual(["docker /backend", "github-actions /", "npm /", "pip /backend"]);
 });
 
-test("Pages deploys the artifact that CI tested, without building again", () => {
-  const pages = read(".github/workflows/pages.yml");
-  expect(pages).toContain("uses: ./.github/workflows/ci.yml");
-  expect(pages).toContain("actions/download-artifact");
-  expect(pages).not.toContain("npm run build");
+test("CI checks pull requests and main", () => {
+  const ci = read(".github/workflows/ci.yml");
+  expect(ci).toContain("pull_request:");
+  expect(ci).toMatch(/push:\n\s+branches: \[main\]/);
 });

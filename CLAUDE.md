@@ -49,5 +49,5 @@ Read `docs/ARCHITECTURE.md` before adding a tool, `docs/DESIGN_SYSTEM.md` before
 
 ## Git
 
-Use Conventional Commits with one topic each. Pushing to `main` deploys to GitHub Pages, so push only
-when the owner asks.
+Use Conventional Commits with one topic each. Render deploys are started by hand. Push only when the
+owner asks.

@@ -21,7 +21,7 @@ PDF tools, tests that validate output are skipped locally and fail in CI (`CI` s
 | `E2E_REUSE_SERVER` | unset | Use a server already listening on the port |
 
 `e2e/support/static-server.ts` serves `dist/` at both `/` and `/Processing_PDF/`, the paths
-used by Render and GitHub Pages. A server already on the port is an error unless
+so that the app works at the root of a site and under a sub-path. A server already on the port is an error unless
 `E2E_REUSE_SERVER` is set, so another worktree's build is never tested by accident.
 
 ## Tools that need the server
@@ -111,8 +111,7 @@ The container runs as root, so the copy ends up with root-owned files; add
 
 ## CI
 
-`ci.yml` runs once for each push to a pull request, and a newer push cancels the older run.
-`pages.yml` calls it for `main` and publishes the `dist` that was tested.
+`ci.yml` runs once for each push to a pull request or to `main`, and a newer push cancels the older run.
 
 | Job | Content |
 |---|---|

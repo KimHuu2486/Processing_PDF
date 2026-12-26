@@ -3,14 +3,13 @@ name: CI
 on:
   pull_request:
   workflow_dispatch:
-  # pages.yml runs this for main and deploys the dist artifact built and tested here.
-  workflow_call:
+  push:
+    branches: [main]
 
 permissions:
   contents: read
 
 concurrency:
-  # The prefix keeps a call from pages.yml out of the group of that workflow.
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
@@ -35,10 +34,7 @@ jobs:
       - name: Lint
         run: npm run lint
 
-      # Set the repository variable to connect GitHub Pages to a backend. See docs/DEPLOYMENT.md.
       - name: Production build
-        env:
-          VITE_API_ORIGIN: ${{ vars.VITE_API_ORIGIN }}
         run: npm run build
 
       - name: Upload dist
@@ -94,7 +90,6 @@ jobs:
       - name: End-to-end tests
         env:
           E2E_SKIP_BUILD: "1"
-          VITE_API_ORIGIN: ${{ vars.VITE_API_ORIGIN }}
         run: npx playwright test ${{ matrix.projects }}
 
       - name: Upload report

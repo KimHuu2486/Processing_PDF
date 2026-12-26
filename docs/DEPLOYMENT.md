@@ -5,8 +5,8 @@ that a browser cannot do well.
 
 | Setup | Web app | Backend | Tools |
 |---|---|---|---|
-| Browser only | GitHub Pages or Render static site | none | All that run in the browser |
-| With server | GitHub Pages or Render static site | Render free web service | All |
+| Browser only | Render static site | none | All that run in the browser |
+| With server | Render static site | Render free web service | All |
 
 `render.yaml` describes both services. It has no paid resource, and automatic deployments and previews
 are off, so each deployment is started by hand.
@@ -78,23 +78,6 @@ when the backend is asleep, suspended or removed.
 
 Current numbers: [free services](https://render.com/docs/free) and
 [bandwidth](https://render.com/docs/outbound-bandwidth).
-
-## GitHub Pages instead of the static site
-
-`pages.yml` publishes the files that CI has built and tested. Without further settings this is the
-browser-only setup.
-
-To connect it to a backend:
-
-1. In the repository, add the Actions variable `VITE_API_ORIGIN` under **Settings > Secrets and
-   variables > Actions > Variables**.
-2. Set `PDF_TOOLS_ALLOWED_ORIGINS` of the backend to `https://<user>.github.io`, without the name of
-   the repository.
-3. Run the workflow again.
-
-GitHub Pages cannot send headers of its own. The Content Security Policy still applies because it is in
-the page, but the protection against being shown inside another website (`frame-ancestors`) is missing.
-The files are also cached for a short time only.
 
 ## Headers of the static site
 

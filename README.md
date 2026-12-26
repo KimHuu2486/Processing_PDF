@@ -6,14 +6,13 @@ Merge, split, edit and convert PDFs in your browser. The interface is available 
 
 | Mở ứng dụng · Open the app | Xử lý tệp · File processing |
 | --- | --- |
-| [GitHub Pages](https://kimhuu2486.github.io/Processing_PDF/) | Chỉ trên thiết bị · Browser tools only |
 | [Render](https://pdf-tools-kimhuu.onrender.com/) | Thêm Word ↔ PDF, Excel → PDF và sửa PDF lỗi · Also supports Word ↔ PDF, Excel → PDF and PDF repair |
 
 ![Trang chủ PDF Tools · PDF Tools home screen](docs/images/pdf-tools-home.png)
 
 ## Tệp của bạn được xử lý ở đâu?
 
-Trên cả hai bản, các thao tác như sắp xếp trang, ghép ảnh thành PDF và nén mặc định đều chạy trên thiết bị.
+Các thao tác như sắp xếp trang, ghép ảnh thành PDF và nén mặc định đều chạy trên thiết bị.
 Tệp lớn có thể làm trình duyệt hết bộ nhớ.
 
 Công cụ cần máy chủ sẽ hỏi trước khi tải lên. Mỗi tệp tối đa 20 MiB. Máy chủ xóa tệp khi xử lý xong
@@ -26,7 +25,7 @@ khoảng một phút để máy chủ khởi động.
 
 ## Where are files processed?
 
-Both sites process page reordering, image-to-PDF conversion and default compression locally.
+Page reordering, image-to-PDF conversion and default compression run locally.
 Large files can exhaust browser memory.
 
 Server tools ask before uploading and accept up to 20 MiB per file. The server deletes files on completion
