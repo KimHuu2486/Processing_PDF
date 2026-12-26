@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Says which parts a push changed, so that CI checks only those. A pull request or a manual run checks
-# everything, and so does a push that has nothing trustworthy to compare with.
+# Says which parts a push changed, so that CI checks only those. A pull request, a manual or a scheduled
+# run checks everything, and so does a push that has nothing trustworthy to compare with.
 #
 # Reads EVENT, REF and, on main, PASSED: the last commit of main that passed CI. Prints `web=` and
 # `backend=` lines.

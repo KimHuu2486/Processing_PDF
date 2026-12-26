@@ -1,12 +1,15 @@
 name: CI
 
-# A push checks what it changed, as fast as possible. A pull request and a manual run check everything,
-# in real browsers too. Render deploys main once these checks have passed.
+# A push checks what it changed, as fast as possible. A pull request, a manual run and the weekly run
+# check everything, in real browsers too. Render deploys main once these checks have passed.
 on:
   push:
     branches: ["**"]
   pull_request:
   workflow_dispatch:
+  # Monday 03:00 in Vietnam: pushes to main are not tried in real browsers.
+  schedule:
+    - cron: "0 20 * * 0"
 
 permissions:
   contents: read

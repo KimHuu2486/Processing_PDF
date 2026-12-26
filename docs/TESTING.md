@@ -118,11 +118,12 @@ The container runs as root, so the copy ends up with root-owned files; add
 | Push that changes only documentation | `changes` |
 | Push that changes the web app, the tests or the workflows | `check`, `unit` |
 | Push that changes the backend | `backend` |
-| Pull request or manual run | All of them |
+| Pull request, manual run, or every Monday at 03:00 in Vietnam | All of them |
 
 `.github/scripts/changes.sh` decides what a push changed: on `main` since the last commit that passed,
 on a branch since it left `main`. Browsers and the real backend are tried only
-in a pull request or a manual run.
+in a pull request, a manual run or the weekly run. GitHub turns the schedule off after 60 days without
+activity in the repository.
 
 | Job | Content |
 |---|---|
