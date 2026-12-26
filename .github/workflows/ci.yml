@@ -34,7 +34,10 @@ jobs:
         env:
           EVENT: ${{ github.event_name }}
           BEFORE: ${{ github.event.before }}
-        run: .github/scripts/changes.sh | tee -a "$GITHUB_OUTPUT"
+        # No pipe: it would hide a failure, and every job would be skipped as if nothing had changed.
+        run: |
+          bash .github/scripts/changes.sh >> "$GITHUB_OUTPUT"
+          cat "$GITHUB_OUTPUT"
 
   check:
     needs: changes
