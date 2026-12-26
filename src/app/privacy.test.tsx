@@ -48,6 +48,19 @@ describe("privacy", () => {
     document.head.querySelectorAll("meta[data-local-only]").forEach((tag) => tag.remove());
   });
 
+  it("wakes the server as soon as the app is opened", async () => {
+    vi.resetModules();
+    window.location.hash = "";
+    const { serverTransport } = await import("../platform/instance");
+    const leave = vi.fn();
+    const prewarm = vi.spyOn(serverTransport, "prewarm").mockReturnValue(leave);
+    const { App } = await import("./App");
+    const { unmount } = render(<App />);
+    expect(prewarm).toHaveBeenCalledOnce();
+    unmount();
+    expect(leave).toHaveBeenCalledOnce();
+  });
+
   it("asks before files leave the device, naming the tool and every file", async () => {
     const { user, privacyPolicy } = await start();
     const files = [...request.files, { id: "f", name: "Phụ lục.docx", blob: new Blob(["1"]) }];

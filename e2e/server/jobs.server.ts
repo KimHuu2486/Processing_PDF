@@ -39,13 +39,13 @@ test("nothing is sent before the user agrees, and refusing sends nothing", async
   expect(traffic.calls.filter((call) => call !== "GET /v1/capabilities")).toEqual([]);
 });
 
-test("the home page and the browser tools never contact the server", async ({ page, traffic }) => {
+test("opening the app only wakes the server, and browser tools send it nothing more", async ({ page, traffic }) => {
   await page.goto("./");
   await expect(page.getByRole("link", { name: /Sửa tệp lỗi/ })).toBeVisible();
   await page.goto("./#/split");
   await page.locator('input[type="file"]').first().setInputFiles(await small());
   await expect(button(page, "Tách PDF")).toBeVisible();
-  expect(traffic.calls).toEqual([]);
+  expect(new Set(traffic.calls)).toEqual(new Set(["GET /v1/capabilities"]));
 });
 
 test("Local-only mode hides the tools and contacts nobody", async ({ page, traffic }) => {
@@ -55,6 +55,8 @@ test("Local-only mode hides the tools and contacts nobody", async ({ page, traff
   await expect(page.getByRole("link", { name: /Sửa tệp lỗi/ })).toHaveCount(0);
   await page.goto("./#/repair");
   await expect(page.getByText(/Công cụ này cần tải tệp lên/)).toBeVisible();
+  // Not even the call that wakes the server.
+  expect(traffic.calls).toEqual([]);
   const blocked = await page.evaluate((url) => fetch(url).then(() => false, () => true), `${API_ORIGIN}/v1/capabilities`);
   expect(blocked).toBe(true);
   // The browser may announce the blocked attempt above, but it never leaves.

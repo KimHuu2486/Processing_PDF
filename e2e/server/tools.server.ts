@@ -57,7 +57,8 @@ test.describe("compress", () => {
     await openCompress(page, pdfFile("anh.pdf", await photoPdf()));
     await button(page, "Giảm dung lượng").click();
     await downloadResult(page);
-    expect(traffic.calls).toEqual([]);
+    // Only the call that wakes the server, made when the app was opened.
+    expect(new Set(traffic.calls)).toEqual(new Set(["GET /v1/capabilities"]));
   });
 
   test("reduces pictures on the server", async ({ page, traffic }) => {

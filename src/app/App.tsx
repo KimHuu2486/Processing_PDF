@@ -1,6 +1,7 @@
 import { Suspense, useEffect, useState, type ReactNode } from "react";
 
 import { useI18n } from "../platform/i18n";
+import { serverTransport } from "../platform/instance";
 import { missingTools, tools, type RegisteredTool } from "../platform/registry";
 import { AppPage } from "./AppPage";
 import { AppUi } from "./AppUi";
@@ -50,6 +51,9 @@ export function App() {
   const [startRoute] = useState(route);
   const [hasNavigated, setHasNavigated] = useState(false);
   if (route !== startRoute && !hasNavigated) setHasNavigated(true);
+  // Woken on arrival, so that the server is ready, or nearly, when a tool needs it. Does nothing
+  // without a server or in Local-only Mode.
+  useEffect(() => serverTransport.prewarm(), []);
   const tool = tools.find(({ id }) => route === `/${id}`);
   const missing = missingTools.find(({ id }) => route === `/${id}`);
 

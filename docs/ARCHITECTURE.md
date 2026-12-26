@@ -141,8 +141,8 @@ settings. Passwords are never stored.
   `VITE_API_ORIGIN` also allows that origin.
 - A build without `VITE_API_ORIGIN` leaves out the tools that need a server and runs hybrid tools in
   the browser. A direct link to a missing tool explains this.
-- A server tool asks the server to wake up when the user picks a file. The request says nothing about
-  the file. The home page and Local-only mode never contact the server.
+- The app asks the server to wake up when it is opened, and a server tool asks again when the user picks
+  a file. These requests say nothing about the user or a file. Local-only mode never contacts the server.
 - The consent dialog promises deletion within `MAX_KEPT_MINUTES`. The client refuses a server that
   announces a longer time.
 - Local-only mode refuses grants, cancels running uploads, hides tools that need the server, and adds
